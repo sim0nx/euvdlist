@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138989",
   "enisaUuid": "2b132425-57d7-351d-b6ec-7e08de9c25ef",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: pcm: Protect the unregister notifier traversal\n\nsnd_pcm_free() traverses snd_pcm_notify_list and calls n_unregister\nwithout register_mutex, although snd_pcm_notify() takes that mutex to\nadd and remove notifiers. PCM disconnect releases the mutex before the\nfree callback runs, so it does not protect this later traversal.\n\nWith no open OSS file, normal snd-pcm-oss removal can overlap PCM card\nteardown, for example when unbinding snd-dummy:\n\n  PCM card teardown                     snd-pcm-oss unload\n  -----------------                     ------------------\n  snd_pcm_dev_disconnect()\n    remove PCM under register_mutex\n    unlock register_mutex\n  snd_pcm_free()\n    fetch notifier\n                                        snd_pcm_notify(..., 1)\n                                          unlink notifier under mutex\n                                        free module storage\n    read notifier->n_unregister\n    invoke callback\n\nThe free path can then read the notifier from released module storage\nor call its unloaded code.\n\nHold register_mutex across the unregister traversal and its callbacks.\nNotifier removal must wait until both have finished. This also protects\nthe traversal if a callback releases the last module reference: module\nexit cannot unlink its notifier until the free path releases the mutex.\nDrop the mutex before private_free and the remaining stream cleanup.",
-  "datePublished": "Nov 30, 2026, 3:32:25 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:25 PM",
+  "datePublished": "Nov 30, 2026, 1:33:19 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:19 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/318fc5607b5292b4f992a918a738024af036b8aa",
@@ -12,8 +12,7 @@
     "https://git.kernel.org/stable/c/1e6431d4d9bc8b85636673dfe3a118ef0142b9d5",
     "https://git.kernel.org/stable/c/707420fcb2cc6b759bc425c1da62a1cfdc5345f3",
     "https://git.kernel.org/stable/c/c4149fef114f2f88d31a903b67525cf9c07c5e22",
-    "https://git.kernel.org/stable/c/680be9f82d4977d3410c513d3bfe912d100f64fc",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139284"
+    "https://git.kernel.org/stable/c/680be9f82d4977d3410c513d3bfe912d100f64fc"
   ],
   "aliases": [
     "CVE-2026-139284",

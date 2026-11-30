@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138239",
   "enisaUuid": "c8af155a-1d69-377c-9b38-c6402ae5e60f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfs: don't lose inodes that another LRU walker is isolating\n\nWhen inode_lru_isolate() finds an unused inode that still has page\ncache, it sets I_LRU_ISOLATING, drops i_lock and the list_lru lock,\ninvalidates the page cache, clears the flag again and returns\nLRU_RETRY so that the restarted walk can free the inode.\n\nAnother walker of the same list can reach the inode in that window.\nIt sees a non-zero i_state and takes the inode off the LRU, as it\nwould an inode that is in use. Page cache deletion requeues the inode\nonce the mapping is shrinkable, so this is harmless if it happens\nbefore the last deletion. If it happens after, nothing puts the inode\nback: it stays in memory, unused, clean and without page cache, out\nof reach of the shrinker and of drop_caches, until it is looked up\nagain or the filesystem is unmounted.\n\nBefore commit 2a0629834cd8 (\"vfs: Don't evict inode under the inode\nlru traversing context\") the pin was an i_count reference, and the\nfinal iput() put the inode back on the LRU.\n\nSkip inodes that are being isolated and leave them to the walker that\npinned them, which restarts its walk once it has unpinned them.\n\nThe window is reached by any unused inode with page cache on\nCONFIG_HIGHMEM kernels, and otherwise by inodes whose page cache is a\nsingle shadow entry at index 0. On an i386 HIGHMEM guest, eight\nconcurrent \"echo 2 > /proc/sys/vm/drop_caches\" over 2000 freshly read\none-page ext4 files leave roughly 400 of the inodes off the LRU per\nround; on x86_64, with the files' pages first evicted through\nmemory.reclaim, 3 to 4 per round. With this patch, none in either case.",
-  "datePublished": "Nov 30, 2026, 3:32:50 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:50 PM",
+  "datePublished": "Nov 30, 2026, 1:18:34 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:34 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9cd62043153bb009ab94c5bb6a397ddc9baf3ad5",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/a08d654798b9a3504b6690bf0ba3cd20e4d1f5a4",
     "https://git.kernel.org/stable/c/dd6dafb38185d4563cd237c08da2649a191a3162",
     "https://git.kernel.org/stable/c/cd0e590ad13a0f2e2d1b7c47ca1c4ce2bb6deb60",
-    "https://git.kernel.org/stable/c/8dc4116041e2b377e5e1b62ba98b37636f9f3968",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-99951"
+    "https://git.kernel.org/stable/c/8dc4116041e2b377e5e1b62ba98b37636f9f3968"
   ],
   "aliases": [
     "GHSA-p66p-7cq8-9hv9",

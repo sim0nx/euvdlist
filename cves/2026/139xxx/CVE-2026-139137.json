@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138691",
   "enisaUuid": "21aa6e31-51d5-36d5-97cf-437f0a13b0e9",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nice: set in_use only after preparing Tx timestamp index\n\nThe ice_ptp_request_ts() function is used to request a timestamp index for\nuse with a packet. When reserving an index, it sets the start time and\nsaves a pointer to the skb into the appropriate index. The function marks\nthe in_use bit first before doing any of these steps. The IRQ handler which\nclears the timestamps reads the in_use bits uses a lockless flow for\nreading the in_use bits to determine which ones are in-use. This is\nnecessary as actually processing a complete timestamp must be able to sleep\nso we cannot hold the timestamp tracker lock over the entire sequence.\nAdditionally, blocking the Tx hotpath with such a lock indefinitely would\nbe problematic.\n\nHowever, the existing flow now has a very narrow window where the IRQ\nhandler could see a timestamp as in-use but read a stale value for its\n\"start\" time.\n\nFix this by ordering the sequence to mark the in_use bit last, and add a\nmemory barrier to prevent re-ordering of the previous writes to setup the\nindex.\n\nThis was found and reported by Sashiko while reviewing an unrelated change.",
-  "datePublished": "Nov 30, 2026, 3:32:18 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:18 PM",
+  "datePublished": "Nov 30, 2026, 1:31:55 PM",
+  "dateUpdated": "Nov 30, 2026, 1:31:55 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b4a20a74e94034ae598ddee6652fbd8cc9250bf9",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/b19ee0a8f588d010e22942bfb5f06b0377973370",
     "https://git.kernel.org/stable/c/9690bb030143b6eb56b2e9abd28280fe229ae42f",
     "https://git.kernel.org/stable/c/bac741bac969635a57ed4a4ee5281adad0567240",
-    "https://git.kernel.org/stable/c/50870d62116038e6f1e17a6aedcf2a95cec37ec7",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139137"
+    "https://git.kernel.org/stable/c/50870d62116038e6f1e17a6aedcf2a95cec37ec7"
   ],
   "aliases": [
     "CVE-2026-139137",

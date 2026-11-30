@@ -2,15 +2,14 @@
   "id": "EUVD-2026-139000",
   "enisaUuid": "4ac0309a-cc28-3b65-9fbb-41ef179792c5",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Keep the symbols of a program until it has ended\n\nWhen the last reference to a program goes, __bpf_prog_put_noref() takes\nits symbols out of the kallsyms tree and frees its line info at once, and\nwaits for the grace periods only with the rest.  But the program may still\nbe running: the link or the array it was called from is gone, the call is\nnot over.\n\nsearch_bpf_extables() finds the exception table of a program by its\nsymbol.  A load that faults, and that the table is there to fix up, is\nfatal from then on:\n\n  Oops: general protection fault, probably for non-canonical address\n  0xdead0000000006f8: 0000 [#1] SMP NOPTI\n  RIP: 0010:0xffffffffc06008f6\n\nIt takes a program that is detached and closed on one CPU while it runs on\nanother.  Unwinders and bpf_prog_find_from_stack() do not know the program\nany more either, and the stack dump of a BPF stream reads the freed line\ninfo.\n\nFree the line info behind the grace periods the program needs, as it is\ndone with the BTF that its text comes from.  Remove the symbols in\nbpf_prog_free_deferred(), which runs behind them as well.  The symbols are\nlooked up under rcu_read_lock(), so the images and the program itself are\nfreed one more grace period later.  All that the program refers to is\nreleased when it was before.",
-  "datePublished": "Nov 30, 2026, 3:32:25 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:25 PM",
+  "datePublished": "Nov 30, 2026, 1:33:26 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:26 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/bb21e91536ab2637409653a27d7472844632aa2f",
     "https://git.kernel.org/stable/c/bdcf213ad29d2ad47c0cdefc17dbcc5aaf1c8c13",
     "https://git.kernel.org/stable/c/b1c708a5d3811a67fc1b7a855b9237bb091e7193",
-    "https://git.kernel.org/stable/c/4eaf4d71b91a983489227336adcab33d8eae58a5",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139295"
+    "https://git.kernel.org/stable/c/4eaf4d71b91a983489227336adcab33d8eae58a5"
   ],
   "aliases": [
     "CVE-2026-139295",

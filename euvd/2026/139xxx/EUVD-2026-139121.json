@@ -2,8 +2,8 @@
   "id": "EUVD-2026-139121",
   "enisaUuid": "b1f21a4d-3881-3d01-bb87-9eaa41e75ccf",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: rawmidi: Drain input work before freeing the runtime\n\nThe input runtime embeds event_work, so the work must be drained before\nclose_substream() frees the runtime. The cancellation in\nsnd_rawmidi_input_trigger() runs before close clears substream->opened,\nleaving a window for snd_rawmidi_receive() to enqueue more work.\n\nWith a sequencer subscription to a USB MIDI input port, an in-flight\ncompletion can overlap the last subscription's midisynth_unsubscribe():\n\n1. snd_usbmidi_input_data() observes input_triggered and is delayed\n   before calling snd_rawmidi_receive().\n2. Unsubscribe enters close_substream(), clears input_triggered through\n   the provider trigger callback and returns from cancel_work_sync().\n   The substream is still opened.\n3. The completion resumes. snd_rawmidi_receive() takes substream->lock,\n   sees opened set and queues runtime->event_work before dropping the\n   lock.\n4. Close clears opened under that lock, closes the provider and frees\n   the runtime. Stopping USB URBs does not drain the raw-MIDI work.\n5. The queued work runs and snd_rawmidi_input_event_work() reads event\n   or substream from the freed runtime, causing a use-after-free.\n\nCancel input event_work again after clearing opened, before closing the\nprovider or releasing the runtime's private data. Receive holds\nsubstream->lock through its opened check and work enqueue, so once close\nhas cleared opened under that lock, no further receive can queue work.\nThe final cancellation therefore drains any late work before the\nruntime is freed. Keep it outside the spinlock so a running callback can\nfinish.",
-  "datePublished": "Nov 30, 2026, 3:32:31 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:31 PM",
+  "datePublished": "Nov 30, 2026, 1:34:33 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:33 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d2ee58c9cc55dc5f8a4b6e076d0dd29e55528ef9",
@@ -12,8 +12,7 @@
     "https://git.kernel.org/stable/c/16ef7ce9f01ea9950b2186c48b14538dcb87da61",
     "https://git.kernel.org/stable/c/48f7120813e8509dce98b4dd27c39ca80149d150",
     "https://git.kernel.org/stable/c/b8824d0fb9e515d9b0d5be78b4acc99f02981151",
-    "https://git.kernel.org/stable/c/8c3529f0a8faaac7d73333486f69da1617ecc579",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139416"
+    "https://git.kernel.org/stable/c/8c3529f0a8faaac7d73333486f69da1617ecc579"
   ],
   "aliases": [
     "CVE-2026-139416",

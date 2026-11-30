@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138531",
   "enisaUuid": "9a652610-c4c4-36d7-a48b-1a4c56321f67",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nplatform/x86: asus-wmi: Serialize WMI method evaluations with a mutex\n\nConcurrent evaluations of ASUS WMI management methods (from ACPI notify,\nHID, userspace daemons, and debugfs) enter the BIOS ACPI/SMM interface\nsimultaneously, triggering re-entrant SMIs or EC mailbox buffer corruption.\n\nFix this at the root by introducing a centralized evaluation helper\n(asus_wmi_evaluate_method_locked()) protected by a global mutex\n(asus_wmi_eval_lock) using guard(mutex). Route all evaluations of\nASUS_WMI_MGMT_GUID (method3, method5, method_buf, and show_call) through\nthis helper.\n\nA static mutex is required because asus_wmi_evaluate_method() is an\nexported symbol used by external modules (such as hid-asus and\nasus-armoury) that lack access to struct asus_wmi drvdata, and the\nunderlying ASUS ACPI/EC management method is a single physical platform\nresource.\n\nThe mutex is non-recursive: nested ACPI/WMI notify handlers must not call\nback into evaluate on the same task (defer via workqueue, as\nasus_rfkill_notify already does).\n\nThe sysfs-versus-notify race predates the later export of\nasus_wmi_evaluate_method(), so Fixes points at the original shared\nevaluate helper rather than that export.",
-  "datePublished": "Nov 30, 2026, 3:32:05 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:05 PM",
+  "datePublished": "Nov 30, 2026, 1:25:21 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:21 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a719e184cb4fc99d94319a3566ab10f98282de24",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/9a71513c06f7fc31deeb1b853d18ef3205af60c5",
     "https://git.kernel.org/stable/c/34bc757cf0252a41047fb3b8c6cf111c7cd16f5a",
     "https://git.kernel.org/stable/c/7fb5483040ab3fb4ceccc3f5542d5844981f5530",
-    "https://git.kernel.org/stable/c/b9428edaf4109e86a97254228d831767d0acc1f8",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-138828"
+    "https://git.kernel.org/stable/c/b9428edaf4109e86a97254228d831767d0acc1f8"
   ],
   "aliases": [
     "CVE-2026-138828",

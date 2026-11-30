@@ -2,13 +2,12 @@
   "id": "EUVD-2026-138280",
   "enisaUuid": "6859a915-cf7f-3435-b473-1701488753e7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: fix kmap_local leak in ntfs_check_logfile()\n\nntfs_check_logfile() calls kmap_local_folio() on every iteration of its\nsearch loop but kunmap_local() only once per folio. The loop visits\npositions 0, 512, 1024, 2048, 4096 and so on. With 4 KiB pages the first\nfour are in one page, so a mount whose first LogFile folio is in highmem\nleaves three entries on the kmap_local stack of the mounting task.\nKernels without HIGHMEM are not affected.\n\nThe leaked entries keep migration disabled. nr_pinned of the runqueue\nthe mount ran on stays raised after the task exits, so taking that CPU\noffline blocks forever in balance_hotplug_wait().\n\nThe fifth mount in one task reaches KM_MAX_IDX (12 leaked entries plus\n4 in the loop) and hits the BUG_ON() in kmap_local_idx_push():\n\n  kernel BUG at mm/highmem.c:480!\n\nOn x86-32 the generic entry code also warns on return to user space:\n\n  DEBUG_LOCKS_WARN_ON(current->kmap_ctrl.idx)\n  WARNING: include/linux/highmem-internal.h:17 at __do_fast_syscall_32+0x21e/0x550\n\nMap each page once, when it is read, and unmap that address.",
-  "datePublished": "Nov 30, 2026, 3:32:52 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:52 PM",
+  "datePublished": "Nov 30, 2026, 1:18:57 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:57 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/f45b6993d70d5eda419f1a95534d5a6b2c86954f",
-    "https://git.kernel.org/stable/c/a5ec71084996aec76d07e0e530a345cdd202dc1a",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-99992"
+    "https://git.kernel.org/stable/c/a5ec71084996aec76d07e0e530a345cdd202dc1a"
   ],
   "aliases": [
     "GHSA-p973-v5c2-f3p3",

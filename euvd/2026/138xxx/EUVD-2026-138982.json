@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138982",
   "enisaUuid": "d71175bf-0549-3fe1-8ad9-89cd0abbc7c3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: pcm: Remove channel-map controls before freeing substreams\n\nA late HDA codec bind on an already registered card builds new PCMs\nbefore registering them. add_std_chmaps() publishes generic channel-map\ncontrols during this BUILD stage. If an earlier chmap succeeds and a\nlater allocation fails, probe cleanup frees the BUILD PCM while the\ncard's control device remains accessible.\n\nThese generic controls are added directly by snd_pcm_add_chmap_ctls();\nsnd_hda_ctls_clear() only removes codec-tracked mixer controls. BUILD\ndevices also skip dev_disconnect. snd_pcm_free_stream() then frees the\nsubstreams before free_chmap() withdraws their generic control:\n\n  Late HDA codec bind / rollback        Control GET on the live card\n  ------------------------------       ----------------------------\n  hda_codec_driver_probe()\n    snd_hda_codec_build_pcms()\n      PCM is BUILD\n    snd_hda_codec_build_controls()\n      add_std_chmaps()\n        publish an earlier chmap\n        later allocation: -ENOMEM\n    snd_hda_codec_cleanup_for_unbind()\n      snd_hda_ctls_clear()\n        generic chmap remains\n      codec_release_pcms()\n        snd_device_free()\n          BUILD: skip dev_disconnect\n          snd_pcm_free_stream()\n            kfree(substream)\n                                       snd_ctl_elem_read()\n                                         down_read(controls_rwsem)\n                                         pcm_chmap_ctl_get()\n                                           walk freed substream\n            free_chmap()\n              snd_ctl_remove()\n                wait for GET\n                                         up_read(controls_rwsem)\n\nThe control read lock cannot protect a substream already freed before\ncontrol removal starts. The failure above occurs before\nsnd_card_register(), so the PCM has not transitioned out of BUILD.\n\nMove free_chmap() before the substream free loop. Its snd_ctl_remove()\nwithdraws the control and drains readers under controls_rwsem before any\nsubstream is released. Normal registered-device disconnect already\nremoves the control, so the later call remains harmless on that path.",
-  "datePublished": "Nov 30, 2026, 3:32:25 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:25 PM",
+  "datePublished": "Nov 30, 2026, 1:33:16 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:16 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/736881539d313a92fd5b67cc80ed0e0906d1f9d3",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/7c445a41b80be76d4474baef3e65ae5c815fae8f",
     "https://git.kernel.org/stable/c/476a4e4dbd11635a4e00f0c2a9ef2e5a370f3d26",
     "https://git.kernel.org/stable/c/da3978f32236816cdaed20079c9c7d9d088eeed8",
-    "https://git.kernel.org/stable/c/d5dd05c1f72a95d8ab06828d7272a185ad2b9185",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139277"
+    "https://git.kernel.org/stable/c/d5dd05c1f72a95d8ab06828d7272a185ad2b9185"
   ],
   "aliases": [
     "CVE-2026-139277",

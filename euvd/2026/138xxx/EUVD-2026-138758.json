@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138758",
   "enisaUuid": "8b860320-c3c5-33e2-a3b0-0393eab23011",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmd/raid5: track disks array size to fix extra_page leak on error paths\n\nfree_conf() iterates conf->pool_size entries to free extra_page\nallocations, but pool_size may not reflect the actual size of the\nconf->disks array.  Two scenarios cause a mismatch:\n\n1. setup_conf() early abort: pool_size is 0 (not yet set by\n   grow_stripes) but conf->disks has max_disks entries with\n   extra_page allocated.  The loop iterates 0 times, leaking all\n   pages.\n\n2. resize_stripes() Step 4 failure: conf->disks was replaced with\n   a newsize-entry array in Step 3, but pool_size is only updated\n   on success.  The loop iterates pool_size (old, smaller value)\n   times, leaking (newsize - pool_size) pages.\n\nAdd a dedicated disks_cnt field to track the actual number of\nentries in conf->disks.  Set it immediately after each allocation\nor replacement (in setup_conf and resize_stripes Step 3, where the\narray is safely stalled with no concurrent access), and use it in\nfree_conf() instead of pool_size.\n\nThis leaves pool_size untouched, preserving the check_reshape()\nretry behavior that depends on pool_size only being updated on\nfull success.",
-  "datePublished": "Nov 30, 2026, 3:32:13 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:13 PM",
+  "datePublished": "Nov 30, 2026, 1:27:00 PM",
+  "dateUpdated": "Nov 30, 2026, 1:27:00 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e88c6ccee75ccb1334df0648843e2bc500ce90d0",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/fa1f5f15514c52936e12c77c6f719af6ec51a152",
     "https://git.kernel.org/stable/c/e4e9104f9ce463b6876144bae6d1e4484ceb3325",
     "https://git.kernel.org/stable/c/a0401d7e0aa3f36501a868ec8b1e6bcfaa7dcd35",
-    "https://git.kernel.org/stable/c/5028ceee173bfcf844469cfb0d1c151d3f6d0296",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139006"
+    "https://git.kernel.org/stable/c/5028ceee173bfcf844469cfb0d1c151d3f6d0296"
   ],
   "aliases": [
     "CVE-2026-139006",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138771",
   "enisaUuid": "cae833de-e529-3566-97dc-11fe986c0772",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nPM: CPU: Restore synchronize_rcu() to cpu_pm_unregister_notifier()\n\ncpu_pm_notify() walks the notifier chain lockless under only\nrcu_read_lock(). That only works if a removed notifier block is not\nfreed until every concurrent walker is done with it.\n\nThe chain used to be an atomic_notifier, whose unregister ends in\nsynchronize_rcu(). Commit b2f6662ac08d (\"PM: cpu: Make notifier chain\nuse a raw_spinlock_t\") switched it over to a raw_notifier, and in\ndoing so replaced that with raw_notifier_chain_unregister(), which\ndoes not synchronize. The grace period quietly went away, so a driver\nthat frees the memory holding its notifier block right after\ncpu_pm_unregister_notifier() returns can race with a concurrent\nwalker:\n\n  cpu1 (idle exit)                  cpu2 (driver remove)\n  ----------------                  --------------------\n  cpu_pm_notify(CPU_PM_EXIT)\n    rcu_read_lock()\n    nb = rcu_dereference_raw(*nl)\n                                    cpu_pm_unregister_notifier(&od->nb)\n                                      unlink, no grace period\n                                      remove() frees od (devm)\n    nb->notifier_call(nb, ...)\n      /* use after free */\n\nThe rcu_read_lock() on cpu1 does not stop cpu2 from freeing the\nblock, and nothing else does. The read side is the idle exit path,\nso this can hit on any system where a driver with a cpu_pm notifier\ngets unbound.\n\nAdd the grace period back. It is only needed when a notifier was\nactually removed, so wait on success and return -ENOENT without\nwaiting otherwise. The kerneldoc gets back the \"may sleep\" note that\nthe same commit dropped.\n\n[ rjw: Subject tweak ]",
-  "datePublished": "Nov 30, 2026, 3:32:13 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:13 PM",
+  "datePublished": "Nov 30, 2026, 1:27:07 PM",
+  "dateUpdated": "Nov 30, 2026, 1:27:07 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e8eeacaf930b0cce225a0cb1e506cbcf6ed99176",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/068f07643851341ce83d6ee112b963c3a5ccf29e",
     "https://git.kernel.org/stable/c/58492634b0438c183df97b8a70bc66d2a74b6781",
     "https://git.kernel.org/stable/c/0a24ad2b5024d8dc9d6df8b936b006be1a8a809c",
-    "https://git.kernel.org/stable/c/61f7eee7d4664079fbce821576891c3ee5ccf597",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139019"
+    "https://git.kernel.org/stable/c/61f7eee7d4664079fbce821576891c3ee5ccf597"
   ],
   "aliases": [
     "GHSA-2r53-4jgj-vfh3",

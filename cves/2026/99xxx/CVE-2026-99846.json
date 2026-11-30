@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138478",
   "enisaUuid": "a0242e28-f63f-340a-bfd9-641f153f6257",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\niomap: don't mark unwritten parts of a folio uptodate\n\nFor a buffered write into a hole, an unwritten or new extent, or past\nEOF __iomap_write_begin() zeroes the parts of the blocks outside of the\nwrite and then marks the blocks uptodate. That includes the range of the\nwrite itself which still holds whatever was in the folio before. It only\nbecomes valid once the copy from userspace has filled it in.\n\nBut the copy can come up short and __iomap_write_end() only rejects a\nshort copy if the folio isn't uptodate. If the zeroed blocks were all\nthat was missing the folio is uptodate by then, the short copy is\naccepted, and the rest of the range is exposed to readers and can end up\non disk. A source buffer that ends in an unmapped page is enough:\n\n        ftruncate(fd, 4096);\n        pwrite(fd, p, 3000, 100);    /* 16 bytes at p, then PROT_NONE */\n        pread(fd, buf, 4096, 0);\n\nThe write returns 16 and the read returns 2984 bytes of whatever was in\nthat page before. If other blocks of the folio aren't uptodate the short\ncopy is rejected but the zeroed blocks keep their uptodate bits and the\nretry with the copied length leaves the same bytes behind.\n\nOnly mark blocks uptodate in __iomap_write_begin() after reading them.\n__iomap_write_end() marks the zeroed blocks uptodate once the copy has\nsucceeded and rejects a short copy.\n\nWilly reported this back in 2024 (cf. [1]) and Zhang Yi posted the same\nfix (cf. [2]) but it never got merged.\n\n[1]: https://lore.kernel.org/all/ZqsN5ouQTEc1KAzV@casper.infradead.org\n[2]: https://lore.kernel.org/all/20240812121159.3775074-6-yi.zhang@huaweicloud.com",
-  "datePublished": "Nov 30, 2026, 3:32:46 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:46 PM",
+  "datePublished": "Nov 30, 2026, 1:17:36 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:36 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/4057744d3eb110c563c6e26dea3c1672c4a782b7",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/21b81cabfc4d626d2b3d5ea949d4e6246fa53ef0",
     "https://git.kernel.org/stable/c/5fbfe1b40716d17bb1315a19f4dcd466737f87f4",
     "https://git.kernel.org/stable/c/526d31b2b579b5c93efc2863caf92fae0638cbcb",
-    "https://git.kernel.org/stable/c/a4193b4af359db84b2cdf3a040752861984c636b",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-99846"
+    "https://git.kernel.org/stable/c/a4193b4af359db84b2cdf3a040752861984c636b"
   ],
   "aliases": [
     "CVE-2026-99846",

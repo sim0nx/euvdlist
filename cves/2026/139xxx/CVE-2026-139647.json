@@ -2,15 +2,14 @@
   "id": "EUVD-2026-139353",
   "enisaUuid": "093d466c-474a-306c-b5f5-c1737c9b48e8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncrypto: qat - hold cfg->lock when accessing config sections\n\nadf_cfg_sec_find() walks the per-device section list without holding\ncfg->lock, and the returned section pointer is used later under the\nlock. A concurrent section deletion under cfg->lock\n(adf_cfg_del_all_except() on device down, or adf_cfg_dev_remove() on\nremoval) can free the section first, leading to a use-after-free.\n\nThe debugfs dev_cfg reader has the same problem: qat_dev_cfg_show()\nwalks both the section list and each section's param_head under the\nglobal qat_cfg_read_lock mutex, not the per-device cfg->lock used by the\nadd and delete paths, so the two do not serialise. Updating an existing\nkey frees the old key_val under cfg->lock, so even a config write\nconcurrent with an open dev_cfg read can free an entry mid-walk, a wider\nwindow than section deletion alone.\n\nTake cfg->lock around the section lookup in adf_cfg_add_key_value_param()\nand around the lookup and insert in adf_cfg_section_add(), and use\ndown_read()/up_read(&cfg->lock) in the debugfs start/stop callbacks.\nRemove the now-unused qat_cfg_read_lock.\n\nWhile here, return -ENOENT rather than -EFAULT when the section is not\nfound; EFAULT (bad userspace address) is not meaningful for this case.",
-  "datePublished": "Nov 30, 2026, 3:32:39 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:39 PM",
+  "datePublished": "Nov 30, 2026, 1:36:41 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:41 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/1686fb8e8abbd3994952a7b3762683f86cc1d579",
     "https://git.kernel.org/stable/c/7eb8b19a140ac4feeb0acb2b3e7077fc8c5fbef6",
     "https://git.kernel.org/stable/c/0b3ae981c8f95f22f412d2f5933e453529a44ca8",
-    "https://git.kernel.org/stable/c/cb3a1364fed9ea7b063e3ae026177a145abb5940",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139647"
+    "https://git.kernel.org/stable/c/cb3a1364fed9ea7b063e3ae026177a145abb5940"
   ],
   "aliases": [
     "GHSA-rqc4-6f7w-c54c",

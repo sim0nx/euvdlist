@@ -2,14 +2,13 @@
   "id": "EUVD-2026-139159",
   "enisaUuid": "3878fa2a-f0aa-3520-b551-54ea02450cf6",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: hda: Stop unsol events and jack polling before codec unbind\n\nAt unbinding a codec driver, hda_codec_driver_remove() calls the\ncodec's remove callback that releases the driver resources, followed\nby snd_hda_codec_cleanup_for_unbind().  Meanwhile, the unsolicited\nevents are processed asynchronously in bus->unsol_work, and\nsnd_hdac_bus_process_unsol_events() checks only codec->registered flag\nbefore calling the driver's unsol_event callback without the lock.\nSince codec->registered is cleared only in\nsnd_hda_codec_cleanup_for_unbind(), and there is no flush of the unsol\nwork at unbinding, the unsol event handler may run concurrently during\nthe running remove callback, which may lead to a UAF.  The same\nproblem applies to the jack polling work, which is canceled only after\nthe remove callback.\n\nFor addressing those races, introduce a new flag unsol_disabled to\nhdac_device, to be checked it in the unsol event worker, while a new\nhelper snd_hdac_device_disable_unsol() sets this flag and flushes the\npending unsol work.  The helper is called at hda_codec_driver_remove()\ntogether with the cancel of jackpoll_work to assure that no\nasynchronous jack handling can run.  The flag is cleared again at\nprobing the codec driver, while the events are still blocked by the\nregistered flag until the codec gets registered.",
-  "datePublished": "Nov 30, 2026, 3:32:32 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:32 PM",
+  "datePublished": "Nov 30, 2026, 1:34:53 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:53 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d4e76b7b6f533462280cdfa9a3e5e2213ea42c42",
     "https://git.kernel.org/stable/c/e651c7dea72ba4b2c90769022eaf9694d784739d",
-    "https://git.kernel.org/stable/c/f3607b6952ca9a5638eeef4f301daa7933ce24b1",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139453"
+    "https://git.kernel.org/stable/c/f3607b6952ca9a5638eeef4f301daa7933ce24b1"
   ],
   "aliases": [
     "CVE-2026-139453",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138901",
   "enisaUuid": "b962053b-2b41-3804-a88a-1a395d5eb988",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nceph: don't keep a mon_addr string that failed to parse\n\nceph_parse_mon_addr() stores the string in fsopt->mon_addr before handing\nit to ceph_parse_mon_ips(), and then returns that function's error. So\nafter a mon_addr= that does not parse, fsconfig() reports the failure but\nthe mount context keeps the rejected string.\n\nThat matters because ceph_get_tree() uses fsopt->mon_addr as the \"monitor\naddresses were supplied\" test:\n\n\tif (fsopt->new_dev_syntax && !fsopt->mon_addr)\n\t\treturn invalfc(fc, \"No monitor address\");\n\nUserspace is free to ignore the error from fsconfig(FSCONFIG_SET_STRING)\nand go straight to FSCONFIG_CMD_CREATE. The check then passes on a value\nthat was rejected, and the mount continues with ceph_options::num_mon\nstill 0 - which is how syzbot reached the BUG_ON() in pick_new_mon()\nfixed by the previous patch.\n\nParse first and commit only on success. A failed mon_addr= now leaves any\npreviously accepted value in place instead of replacing it with one that\ndoes not parse.",
-  "datePublished": "Nov 30, 2026, 3:32:21 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:21 PM",
+  "datePublished": "Nov 30, 2026, 1:32:28 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:28 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b3a3d7396a6da9ba394197447d3ac7a6d59f80f1",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/599ce8dc0267ec997e4935dc2c56edafcf0f0ec4",
     "https://git.kernel.org/stable/c/94d45bfc325a75e6727db833f712252bf759f411",
     "https://git.kernel.org/stable/c/09e91a5ef35d5fceea6732a71be39dccd0c9e3bb",
-    "https://git.kernel.org/stable/c/6c82bff8561f4c20dc0113f81cb2f6e6e2b4cf70",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139196"
+    "https://git.kernel.org/stable/c/6c82bff8561f4c20dc0113f81cb2f6e6e2b4cf70"
   ],
   "aliases": [
     "CVE-2026-139196",

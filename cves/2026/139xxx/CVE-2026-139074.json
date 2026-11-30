@@ -2,16 +2,15 @@
   "id": "EUVD-2026-138826",
   "enisaUuid": "47d9f575-2454-38d9-82c0-a56039028858",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/nouveau: cancel the DP IRQ work before freeing the connector\n\nnouveau_connector_destroy() tears the two nvif events down and then\nfrees the connector, but never cancels the work the IRQ event queues:\n\n\tnvif_event_dtor(&nv_connector->irq);\n\tnvif_event_dtor(&nv_connector->hpd);\n\tkfree(nv_connector->edid);\n\t...\n\tkfree(connector);\n\nnouveau_connector_irq() queues that work unconditionally:\n\n\tschedule_work(&nv_connector->irq_work);\n\treturn NVIF_EVENT_KEEP;\n\nA DP IRQ arriving just before nvif_event_dtor() therefore leaves\nnv_connector->irq_work on the system queue past the kfree(). When it\nruns, nouveau_dp_irq() derives both nv_connector and connector from the\nwork_struct and dereferences them, and goes on to take\noutp->dp.hpd_irq_lock.\n\nThere is no cancel_work_sync() for irq_work anywhere in the driver, so\nnothing else covers this. Add it after the event teardown, where no\nfurther work can be queued, and before anything is freed.\n\nReported by the Sashiko review bot as a pre-existing issue, in its review\nof an earlier nv04 FIFO series of mine, and confirmed against the source.",
-  "datePublished": "Nov 30, 2026, 3:32:15 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:16 PM",
+  "datePublished": "Nov 30, 2026, 1:27:39 PM",
+  "dateUpdated": "Nov 30, 2026, 1:27:39 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/828381e536ba651078313e8187da00966edbf433",
     "https://git.kernel.org/stable/c/bda77393313c8cc9166a74c4e4331f91ce97c48c",
     "https://git.kernel.org/stable/c/3ea6031d2625fd93ee17994f65140c321de46a83",
     "https://git.kernel.org/stable/c/16fd45596851eb1b14d5c9ea30aa044395ebe288",
-    "https://git.kernel.org/stable/c/f60849975a886d70883bcb6b3658c0fa83c6971f",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139074"
+    "https://git.kernel.org/stable/c/f60849975a886d70883bcb6b3658c0fa83c6971f"
   ],
   "aliases": [
     "CVE-2026-139074",

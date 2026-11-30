@@ -2,15 +2,14 @@
   "id": "EUVD-2026-139182",
   "enisaUuid": "4b85cd5a-7445-3e69-abca-811716bad57e",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: hda: Don't free card at probe error in vga_switcheroo handler\n\nThe vga_switcheroo handler azx_vs_set_state() calls\nazx_probe_contine() for enabling the audio, and if an error happens\nduring the probe, azx_probe_continue() releases its associated sound\ncard object at the error path.  The card release procedure includes\nthe call of vga_switcheroo_unregister_client(), and this triggers the\nvgasr_mutex lock again that had been already held by the caller\n(vga_switcheroo_process_delayed_switch()) -- leading to a deadlock.\n\n(Moreover, the card release will cause a potential UAF at the error\nmessage in azx_vs_set_state() since the card object is already gone;\nthis was the original report by Sashiko.)\n\nFor avoiding the unneeded crash, it's better to avoid the card release\nin this error path, so we make azx_probe_continue() behaving\nconditionally.  In return, set hda->init_failed flag, so that any\nfurther (re-)attempts will be filtered after that point.\n\nThe check of hda->init_failed is dropped from azx_vs_can_switch().\nIt's because otherwise vga_switcheroo can't be switched to turn off\nGPU once when a probe error happens at the audio side.",
-  "datePublished": "Nov 30, 2026, 3:32:33 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:33 PM",
+  "datePublished": "Nov 30, 2026, 1:35:06 PM",
+  "dateUpdated": "Nov 30, 2026, 1:35:06 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/78ad572331d84e9cba816e1feda1b177bc3cbfa4",
     "https://git.kernel.org/stable/c/4acca8f8fb5bd836081c1dcc710daaaf3caab0f5",
     "https://git.kernel.org/stable/c/9634a8b99b2651b9708f3137820d1c7beb3edba1",
-    "https://git.kernel.org/stable/c/7e1ad3c55baa80399f1727dfd2303fa4d1558d9a",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139476"
+    "https://git.kernel.org/stable/c/7e1ad3c55baa80399f1727dfd2303fa4d1558d9a"
   ],
   "aliases": [
     "CVE-2026-139476",

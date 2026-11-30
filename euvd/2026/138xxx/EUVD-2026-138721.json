@@ -2,14 +2,13 @@
   "id": "EUVD-2026-138721",
   "enisaUuid": "8bfdd246-6847-3e65-8bed-602866463d59",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet-sysfs: reject a one-entry RPS flow table\n\nstore_rps_dev_flow_table_cnt() accepts rps_flow_cnt == 1.  For count == 1\nthe round-up loop leaves mask == 0, which is stored as log == 0 in the\ntag (tag_ptr |= ilog2(mask) + 1).  get_rps_cpu() then calls\nrfs_slot() -> hash_32(hash, rps_tag_to_log(tag_ptr)) with log == 0:\n\n  include/linux/hash.h:68\n\treturn __hash_32(val) >> (32 - bits);   /* bits == 0 -> shift by 32 */\n\nThe shift by 32 is undefined and yields the full 32-bit hash, which is\nused to index the one-entry rps_dev_flow[] table unchecked:\n\n  UBSAN: shift-out-of-bounds in ./include/linux/hash.h:68:24\n  shift exponent 32 is too large for 32-bit type 'unsigned int'\n   __ubsan_handle_shift_out_of_bounds+0x11c/0x208\n   get_rps_cpu+0x12fc/0x1344\n   netif_rx_internal+0x1e0/0x4d4\n\nrps_dev_flow[] is then read (rflow->cpu) and written (last_qtail) out of\nbounds on the packet path.  Require at least two entries.",
-  "datePublished": "Nov 30, 2026, 3:32:20 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:20 PM",
+  "datePublished": "Nov 30, 2026, 1:32:12 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:12 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/8ddc9a086da47489e7ca60a479782d1873b96f9e",
     "https://git.kernel.org/stable/c/cc4002090acfe2d3662b919c89b01bac3764b05a",
-    "https://git.kernel.org/stable/c/24927bdf0f62f63470a065c21d80fff7e4e9f207",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139167"
+    "https://git.kernel.org/stable/c/24927bdf0f62f63470a065c21d80fff7e4e9f207"
   ],
   "aliases": [
     "GHSA-4jpg-qqvw-jfp6",

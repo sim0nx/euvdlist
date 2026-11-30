@@ -2,8 +2,8 @@
   "id": "EUVD-2026-139370",
   "enisaUuid": "65cabcd4-3dc8-33a1-a4c0-3cc94ef6ccac",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nRDMA/uverbs: Drop restrack ref on ib_init_ucontext() failure in GET_CONTEXT\n\nThe UVERBS_METHOD_GET_CONTEXT handler allocates the ucontext via\nib_alloc_ucontext(), which calls rdma_restrack_new() (initialising the\nkref to 1) and rdma_restrack_set_name(NULL), the latter attaching the\ncurrent task and taking a task_struct reference.  When ib_init_ucontext()\nsubsequently fails, the error path only does:\n\n\tkfree(attrs->context);\n\tattrs->context = NULL;\n\nwithout first calling rdma_restrack_put() on &attrs->context->res.  The\nkref therefore never reaches zero, restrack_release() is never invoked,\nand put_task_struct() is never called, so the task_struct reference taken\nduring set_name is leaked permanently.\n\nA local user with access to an RDMA device can repeat this path (e.g. by\nhitting an RDMA cgroup limit or supplying invalid ucaps) and leak one\ntask_struct reference per attempt, eventually preventing those processes\nfrom being reaped or exhausting memory.\n\nThe legacy ib_uverbs_get_context() path already handles this correctly\nat its err_ucontext label, where rdma_restrack_put() precedes kfree().\nMirror that ordering here.",
-  "datePublished": "Nov 30, 2026, 3:32:40 PM",
-  "dateUpdated": "Nov 30, 2026, 3:32:40 PM",
+  "datePublished": "Nov 30, 2026, 1:36:50 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:50 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e845dc5fa35d90c28861c6a21063f7c73360af75",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/d1946ab6dbc31ac4fd87123c337fbabe4da539ef",
     "https://git.kernel.org/stable/c/e47ea092ab3cc9f0074f141f749165c86de42171",
     "https://git.kernel.org/stable/c/02e31eea7c929384b5efe2e80fa22fb42601724a",
-    "https://git.kernel.org/stable/c/9dcacdc41083cccff74292851bf9fde999e0731a",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-139664"
+    "https://git.kernel.org/stable/c/9dcacdc41083cccff74292851bf9fde999e0731a"
   ],
   "aliases": [
     "GHSA-v739-p7x4-wqp2",
