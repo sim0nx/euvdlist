@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138973",
   "enisaUuid": "8ad4b3e4-accb-3607-9518-cff536ec745f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/sched: act_api: reject duplicate actions in a batch\n\ntca_action_gd() builds actions[] with one tcf_action_get_1() per nested\nTCA_ACT_TAB entry.  Each successful lookup takes its own reference to the\nresolved action, so repeated TCA_ACT_INDEX entries in one request yield\nthe same pointer in multiple slots.\n\nFor RTM_DELACTION, tcf_action_delete() then consumes two references per\nslot: one in tcf_action_put() and one in tcf_idr_delete_index().  A\nduplicate therefore drives the refcount to zero mid-walk -- the delete\nfrees the action and removes its IDR slot -- and the next slot calls\ntcf_action_put() on the freed action:\n\n  refcount_t: underflow; use-after-free.\n  WARNING: lib/refcount.c:87 at refcount_dec_not_one\n   refcount_dec_and_mutex_lock\n   __tcf_action_put\n   tca_action_gd\n\nThree duplicate entries are enough.  Reject a repeated action while a\ndelete batch is built, dropping the reference the extra lookup took, and\nreturn -EINVAL.  RTM_GETACTION balances its own references and keeps\naccepting duplicate entries.\n\nConditions to recreate the bug:\n  tc actions add action gact index 100\n  tc actions delete action gact index 100 action gact index 100 \\\n                     action gact index 100",
-  "datePublished": "Nov 30, 2026, 1:33:10 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:10 PM",
+  "datePublished": "Nov 30, 2026, 3:32:25 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:26 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d4229acd7c22f6af52db2a32f8e3f47b4376f68c",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/4ba345f48749f1994a66a4e74a5f6e27a261c928",
     "https://git.kernel.org/stable/c/729549dcf46800fd8a1810fb0021bdc46e3e7554",
     "https://git.kernel.org/stable/c/d6c2174294977869c8e8534a21d5667befd59cd8",
-    "https://git.kernel.org/stable/c/f67b3ed1308d7a282e2d6202d61af052ab0da39e"
+    "https://git.kernel.org/stable/c/f67b3ed1308d7a282e2d6202d61af052ab0da39e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139268"
   ],
   "aliases": [
-    "CVE-2026-139268"
+    "CVE-2026-139268",
+    "GHSA-6mrc-7252-2m77"
   ],
   "assigner": "Linux",
   "epss": 0.0,

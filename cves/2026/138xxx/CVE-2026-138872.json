@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138575",
   "enisaUuid": "5c777edd-a5b0-32f5-be7c-a588ac5a6eb0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\next4: fix out-of-bounds read in ext4_get_group_info()\n\nA plain read of s_groups_count in ext4_get_group_info() allows CPU\nload-load reordering. On weak memory models, speculative prefetch of\ns_group_info prior to the boundary check could lead to an out-of-bounds\nread if a concurrent online resize expands the array and increments\ns_groups_count.\n\nThe data race occurs between the ioctl configuration path (holding the\nresize lock via ext4_resize_begin) and the lockless metadata lookup path:\n\n   CPU 0 (Writer, Resize Lock)                CPU 1 (Reader, Lockless)\n   ---------------------------                ------------------------\n   ext4_ioctl()\n     [EXT4_IOC_GROUP_ADD]\n     ext4_ioctl_group_add()\n       ext4_resize_begin() // Takes lock\n       ext4_group_add()\n         ext4_mb_alloc_groupinfo()\n           // Publishes expanded array via RCU\n           rcu_assign_pointer(s_group_info, ...)\n\n         ext4_flex_group_add()\n           ext4_update_super()\n                                              ext4_get_group_info()\n                                                // Speculative / out-of-order read\n                                                [Loads old/smaller s_group_info pointer]\n             [Plain C store / smp_wmb()]\n             sbi->s_groups_count += ...;\n                                                // Reads new s_groups_count,\n                                                // boundary check passes\n                                                if (group >= s_groups_count)\n\n                                                // Out-of-bounds array access!\n                                                sbi_array_rcu_deref(..., s_group_info)\n\nFix this by using ext4_get_groups_count() to enforce acquire semantics.",
-  "datePublished": "Nov 30, 2026, 1:25:46 PM",
-  "dateUpdated": "Nov 30, 2026, 1:25:46 PM",
+  "datePublished": "Nov 30, 2026, 3:32:07 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:07 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/840de582e3c98cbf01911472c8d363b9499932ca",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/cd24b217717f152195de4abf8272ea1ef2a7c4be",
     "https://git.kernel.org/stable/c/02eea74948bda0409d7e359969218a814238a42a",
     "https://git.kernel.org/stable/c/425add03ad9a2fd539bcb02a62b892e19ff0600d",
-    "https://git.kernel.org/stable/c/b067d3c1f90b536e9aa9f48b19580475a0b34f0f"
+    "https://git.kernel.org/stable/c/b067d3c1f90b536e9aa9f48b19580475a0b34f0f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138872"
   ],
   "aliases": [
-    "CVE-2026-138872"
+    "CVE-2026-138872",
+    "GHSA-gp5c-hjxg-j795"
   ],
   "assigner": "Linux",
   "epss": 0.0,

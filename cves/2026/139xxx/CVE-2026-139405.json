@@ -2,8 +2,8 @@
   "id": "EUVD-2026-139110",
   "enisaUuid": "550b8ca9-1962-3552-be29-5e88f5c3fe0d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nthermal/drivers/ti-soc-thermal: Cancel pending alert work on remove\n\nOn a threshold crossing, the talert IRQ handler calls\nti_thermal_report_sensor_temperature(), which queues the work embedded\nin the sensor's ti_thermal_data on the system workqueue. Nothing ever\ncancels or flushes that work.\n\nti_bandgap_remove() frees the talert IRQ last. free_irq() waits for a\nrunning handler, but not for the work the handler has queued. When\nremove returns, devres unregisters and frees the thermal zones and then\nfrees the devm-allocated ti_thermal_data, so a work item that is still\npending runs ti_thermal_work() on freed memory:\n\n\tti_thermal_work()\n\t  data = container_of(work, struct ti_thermal_data, thermal_wq);\n\t  thermal_zone_device_update(data->ti_thermal, ...);\n\nFree the talert IRQ before removing the sensors, so that no new work\ncan be queued, and cancel the work in ti_thermal_remove_sensor().\n\nThis needs an OMAP4460/4470 or OMAP5 SoC (DRA7 has TALERT but no\n->report_temperature, so it never queues the work), a threshold crossing\njust before the driver is unbound or unloaded, and the work still\npending when devres frees the data.\n\nFound by static analysis tool CodeQL.",
-  "datePublished": "Nov 30, 2026, 1:34:27 PM",
-  "dateUpdated": "Nov 30, 2026, 1:34:27 PM",
+  "datePublished": "Nov 30, 2026, 3:32:30 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:30 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c6bf7c8c3ff447a23c9ca70496e23bbee8021ff5",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/992585e3729ac54b882dcecc38b34b1060a5b386",
     "https://git.kernel.org/stable/c/0888e4e235f281bedb7c1c7c5a27a0bf0064b6f7",
     "https://git.kernel.org/stable/c/9d8d1431ca2bf32658a7494770f6bfb2e478ee98",
-    "https://git.kernel.org/stable/c/aaa6c8dec49339710f9fd2a2af5646cf4111dbd4"
+    "https://git.kernel.org/stable/c/aaa6c8dec49339710f9fd2a2af5646cf4111dbd4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139405"
   ],
   "aliases": [
+    "GHSA-q749-j8cc-7fqx",
     "CVE-2026-139405"
   ],
   "assigner": "Linux",

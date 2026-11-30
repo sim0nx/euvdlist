@@ -2,14 +2,16 @@
   "id": "EUVD-2026-138279",
   "enisaUuid": "b1e126cf-1e8c-370b-bafe-1add249b7a4e",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: roll back the ACL xattr commit when the WSL mode update fails\n\nntfs_set_acl_ex() commits the ACL xattr before it rewrites the WSL\nmode EA, and removes it again when the rewrite fails.  That only\nundoes a set that created the xattr: when the update replaced or\nremoved an existing one, the old ACL is discarded along with the\nfailed update.  No error is recorded when the undo fails, so the\nnew, typically more permissive, ACL is left on disk while i_mode,\nthe mode EA and the cached ACL keep the old values.  After a\nremount, a chmod 0640 -> 0777 that reported failure leaves the file\naccessible to the relaxed ACL while stat() still reports 0640.\n\nSave the previous xattr before committing the update, and restore it\nwhen the mode EA rewrite fails.  A removed xattr is created again,\nsince XATTR_REPLACE fails with -ENODATA once the removal dropped the\nentry.  Remove the new xattr only when there was no previous one, and\nskip the undo when the commit changed nothing.  A failed rollback is\nrecorded: NVolSetErrors(), which the next persistence point persists\nas VOLUME_IS_DIRTY, and a log message the errors= policy acts on.\nThe flag cannot be written to disk here directly: the target inode's\nmrec_lock is held and the $Volume mrec_lock cannot be nested under\nit.",
-  "datePublished": "Nov 30, 2026, 1:18:56 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:56 PM",
+  "datePublished": "Nov 30, 2026, 3:32:52 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:52 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/bcc90f9fe12a2fb777262cfaa581fd73dee33592",
-    "https://git.kernel.org/stable/c/89467388e8afc6b55ea7cd38bc1f469df7747db0"
+    "https://git.kernel.org/stable/c/89467388e8afc6b55ea7cd38bc1f469df7747db0",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-99991"
   ],
   "aliases": [
+    "GHSA-86h6-vqxr-fgxm",
     "CVE-2026-99991"
   ],
   "assigner": "Linux",

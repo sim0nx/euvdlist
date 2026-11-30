@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138705",
   "enisaUuid": "b7ac4d30-10df-347c-947f-af17790218e3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnvmet-rdma: disable interrupts under rsp_wr_wait_lock\n\nrsp_wr_wait_lock protects the list of commands waiting for room in the\nsend queue, and it's taken with plain spin_lock(). But\nnvmet_rdma_queue_response() calls nvmet_rdma_release_rsp() directly if\nib_post_send() fails, and that processes the wait list. The call chain\nstarts in nvmet_req_complete(), which for a block device namespace runs\nfrom the bio end_io callback, which can be in hard interrupt context.\nAn interrupt that completes a command on a CPU holding the lock for the\nsame queue spins forever. Lockdep over siw with a null_blk namespace:\n\n  inconsistent {HARDIRQ-ON-W} -> {IN-HARDIRQ-W} usage\n\nUse spin_lock_irqsave() for both takers. The processing loop still\ndrops the lock, and restores the caller's interrupt state, around\nnvmet_rdma_execute_command().",
-  "datePublished": "Nov 30, 2026, 1:32:03 PM",
-  "dateUpdated": "Nov 30, 2026, 1:32:03 PM",
+  "datePublished": "Nov 30, 2026, 3:32:19 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:19 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/f1e56916c140dee03248a744e4990c9e5374e9b3",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/79328a8a24c604018562d246a55c6071eb99ca94",
     "https://git.kernel.org/stable/c/ab007be71a398a27e5bcf7117253391a99c3b333",
     "https://git.kernel.org/stable/c/b580abd990c0ed27ed1ee9ae9e7c3b99a1b3bd3b",
-    "https://git.kernel.org/stable/c/14e4e09443ac2b5cd90c1e313ee3c0bdd4928e0d"
+    "https://git.kernel.org/stable/c/14e4e09443ac2b5cd90c1e313ee3c0bdd4928e0d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139151"
   ],
   "aliases": [
+    "GHSA-77p5-32qj-4q68",
     "CVE-2026-139151"
   ],
   "assigner": "Linux",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138430",
   "enisaUuid": "a6236fa7-49a0-39f5-ad4f-08e083cd7522",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nposix-cpu-timers: Fix pid refcount leak in do_cpu_nanosleep() signal path\n\ndo_cpu_nanosleep() sleeps on a temporary k_itimer whose reference on the\ntarget's struct pid is taken by posix_cpu_timer_create() and dropped by\nposix_cpu_timer_del(). When a signal ends the sleep, the timer is\ndisarmed with posix_cpu_timer_set(), but posix_cpu_timer_del() is only\ncalled for a result of 0 or TIMER_RETRY. If the target thread or process\nhas exited in the meantime, timer_lock_sighand() finds no task,\nposix_cpu_timer_set() returns -ESRCH and the pid reference is leaked.\n\nAn unprivileged user can trigger this: sleep on the CPU clock of a\nthread, let that thread exit, then signal the sleeper. Each round leaks\none struct pid. Repeating it exhausts unreclaimable slab memory\nwithin minutes:\n\n  Out of memory: Killed process 150 (poc) total-vm:789292kB, anon-rss:484kB\n  Kernel panic - not syncing: System is deadlocked on memory\n\nFix this by also calling posix_cpu_timer_del() on -ESRCH. With the\ntarget gone, the deletion is safe. It finds no task either and only\ndrops the pid reference.",
-  "datePublished": "Nov 30, 2026, 1:18:29 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:29 PM",
+  "datePublished": "Nov 30, 2026, 3:32:50 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:50 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/89277a7472fca2ca55579bb390e067d790b280d6",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/221d4fc53dc6403ace5487e6d18b757766131108",
     "https://git.kernel.org/stable/c/a1028ed2d71d28395c58af1ab73abd0e42cc9909",
     "https://git.kernel.org/stable/c/5f80c43b1eee4635493a308c0805fb2a1a24ad51",
-    "https://git.kernel.org/stable/c/8ccd731b63a0183ca2b0e18f3ca15864b3f37eda"
+    "https://git.kernel.org/stable/c/8ccd731b63a0183ca2b0e18f3ca15864b3f37eda",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-99942"
   ],
   "aliases": [
+    "GHSA-cpm5-r292-g47c",
     "CVE-2026-99942"
   ],
   "assigner": "Linux",

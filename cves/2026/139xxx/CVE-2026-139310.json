@@ -2,14 +2,16 @@
   "id": "EUVD-2026-139015",
   "enisaUuid": "e56d9cd2-c051-39d0-aa20-05a20bde3956",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Hold the socket in the sk_storage map iterator\n\nThe iterator over a sk_storage map passes the owner of an element to its\nprogram as ctx->sk, without a reference. All that it holds is the RCU read\nlock, which keeps the element and the storage, not the socket.\n\nAn element is unlinked by bpf_sk_storage_free(), which __sk_destruct()\ncalls right before it frees the socket. That is no better for a socket\nwith SOCK_RCU_FREE: the grace period comes in front of __sk_destruct(),\nso a reader which starts behind call_rcu() still finds the element. The\nprogram and the helpers it hands ctx->sk to, such as\nbpf_sk_storage_get() or bpf_sk_storage_delete(), use a socket which is\nbeing freed on another CPU. It takes nothing but reading the iterator\nwhile sockets with an element in the map are closed, by whomever.\n\nTake a reference for the time of the program, and skip the element if\nthere is none to be had. To look at the owner at all, do what\nbpf_selem_unlink_nofail() does for bpf_local_storage_map_free(): as long\nas the element is linked under the lock of the storage,\nbpf_local_storage_destroy() has not got past it, unless it has given up\non the lock, and then it waits for owner_refcnt.\n\nThe last reference may now be dropped by the iterator. The end of a socket\nmay want process context: rfcomm_sock_destruct() takes a mutex. So only\ndrop the reference under RCU, and free a socket whose last one it was when\nthe RCU read lock has been released, which is at the end of a bucket and\nof every read() at the latest.",
-  "datePublished": "Nov 30, 2026, 1:33:34 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:34 PM",
+  "datePublished": "Nov 30, 2026, 3:32:26 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:26 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/32370eec7c35c3d03df48e42b2bd35834d1af604",
-    "https://git.kernel.org/stable/c/070a96b2a98f66087797d8a31d53126de7a5208f"
+    "https://git.kernel.org/stable/c/070a96b2a98f66087797d8a31d53126de7a5208f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139310"
   ],
   "aliases": [
+    "GHSA-gxpq-6gv8-2822",
     "CVE-2026-139310"
   ],
   "assigner": "Linux",

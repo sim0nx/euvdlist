@@ -2,15 +2,17 @@
   "id": "EUVD-2026-138599",
   "enisaUuid": "2117ba29-241f-33e0-b719-1fe7c75dc8e4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm: hugetlb: return -ENOSPC on memcg charge failure\n\nPatch series \"Fix bugs in HugeTLB allocation when\nmem_cgroup_charge_hugetlb() fails\", v2.\n\nIn hugetlb_alloc_folio(), when mem_cgroup_charge_hugetlb() fails, there\nare 2 issues:\n\n1. free_huge_folio() expects a non-refcounted folio and will\n   VM_BUG_ON_FOLIO().\n\n2. -ENOMEM is returned, causing an infinite loop retrying the fault.\n\n\nThis patch (of 2):\n\nWhen mem_cgroup_charge_hugetlb() fails with -ENOMEM, alloc_hugetlb_folio()\ncurrently propagates this error.  This results in the page fault handler\nreturning VM_FAULT_OOM.\n\nBecause HugeTLB allocations are high-order and use __GFP_RETRY_MAYFAIL,\nthey bypass the OOM killer.  Returning VM_FAULT_OOM to the #PF handler\nwithout triggering the OOM killer (or having it make progress) leads to an\ninfinite loop of retrying the fault.\n\nAvoid this loop by returning -ENOSPC when charging fails, which maps to\nVM_FAULT_SIGBUS, terminating the process cleanly.\n\nMake mem_cgroup_charge_hugetlb() fault handling use a common error\nhandling path, the same handling used for\nhugetlb_cgroup_uncharge_cgroup{,_rsvd}(), which also don't trigger the OOM\nkiller and hence opt to terminate the process with a SIGBUS.",
-  "datePublished": "Nov 30, 2026, 1:25:59 PM",
-  "dateUpdated": "Nov 30, 2026, 1:25:59 PM",
+  "datePublished": "Nov 30, 2026, 3:32:08 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:08 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/fb4752249623c6ac966a1a94a3f25456c0dfeea0",
     "https://git.kernel.org/stable/c/11afc840288ab10a95b41ce5e298ce415fef0204",
-    "https://git.kernel.org/stable/c/956aeff185e7e16b989202bde0bb29859adba99d"
+    "https://git.kernel.org/stable/c/956aeff185e7e16b989202bde0bb29859adba99d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138896"
   ],
   "aliases": [
+    "GHSA-9rg3-3m9v-7q9p",
     "CVE-2026-138896"
   ],
   "assigner": "Linux",

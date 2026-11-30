@@ -2,18 +2,20 @@
   "id": "EUVD-2026-138241",
   "enisaUuid": "225d7e20-18b7-32e7-bd69-4eb364ce3e62",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nexportfs: Release the get_name() directory file synchronously\n\nget_name() opens the parent directory with dentry_open() and\nreleases it with fput(). From a kernel thread, fput() defers the\nfinal __fput() to the delayed_fput work item. NFSD threads are\nkernel threads, and NFSD reaches get_name() through\nexportfs_decode_fh() whenever a file handle's dentry is not\nconnected to the root.\n\nOn a filesystem with more directories than the dcache retains,\nnearly every READDIRPLUS needs a reconnect. The deferred releases\narrive faster than the work item retires them, and each pending\nfile pins the directory's readdir state. On ext4 that state is the\nhtree fname cache for the last leaf block read. A 64-thread NFSv3\nserver under a parallel tree walk showed unreclaimable slab growing\nby about 90 MB per second, and the same workload on a 5.15 kernel\nended in a global OOM.\n\nCommit 5ff318f645eb (\"nfsd: use __fput_sync() to avoid delayed\nclosing of files.\") stopped NFSD's own closes from feeding the\ndelayed_fput queue but did not cover the exportfs reconnect path.\n\nRelease the file with __fput_sync(). get_name() opened the file\nitself, read-only, on a directory, so __fput() involves nothing\nthat could wait on the caller.\n\nNote for LTS backports: Kernels before v6.6 need the __fput_sync()\ncall guarded by current->flags & PF_KTHREAD, with a plain fput()\notherwise.",
-  "datePublished": "Nov 30, 2026, 1:18:35 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:35 PM",
+  "datePublished": "Nov 30, 2026, 3:32:50 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:50 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/48e427501a655b1cbe59e954f2a54ef770c129dc",
     "https://git.kernel.org/stable/c/580d7a5542f94b5c88b71c06bda99da3cad5d5bf",
     "https://git.kernel.org/stable/c/d14b8b4bad5c44b90fbcb78d21ceb9d18b528eef",
     "https://git.kernel.org/stable/c/0242cf173e417d2aa89ade31f107b5d620c4db0d",
-    "https://git.kernel.org/stable/c/49184daab01674ca400cbef58ee101dba6dbbb9d"
+    "https://git.kernel.org/stable/c/49184daab01674ca400cbef58ee101dba6dbbb9d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-99953"
   ],
   "aliases": [
-    "CVE-2026-99953"
+    "CVE-2026-99953",
+    "GHSA-28qc-c4cr-6vvc"
   ],
   "assigner": "Linux",
   "epss": 0.0,

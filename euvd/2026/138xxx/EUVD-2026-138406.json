@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138406",
   "enisaUuid": "96612090-5c9e-3e8c-be29-e6eacbece733",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/madvise: atomically clear the young bit on THP MADV_COLD\n\nAs-is, madvise_cold_or_pageout_pte_range() discards the hardware young bit\nby invalidating the PMD, doing pmd_mkold() and subsequently writing to the\npmd again.  However, it does so in a racy manner, looking at a\npossibly-stale snapshot.  It's entirely possible that a write elsewhere\nset the hardware D bit, which this logic now loses.\n\nFix it by using pmdp_test_and_clear_young().  This is an atomic\nmodification of the PMD entry, and thus safe against any possible racing\nwrites.  As a (nice) side-effect, this elides one non-required TLB flush\nin pmdp_invalidate().\n\nThis bug can interact with the swapping system in complicated ways,\nleading to data loss.  For instance, if a folio is marked lazyfree, but\nwas later read from, and then MADV_COLD'd while racing a write to that\nsame THP, dropping the dirty bit may lead to data loss as\nreclaim/MADV_PAGEOUT drops the \"clean\" anon folio:\n\nT0                                T1\n================================================================\nMADV_FREE(thp)\t\t\t|\n  folio marked lazyfree\t\t|\nread(thp)\t\t\t|\n  PMD marked young by hardware\t|\n\t\t\t\t| MADV_COLD(thp)\nwrite(thp)\t\t\t|   if (pmd_young(pmd)) {\n  PMD marked dirty by hardware\t|     set(pmdp, pmd_mkold(pmd));\nMADV_PAGEOUT/reclaim\t\t|\n  dirty bit may or may not be   |\n  set\t\t\t\t|\n    reclaim/pageout may drop    |\n    the folio\t\t\t|",
-  "datePublished": "Nov 30, 2026, 1:18:16 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:16 PM",
+  "datePublished": "Nov 30, 2026, 3:32:49 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:49 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9eeed293486a5389bc07232613ed57e875c5bdd8",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/866940b1ccbf8061528986484eac73e44f8a1c52",
     "https://git.kernel.org/stable/c/be6be6707c2953dc4ee979e7e4605fe436d87429",
     "https://git.kernel.org/stable/c/5a4d557c02049f75c260dd5492c6e1961e49e77e",
-    "https://git.kernel.org/stable/c/246c8cc33438a71c28f9b86baa492d9a0a130316"
+    "https://git.kernel.org/stable/c/246c8cc33438a71c28f9b86baa492d9a0a130316",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-99918"
   ],
   "aliases": [
+    "GHSA-c2qp-v6rw-8693",
     "CVE-2026-99918"
   ],
   "assigner": "Linux",

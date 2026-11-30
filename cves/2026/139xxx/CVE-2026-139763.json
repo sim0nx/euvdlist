@@ -2,16 +2,18 @@
   "id": "EUVD-2026-139469",
   "enisaUuid": "9d53e8e8-3d73-3160-9a74-0c6263590994",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nwifi: ath11k: disable interrupts during firmware crash recovery\n\nOn IPQ8074 a firmware assert reboots the SoC:\n\n  Unable to handle kernel read from unreadable memory at virtual address 0\n  pc : ath11k_hal_srng_access_begin+0xc/0x60 [ath11k]\n  lr : ath11k_dp_rx_process_mon_status+0x15c/0xd84 [ath11k]\n  Call trace:\n   ath11k_hal_srng_access_begin+0xc/0x60 [ath11k]\n   ath11k_dp_rx_process_mon_rings+0xa0/0x5d4 [ath11k]\n   ath11k_dp_service_srng+0x1f4/0x348 [ath11k]\n   ath11k_ahb_ext_grp_napi_poll+0x34/0xd4 [ath11k_ahb]\n   __napi_poll+0x38/0x188\n   net_rx_action+0x120/0x2c0\n\nath11k_core_reconfigure_on_crash() tears the data path down with\nath11k_dp_pdev_free(), ath11k_dp_free() and ath11k_hal_srng_clear(),\nwhich memsets the ring list. The DP NAPI is still running while that\nhappens, so it services a ring whose address pointer has just been\ncleared.\n\nThat function used to disable the interrupts first, until\ncommit d455e805de70 (\"wifi: ath11k: rearrange IRQ enable/disable in reset path\")\nmoved the disable into ath11k_core_reset(). reset_work is only queued\nfrom mhi.c and from the debugfs hw-restart handler, so AHB parts never\nrun it on a real firmware crash. Their recovery goes QMI server exit ->\nrestart_work -> ath11k_core_reconfigure_on_crash() ->\nath11k_core_qmi_firmware_ready(), and nothing disables the interrupts\nanywhere along it.\n\nDisable them again on the crash path. The reset path has already done\nso by the time it gets here, hence the ab->is_reset check.\n\nThis is also why the debugfs hw-restart trigger never showed the\nproblem: it goes through ath11k_core_reset(), the one path that still\nhad the disable.\n\nTested-on: IPQ8074 hw2.0 AHB WLAN.HK.2.12-01460-QCAHKSWPL_SILICONZ-1",
-  "datePublished": "Nov 30, 2026, 1:37:44 PM",
-  "dateUpdated": "Nov 30, 2026, 1:37:44 PM",
+  "datePublished": "Nov 30, 2026, 3:32:43 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:43 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/5892ad415aae5b5d233cd16402f85cada4b8bf3d",
     "https://git.kernel.org/stable/c/bb4852464b67f4e3e1db7df4c17b145cc8f46c84",
     "https://git.kernel.org/stable/c/42f6ed71606f9ff1302b4b036417cb7d5ff306f4",
-    "https://git.kernel.org/stable/c/f7a74e131d3f0de04335dbe278bfb82bdafcdb3e"
+    "https://git.kernel.org/stable/c/f7a74e131d3f0de04335dbe278bfb82bdafcdb3e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139763"
   ],
   "aliases": [
+    "GHSA-m9mp-7xpm-7xjx",
     "CVE-2026-139763"
   ],
   "assigner": "Linux",

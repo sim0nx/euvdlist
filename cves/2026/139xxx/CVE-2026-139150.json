@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138704",
   "enisaUuid": "33169f19-73ca-3c7f-afe1-901ff1b99aa4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnvmet-rdma: fix double puts after a failed RDMA WRITE\n\nFor a read with T10-PI the RDMA WRITE is posted alone and\nnvmet_rdma_write_data_done() posts the SEND once the metadata check\nresult is known. By then the request has been completed and its\nreferences put: __nvmet_req_complete() put ns->ref and the pc_ref, and\nnvmet_req_complete() sq->ref, right after queuing the response. The\nerror branch of nvmet_rdma_write_data_done() copies the one from\nnvmet_rdma_read_data_done() and calls nvmet_req_uninit(), which puts\nall three again. A WRITE fails whenever the connection ends with reads\nin flight, which is up to the host. Depending on timing the sq->ref\ncount goes to zero early and the queue is freed under the remaining\ncompletions, or never reaches zero and nvmet_sq_destroy() sleeps\nforever, or percpu_ref_put() dereferences NULL after percpu_ref_exit().\nns->ref stays too low for good, so disabling the namespace hangs too.\nReproduced with KASAN over rxe with a test patch forcing the PI path.\n\nDrop the nvmet_req_uninit(). The branch still releases the RDMA context\nand the response, which is all the request owns at that point.",
-  "datePublished": "Nov 30, 2026, 1:32:02 PM",
-  "dateUpdated": "Nov 30, 2026, 1:32:02 PM",
+  "datePublished": "Nov 30, 2026, 3:32:19 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:19 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/04284e1aaa2644d0545b4da5796032b9bbaf3bf7",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/5355474f0cef789cf22236351cf18d09ffa46984",
     "https://git.kernel.org/stable/c/7adbb35416225a013739854fc5014417a835b4ad",
     "https://git.kernel.org/stable/c/79c4b29b0520d52010caf94bc7b1b44c3e9de6f1",
-    "https://git.kernel.org/stable/c/f1dac2a2e75260d1466d9f03ccf0944d6d0449a4"
+    "https://git.kernel.org/stable/c/f1dac2a2e75260d1466d9f03ccf0944d6d0449a4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139150"
   ],
   "aliases": [
-    "CVE-2026-139150"
+    "CVE-2026-139150",
+    "GHSA-qjrh-8pgx-2c8h"
   ],
   "assigner": "Linux",
   "epss": 0.0,

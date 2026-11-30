@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138570",
   "enisaUuid": "960dbbc0-6da5-396a-b8be-d3af50c75c8f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/memory: constrain generic_access_phys() to page boundary\n\nThis patch addresses an issue in generic_access_phys() where accessing\nmemory across page boundaries in PFNMAP VMAs assumes physical pages are\ncontiguous, which can lead to accessing unintended physical memory or\nexceeding VMA boundaries.\n\ngeneric_access_phys() improperly validates the memory access range: it\nonly validates the start address using follow_pfnmap_start() and passes\nPAGE_ALIGN(len + offset) to ioremap_prot().\n\nThis poses two problems:\n1. In PFNMAP VMAs, consecutive virtual pages are not guaranteed to be\n   physically contiguous, and individual PTEs may have different access\n   permissions or writability.\n2. The mapping may cross VMA boundaries if len extends beyond vma->vm_end.\n\nConstrain the access in generic_access_phys() to at most the current page\nboundary (PAGE_SIZE - offset) and map only a single PAGE_SIZE via\nioremap_prot().  Since the caller __access_remote_vm() already loops over\nthe requested length and handles partial transfers, it will naturally\niterate over the remaining pages.\n\nAlso add a missing (resource_size_t) cast during PFN re-validation to\navoid truncation on 32-bit PAE systems.",
-  "datePublished": "Nov 30, 2026, 1:25:43 PM",
-  "dateUpdated": "Nov 30, 2026, 1:25:43 PM",
+  "datePublished": "Nov 30, 2026, 3:32:07 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:07 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/eb4334c7cebb4812126bc5dbb8e91c4d63b3d784",
@@ -12,9 +12,11 @@
     "https://git.kernel.org/stable/c/f52d13f04994b2cbeba4a1d27cf16d6aaa89e3ba",
     "https://git.kernel.org/stable/c/61b405ef3e35b5890365090ab6a377855e9a9b71",
     "https://git.kernel.org/stable/c/94a138ce5baed8233c0d541fd14ac6d58bf1da8c",
-    "https://git.kernel.org/stable/c/ae0298a5fbeff32951c0d31398ccec97ec6aa0ea"
+    "https://git.kernel.org/stable/c/ae0298a5fbeff32951c0d31398ccec97ec6aa0ea",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138867"
   ],
   "aliases": [
+    "GHSA-q75j-8gqj-rf9w",
     "CVE-2026-138867"
   ],
   "assigner": "Linux",

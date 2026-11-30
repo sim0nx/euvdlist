@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138653",
   "enisaUuid": "d80a6c79-07ad-3d99-8c05-8eaeeabd6ff1",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngro: do not GRO GSO packets with inconsistent payload\n\ntcp_gro_receive() excludes empty non-GSO packets with the unsigned\nlen - 1 check, but its GSO branch only checks that gso_size matches\nthe held packet's MSS. A trusted TCP GSO skb can reach GRO again with\nno payload after TC pedit increases its TCP data offset.\n\nIf the skb is fully linear, skb_gro_receive() then enters its fragment\ntransfer path with nr_frags == 0. The do-while loop copies skb_frag_t\nentries backwards beyond both fragment arrays. An unprivileged process\nusing its own user and network namespaces can trigger a KASAN\nslab-out-of-bounds write and panic through veth, pedit and GRE.\n\nMore generally, the payload of such a packet can be shrunk to any\nvalue, making it inconsistent with its gso_segs, and a GSO packet\nwith gso_segs == 0 contributes no segment to the GRO packet.\n\nDo not aggregate GSO packets with gso_segs == 0, and require the\npayload of GSO packets to be consistent with gso_segs and gso_size,\nthe last segment being allowed to be short. This rejects the empty\nskb before either TCP merge helper, and covers both IPv4 and IPv6.\n\n[edumazet: check payload against gso_segs, refuse gso_segs == 0]",
-  "datePublished": "Nov 30, 2026, 1:31:34 PM",
-  "dateUpdated": "Nov 30, 2026, 1:31:34 PM",
+  "datePublished": "Nov 30, 2026, 3:32:17 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:17 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0e8591ce1c86da0dadbadfd305de9dc5b7743017",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/8cbc7f5da4e03cf527d61e0c96c866ebd0032c7a",
     "https://git.kernel.org/stable/c/364e049a090fbea1cfdd4ac04ffe2d56e48ce01c",
     "https://git.kernel.org/stable/c/b37485e08dcce6db7e78f5c90d99c512170e983f",
-    "https://git.kernel.org/stable/c/de788d8a7032475f900c16e9cc0c1417f4f719eb"
+    "https://git.kernel.org/stable/c/de788d8a7032475f900c16e9cc0c1417f4f719eb",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139100"
   ],
   "aliases": [
-    "CVE-2026-139100"
+    "CVE-2026-139100",
+    "GHSA-53f7-3cr2-rqph"
   ],
   "assigner": "Linux",
   "epss": 0.0,

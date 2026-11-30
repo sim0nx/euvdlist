@@ -2,14 +2,16 @@
   "id": "EUVD-2026-139057",
   "enisaUuid": "e7854fc9-8bcf-3d65-aa6e-25925f8a2577",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nIB/mlx4: Avoid requeueing executing CM timeout work\n\nid->scheduled_delete is set by schedule_delayed() itself.  It is used\nin two cases after the RTU timeout support was added:\n\n* A new id_map_entry is created, and a 60-second RTU timeout is\n  scheduled.\n* DREQ or REJ is received for an existing entry, and the normal\n  30-second teardown timeout is scheduled or adjusted.\n\nThe following race is possible when the RTU timeout expires while a\nDREQ or REJ is handled:\n\n CPU 0: timeout work                         CPU 1: DREQ/REJ handler\n --------------------                        -----------------------\n RTU timer expires\n timeout callback starts\n waits for id_map_lock                       takes id_map_lock\n\n                                             calls schedule_delayed()\n                                             calls mod_delayed_work()\n\n                                             drops id_map_lock\n\n takes id_map_lock\n removes mapping\n frees id_map_entry\n\n                                             requeued timeout runs\n                                             accesses freed id_map_entry\n\nmod_delayed_work() may requeue the work after the timeout callback has\nstarted.  The original timeout callback then frees the id_map_entry,\nleaving the requeued work with a dangling delayed_work pointer.\n\nWhen a timeout is already scheduled, first cancel its pending work.  A\nsuccessful cancellation means the callback has not started and the\ntimeout can safely be scheduled again.  If cancellation fails, the\ncallback is executing and will free the entry after id_map_lock is\nreleased; do not requeue it.\n\ncancel_delayed_work() is deliberately used instead of\ncancel_delayed_work_sync(), because the timeout callback may be waiting\nfor id_map_lock, which is held by the caller.",
-  "datePublished": "Nov 30, 2026, 1:33:58 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:58 PM",
+  "datePublished": "Nov 30, 2026, 3:32:28 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:28 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a66b4a19f3437fcba9a1fa21c052ff8183fb17b0",
-    "https://git.kernel.org/stable/c/9bcf45bfcaf83aed81b5fb12f0edf4c16e73e02e"
+    "https://git.kernel.org/stable/c/9bcf45bfcaf83aed81b5fb12f0edf4c16e73e02e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139352"
   ],
   "aliases": [
+    "GHSA-p9hw-423q-cwwf",
     "CVE-2026-139352"
   ],
   "assigner": "Linux",

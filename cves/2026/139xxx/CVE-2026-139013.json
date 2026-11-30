@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138765",
   "enisaUuid": "00da7c8d-53b3-37dc-97a4-82046a6343ac",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nf2fs: force out-place update for all writes on compressed file\n\nFor compressed file, compressed write may fail and fall back to raw\nwrite.\n\n-Thread A                                         - Thread B\n  - f2fs_write_multi_pages                          - f2fs_down_write(&sbi->cp_rwsem);\n   - f2fs_write_compressed_pages                    - ...\n    - f2fs_trylock_op                               - ...\n     - f2fs_down_read_trylock(&sbi->cp_rwsem);      - ...\n   - f2fs_write_raw_pages                           - ...\n\nThread B acquires the lock first, which causes Thread A to fail lock\nacquisition and fall back to raw-data write.\nIPU_FORCE is enabled on small-capacity storage devices (< 16GB),\nso f2fs_write_raw_pages() overwrites the original compressed data\nin-place.\n\nThe in-memory node has been updated with raw-data addresses, while the\nnode metadata stored on eMMC still remains in compressed state.\nIf a power-cut occurs before the node is flushed to disk, on-disk\ninconsistency arises: disk data is raw, yet metadata treats it as a\ncompressed cluster, leading to decompression failure.\n\nTo eliminate this risk completely, force out-place update for all\nwrite operations on compressed file.",
-  "datePublished": "Nov 30, 2026, 1:27:03 PM",
-  "dateUpdated": "Nov 30, 2026, 1:27:03 PM",
+  "datePublished": "Nov 30, 2026, 3:32:13 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:13 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/43a79e633e5376d5dd98b3eb8f6f5afec8187794",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/49d7e920a2098fa6763b111924d99630d366af39",
     "https://git.kernel.org/stable/c/241fcc1d7f9868992510a41fb0427c593440805c",
     "https://git.kernel.org/stable/c/1af1d75f3cf0aa8c7d4a3536e6053f1c4f49c31b",
-    "https://git.kernel.org/stable/c/a64a3fec11e77a3a0dc0009bdc58b925e45a1bb4"
+    "https://git.kernel.org/stable/c/a64a3fec11e77a3a0dc0009bdc58b925e45a1bb4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139013"
   ],
   "aliases": [
+    "GHSA-q789-7c66-fwfr",
     "CVE-2026-139013"
   ],
   "assigner": "Linux",

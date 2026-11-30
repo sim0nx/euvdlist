@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138594",
   "enisaUuid": "dc0045fc-a185-3540-9add-52eb81544a79",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2: exit recovery thread on mount error path\n\nWhen a mount fails after the cluster connection has been established, e.g.\nin ocfs2_mount_volume(), ocfs2_fill_super() unwinds via\nout_debugfs/out_super and frees the osb without disabling recovery.\n\nA node failure event can concurrently launch the recovery thread, which\nblocks in __ocfs2_wait_on_mount() waiting for the volume state to become\nVOLUME_MOUNTED or VOLUME_DISABLED.  As the mount error path neither sets\nVOLUME_DISABLED nor wakes osb_mount_event, the thread can never make\nprogress: the kthread leaks and stays blocked on the wait queue embedded\nin the freed osb, which may then be accessed as freed memory.\n\nFix it by setting VOLUME_DISABLED and waking osb_mount_event on this path\nso the thread bails out, and replace the plain kfree(osb->recovery_map)\nwith ocfs2_recovery_exit(), which waits for a running recovery thread to\nexit before the recovery map is freed.",
-  "datePublished": "Nov 30, 2026, 1:25:57 PM",
-  "dateUpdated": "Nov 30, 2026, 1:25:57 PM",
+  "datePublished": "Nov 30, 2026, 3:32:08 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:08 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0d34cbc2fa9b38f569b4dd4ba843153128a52cc8",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/70d85322ef7ea9151edac53b8d1c9b8d55ebaef4",
     "https://git.kernel.org/stable/c/4db84320615453cf205febbc59a715ace31f9782",
     "https://git.kernel.org/stable/c/0cd83f04e3404be310a3b90b4a992de24c5df7f4",
-    "https://git.kernel.org/stable/c/6163a859649e9432e9c79c541f36dbf3bba9172f"
+    "https://git.kernel.org/stable/c/6163a859649e9432e9c79c541f36dbf3bba9172f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138891"
   ],
   "aliases": [
+    "GHSA-jrff-7r63-xmcf",
     "CVE-2026-138891"
   ],
   "assigner": "Linux",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-139095",
   "enisaUuid": "b28f39c5-8881-32cb-8682-dc7afc5444cf",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2: fix possible deadlock between nfs_sync_rwlock and fs_reclaim\n\nsyzbot detected a circular locking dependency on &osb->nfs_sync_rwlock:\n\n       CPU0                    CPU1\n       ----                    ----\n  lock(fs_reclaim);\n                               lock(&ocfs2_sysfile_lock_key[INODE_ALLOC_SYSTEM_INODE]);\n                               lock(fs_reclaim);\n  rlock(&osb->nfs_sync_rwlock);\n\n *** DEADLOCK ***\n\nChain exists of:\n  &osb->nfs_sync_rwlock --> &ocfs2_sysfile_lock_key[INODE_ALLOC_SYSTEM_INODE] --> fs_reclaim\n\nCPU0 is kswapd.  The dentry shrinker runs under fs_reclaim and reaches\nocfs2_delete_inode() through ->evict_inode():\n\nkswapd\n balance_pgdat\n  shrink_node\n   shrink_slab\n    super_cache_scan\n     prune_dcache_sb\n      shrink_dentry_list\n       dentry_kill\n        ocfs2_dentry_iput\n         evict\n          ocfs2_evict_inode\n           ocfs2_delete_inode\n            ocfs2_nfs_sync_lock\n             down_read(&osb->nfs_sync_rwlock)      //C0: grabbing\n\nCPU1 is a task deleting an inode.  It takes nfs_sync_rwlock first, then\nthe orphan dir and inode alloc system inode i_rwsems, and allocates the\nmetadata reservation with GFP_KERNEL while holding them:\n\nevict\n ocfs2_evict_inode\n  ocfs2_delete_inode\n  + ocfs2_nfs_sync_lock\n  |  down_read(&osb->nfs_sync_rwlock)              //C1: hold\n  + ocfs2_wipe_inode\n     + inode_lock(orphan_dir_inode)                //C1: hold\n     + ocfs2_truncate_for_delete\n     |  ocfs2_commit_truncate\n     |   ocfs2_remove_btree_range\n     |    ocfs2_reserve_blocks_for_rec_trunc\n     |     ocfs2_reserve_new_metadata_blocks\n     |      kzalloc_obj()                          //C1: grabbing\n     |      // GFP_KERNEL -> might_alloc -> fs_reclaim_acquire\n     + ocfs2_remove_inode\n        inode_lock(inode_alloc_inode)\n\njbd2 pins allocations to GFP_NOFS for the lifetime of a transaction\nhandle, but these reservations are made before ocfs2_start_trans(), so\nfs_reclaim is acquired with ocfs2 locks still held and the cycle closes.\n\nThe same cycle is reachable from ocfs2_get_dentry() and\nocfs2_get_parent(), which hold nfs_sync_rwlock for write across\nocfs2_test_inode_bit() and ocfs2_iget().\n\nThis is more than a lockdep artifact.  A GFP_KERNEL allocation under the\norphan dir i_rwsem enters direct reclaim, which runs the shrinkers, which\ncan evict another ocfs2 inode and re-enter ocfs2_wipe_inode() on the same\ntask; the second inode_lock() on the singleton orphan dir inode then\nself-deadlocks, since i_rwsem is not recursive.\n\nEstablish a GFP_NOFS allocation context for the whole nfs_sync_rwlock\ncritical section so that nothing holding it can recurse into filesystem\nreclaim.  Do it in ocfs2_nfs_sync_lock()/ocfs2_nfs_sync_unlock() rather\nthan at the call sites, so that future callers cannot forget it.",
-  "datePublished": "Nov 30, 2026, 1:34:18 PM",
-  "dateUpdated": "Nov 30, 2026, 1:34:18 PM",
+  "datePublished": "Nov 30, 2026, 3:32:29 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:29 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7b40fe4a02b4375f86fc468f3a9bef414ff578ed",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/551d89f8240c18ab1ae14334f2216393023b1209",
     "https://git.kernel.org/stable/c/bb38748e1c1c75b6c21f0a1378310f932fccee72",
     "https://git.kernel.org/stable/c/cc044ce077f43a77fcb0d3bb8333c4e200aa50b8",
-    "https://git.kernel.org/stable/c/169bc4d16a8efa7852b101fdaa4c028505cd6750"
+    "https://git.kernel.org/stable/c/169bc4d16a8efa7852b101fdaa4c028505cd6750",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139390"
   ],
   "aliases": [
-    "CVE-2026-139390"
+    "CVE-2026-139390",
+    "GHSA-78v2-vgfv-pf7c"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-139422",
   "enisaUuid": "4a9ee495-2040-3fab-92d4-1ef2bdc93803",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb-storage: alauda: fix out-of-bounds zone index\n\nMEDIA_INFO(us).lba_to_pba and .pba_to_lba are arrays of num_zones\npointers, allocated by kcalloc() in alauda_init_media().\nalauda_ensure_map_for_zone() reads lba_to_pba[zone] and\npba_to_lba[zone], and when either is NULL alauda_read_map() writes a\npointer back to both. Two separate errors let zone reach num_zones, one\nelement past the end.\n\nmax_lba is capacity >> (blockshift + pageshift), which counts physical\nblocks, but zone is lba / uzonesize and uzonesize is 125/128 of\nzonesize. On a 16 MB card (alauda_card_ids id 0x73) num_zones is 1 and\nuzonesize is 1000, so lba 1000 to 1023 pass the bounds check and index\nelement 1 of a one-element array.\n\nalauda_read_data() also calls alauda_ensure_map_for_zone() before it\ncompares lba against max_lba, so any larger lba is used as an index\nbefore the check rejects it. alauda_write_data() already checks first.\n\nBound lba by num_zones * uzonesize on both paths and move the read\nside's call below the check. alauda_transport() reports\nnum_zones * uzonesize * blocksize for READ_CAPACITY, so the new bound is\nexactly the range the device advertises and no block becomes\nunreachable.\n\nsd never issues an lba past the reported capacity; an SG_IO READ_10 can.",
-  "datePublished": "Nov 30, 2026, 1:37:18 PM",
-  "dateUpdated": "Nov 30, 2026, 1:37:18 PM",
+  "datePublished": "Nov 30, 2026, 3:32:42 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:42 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b30a65bf59c74d5ec23982a440d3c385e0d5f371",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/45edfe489e8dd1c12f6692fde60006a6cabb8349",
     "https://git.kernel.org/stable/c/9a5e3f50a597e7cccac8b156dfcae894d001d8ea",
     "https://git.kernel.org/stable/c/f83f896d3d78d4adf85a932c9dffae88da8a4f26",
-    "https://git.kernel.org/stable/c/c4542993c071fcafe7335698bf52650dee7e3555"
+    "https://git.kernel.org/stable/c/c4542993c071fcafe7335698bf52650dee7e3555",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139716"
   ],
   "aliases": [
-    "CVE-2026-139716"
+    "CVE-2026-139716",
+    "GHSA-v9q2-hcv6-5jxv"
   ],
   "assigner": "Linux",
   "epss": 0.0,

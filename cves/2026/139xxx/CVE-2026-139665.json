@@ -2,17 +2,19 @@
   "id": "EUVD-2026-139371",
   "enisaUuid": "9a909bcb-0318-3cbd-98be-923e7a02b5e3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nRDMA/core: Fix swapped list_add_tail() arguments in ib_add_sub_device()\n\nib_add_sub_device() links a new sub-device into its parent's sub-device\nlist with:\n\n\tlist_add_tail(&parent->subdev_list_head, &sub->subdev_list);\n\nlist_add_tail(new, head) expects the node to insert as the first\nargument and the list head as the second, so the call above does the\nopposite of what was intended: it treats the parent's list head as the\nnew node and the sub-device's node as the list head.\n\nBecause _ib_alloc_device() initialises subdev_list to a self-referencing\nempty head, the misplaced insertion does not crash, but it corrupts the\nparent->subdev_list_head list.  After adding two or more sub-devices,\nonly the last one is reachable through the parent's head, and\nib_del_sub_device_and_put()'s list_del() on &sub->subdev_list rewrites\nthe head pointers, potentially severing earlier sub-devices from the\nchain.  During parent teardown, the reverse iteration over\nsubdev_list_head then skips the orphaned sub-devices, so their\ndel_sub_dev() callbacks are never invoked and ib_device_put() on the\nparent is never paired, leaking both the HW sub-devices and a refcount.\n\nSwap the arguments to match the documented intent: insert the\nsub-device node into the parent's list head.",
-  "datePublished": "Nov 30, 2026, 1:36:51 PM",
-  "dateUpdated": "Nov 30, 2026, 1:36:51 PM",
+  "datePublished": "Nov 30, 2026, 3:32:40 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:40 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/be81b0a758cd4ceb2ed75a944c32581f41d8efa1",
     "https://git.kernel.org/stable/c/6aca113cd5e31ca5fdbdae3fec5369711c9a8126",
     "https://git.kernel.org/stable/c/6061bdc4f5c7d910de24c033764d36ed64514ef2",
-    "https://git.kernel.org/stable/c/fad7b0dcb0821c0f201df3d85065145857a6f55b"
+    "https://git.kernel.org/stable/c/fad7b0dcb0821c0f201df3d85065145857a6f55b",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139665"
   ],
   "aliases": [
-    "CVE-2026-139665"
+    "CVE-2026-139665",
+    "GHSA-rpvw-g3xc-rh7g"
   ],
   "assigner": "Linux",
   "epss": 0.0,

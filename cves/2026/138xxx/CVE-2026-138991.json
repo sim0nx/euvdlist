@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138743",
   "enisaUuid": "07c6b7f7-d8cd-3541-94e9-a81ca86aceda",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmd: validate bblog_size when loading v1.x badblocks metadata\n\nIn super_1_load(), when the on-disk feature_map does not have\nMD_FEATURE_BAD_BLOCKS set but sb->bblog_offset is non-zero,\nrdev->badblocks.shift is initialized to 0 without validating\nsb->bblog_size.  The same field is validated in the\nMD_FEATURE_BAD_BLOCKS branch (\"sectors > (PAGE_SIZE / 512)\"), but this\nbranch bypasses that check.\n\nA forged on-disk superblock (malicious storage device or crafted\nimage) can therefore carry an oversized sb->bblog_size.  When bad\nblocks are later recorded, super_1_sync() sets bb->size from\nsb->bblog_size and md_write_metadata() issues a bio larger than the\nsingle rdev->bb_page, reading beyond the page and leaking kernel\nmemory contents to disk.\n\nsb->bblog_size is never modified by the kernel between load and sync,\nand the MD_FEATURE_BAD_BLOCKS branch already validates it, so checking\nit in this branch is sufficient to cover both paths.\n\nFix this by rejecting an oversized sb->bblog_size with -EINVAL,\nmatching the existing check in the MD_FEATURE_BAD_BLOCKS branch.",
-  "datePublished": "Nov 30, 2026, 1:26:51 PM",
-  "dateUpdated": "Nov 30, 2026, 1:26:51 PM",
+  "datePublished": "Nov 30, 2026, 3:32:12 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:12 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/2a0088960aeec328c0afa34df324192594212bf8",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/6161721e0cc7cc45be5d4b2edfbec7d3f211bfeb",
     "https://git.kernel.org/stable/c/750960f85f5467d7271b54ddc215e5800b0a08db",
     "https://git.kernel.org/stable/c/ed89d13541c89246fd410b2d95861096ad3d43c1",
-    "https://git.kernel.org/stable/c/ae5f89b23cb88667cfa1273b42d6a551db9c651e"
+    "https://git.kernel.org/stable/c/ae5f89b23cb88667cfa1273b42d6a551db9c651e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138991"
   ],
   "aliases": [
-    "CVE-2026-138991"
+    "CVE-2026-138991",
+    "GHSA-jgrf-8frm-483v"
   ],
   "assigner": "Linux",
   "epss": 0.0,

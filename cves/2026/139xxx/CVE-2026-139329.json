@@ -2,16 +2,18 @@
   "id": "EUVD-2026-139034",
   "enisaUuid": "5268c5ca-4510-3a66-826d-7b8e56fc547c",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: jack: Protect the index scan against control removal\n\nA control found during a jack-name index scan must remain alive until\nsnd_ctl_find_id() finishes comparing its ID and count. However,\nget_available_index() calls it without holding card->controls_rwsem.\nWith CONFIG_SND_CTL_FAST_LOOKUP enabled, the lookup loads a raw control\npointer from ctl_hash and dereferences it in elem_id_matches() without\nany lock that excludes removal.\n\nThis can happen when a jack is created while a different jack owner on\nthe same card removes an existing control with the same name and index.\nFor example, probe and unbind of different HDA codecs can reach these\npaths on a shared card if their generated jack names match.\nThe codec device locks do not serialize operations on different\ncodecs. The unbind path can free the control during the index scan:\n\n  Codec A: probe                  Codec B: unbind\n  --------------                  ---------------\n  get_available_index()\n    snd_ctl_find_id()\n      kctl = xa_load(...)\n                                  hda_codec_driver_remove()\n                                    snd_hda_codec_cleanup_for_unbind()\n                                      snd_hda_jack_tbl_clear()\n                                        snd_device_free()\n                                          __snd_device_free()\n                                            snd_jack_dev_free()\n                                              snd_ctl_remove()\n                                                snd_ctl_remove_locked()\n                                                  __snd_ctl_remove()\n                                                    snd_ctl_free_one()\n                                                      kfree(kctl)\n      elem_id_matches(kctl, ...)\n        read freed id/count -> UAF\n\nHold controls_rwsem for read across the index scan so removal cannot\nfree a control until the lookup has finished using it. Release the lock\nwhen get_available_index() returns, before the caller adds the new\ncontrol under the write lock.",
-  "datePublished": "Nov 30, 2026, 1:33:45 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:45 PM",
+  "datePublished": "Nov 30, 2026, 3:32:27 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:27 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7d329eff434a7f55cb34fbda52d0295123783e78",
     "https://git.kernel.org/stable/c/400874c97fbf537f6a58b5bb72ef3f78e2e2db52",
     "https://git.kernel.org/stable/c/8c0f05570df41f7fe7cb8b9485647eaee8274343",
-    "https://git.kernel.org/stable/c/ba8c3d5fc27ac3f86962641dd3b6600906234bab"
+    "https://git.kernel.org/stable/c/ba8c3d5fc27ac3f86962641dd3b6600906234bab",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139329"
   ],
   "aliases": [
+    "GHSA-8882-jpfg-w3mw",
     "CVE-2026-139329"
   ],
   "assigner": "Linux",

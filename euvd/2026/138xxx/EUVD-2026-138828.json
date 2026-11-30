@@ -2,8 +2,8 @@
   "id": "EUVD-2026-138828",
   "enisaUuid": "a043d79a-258e-3172-8e35-1469ea938fdc",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/nouveau/svm: drain fault handler before freeing svmm\n\nThe SVM fault handler nouveau_svm_fault() looks up each fault's\nnouveau_svmm under svm->mutex, caches it in the fault array, then drops\nsvm->mutex and dereferences the svmm across blocking faults\n(mmu_interval_notifier_insert(), hmm_range_fault()).\n\nnouveau_svmm is not refcounted. On DRM file close nouveau_svmm_fini() ->\nmmu_notifier_put() frees it asynchronously via call_srcu() without\nwaiting for the handler, and mmget_not_zero() pins the mm, not the svmm.\nflush_work() on the fault buffer otherwise runs only at device removal\nand suspend, never on close, so a fault handled concurrently with a close\ncan dereference a freed svmm.\n\nThe instance is already unlinked by nouveau_svmm_part() earlier in the\nsame close, so no new fault can resolve to it. Drain the handler in\nnouveau_svmm_fini() before the free, guarding the flush with a NULL check\non drm->svm: on device teardown nouveau_svm_fini() runs first and frees\ndrm->svm (NULL) after blocking the notify and flushing the buffer, so the\nhandler is already drained; on per-client close drm->svm is alive and the\nflush runs.",
-  "datePublished": "Nov 30, 2026, 1:27:40 PM",
-  "dateUpdated": "Nov 30, 2026, 1:27:40 PM",
+  "datePublished": "Nov 30, 2026, 3:32:16 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:16 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7403b7136f67554b1f92b5712ff7cb7b0162a75c",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/796a4d6741b99c8a122582359621c43476eb24fe",
     "https://git.kernel.org/stable/c/812500ab5bb8100003bbae1391c0ef16c9c3df7d",
     "https://git.kernel.org/stable/c/08d221ba875629f92018de668c3c06ca82769b16",
-    "https://git.kernel.org/stable/c/b46ddaf0823405f81e681eb26ec98508f3eb9a07"
+    "https://git.kernel.org/stable/c/b46ddaf0823405f81e681eb26ec98508f3eb9a07",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139076"
   ],
   "aliases": [
-    "CVE-2026-139076"
+    "CVE-2026-139076",
+    "GHSA-c468-9q9q-rppc"
   ],
   "assigner": "Linux",
   "epss": 0.0,

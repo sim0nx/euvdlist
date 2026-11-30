@@ -2,14 +2,16 @@
   "id": "EUVD-2026-138801",
   "enisaUuid": "7bb1f840-dd55-3ab6-b062-dc5c83b255d1",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: hws: Wait for IRQ handler before returning buffers\n\nhws_stop_streaming() disables capture and then collects the active and\nqueued buffers straight away. Clearing cap_active and setting\nstop_requested only stops a VDONE handler that has not checked them\nyet; one already running on another CPU has passed those checks and\ncannot be recalled.\n\nThat handler snapshots v->active into a local pointer and drops\nirq_lock before it touches the buffer, so stop_streaming can run in\nbetween. Without a next_prepared buffer both paths complete the same\nbuffer, and the second vb2_buffer_done() hits the WARN_ON for a buffer\nthat is no longer active. With a next_prepared buffer the snapshot is\nthe only remaining reference to the old active buffer, so\nstop_streaming returns without it and vb2 reports \"stop_streaming\noperation is leaving buffer %u in active state\" before completing it\nwith an error.\n\nEither way the driver breaks the vb2 rule that stop_streaming has to\ngive back every buffer it owns before it returns.\n\nWait for the handler once the hardware is disabled and before the\nbuffers are collected. The live mode change and the channel cleanup\npaths already do this around the same collect helper.",
-  "datePublished": "Nov 30, 2026, 1:27:23 PM",
-  "dateUpdated": "Nov 30, 2026, 1:27:23 PM",
+  "datePublished": "Nov 30, 2026, 3:32:14 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:14 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9be75b4b0b37f6720cf7255c5c3ad021ca08ee3b",
-    "https://git.kernel.org/stable/c/1ba17b5a54187e8bb251ff9636ed65c84719b013"
+    "https://git.kernel.org/stable/c/1ba17b5a54187e8bb251ff9636ed65c84719b013",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139049"
   ],
   "aliases": [
+    "GHSA-vf2h-876w-443p",
     "CVE-2026-139049"
   ],
   "assigner": "Linux",

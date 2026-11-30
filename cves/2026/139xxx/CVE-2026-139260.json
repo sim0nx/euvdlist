@@ -2,14 +2,16 @@
   "id": "EUVD-2026-138965",
   "enisaUuid": "67c6bdfc-5a6c-3fa7-9623-2ceb4a0ad3ca",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: drain in-flight DIO before buffered write fallback\n\nAn asynchronous direct write can remain in flight after the inode lock is\nreleased.  If another direct write falls back to buffered I/O while the\nfirst write is still pending, iomap_file_buffered_write() can dirty pages\nbefore the first write completes its post-I/O page cache invalidation.\nThe invalidation then finds dirty pages, reports a page cache invalidation\nfailure, and records -EIO in the mapping error sequence.  A later fsync()\ntherefore returns -EIO.\n\nCommit 15cdefd0c0522f9d5e12d947fa04f4c11649b699 (\"ext4: drain\nin-flight DIO before buffered write fallback\") fixed the same race in\next4.  NTFS has an equivalent fallback after iomap_dio_rw() returns\n-ENOTBLK or a short write, but does not drain other in-flight DIO before\ndirtying the page cache.\n\nWait for in-flight DIO before calling iomap_file_buffered_write() in the\nfallback path.  Since NTFS supports IOCB_NOWAIT, do not enter the blocking\nfallback for such requests.  Return -EAGAIN if no bytes were written, or\npreserve the positive short-write result if the direct write made partial\nprogress.\n\nA reproducer using concurrent AIO direct writes and buffered fallback\ntriggered the following warning and made a subsequent fsync() return\n-EIO:\n\n  Page cache invalidation failure on direct I/O.  Possible data corruption\n  due to collision with buffered I/O!",
-  "datePublished": "Nov 30, 2026, 1:33:06 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:06 PM",
+  "datePublished": "Nov 30, 2026, 3:32:24 PM",
+  "dateUpdated": "Nov 30, 2026, 3:32:24 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/73f263f5332ae8f924def3c41a6b50288ac32597",
-    "https://git.kernel.org/stable/c/c10e0c37697c4dd47006709af49b98cd3af45ddd"
+    "https://git.kernel.org/stable/c/c10e0c37697c4dd47006709af49b98cd3af45ddd",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-139260"
   ],
   "aliases": [
+    "GHSA-fx96-hp22-7w73",
     "CVE-2026-139260"
   ],
   "assigner": "Linux",
