@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138572",
+  "enisaUuid": "dcba0ef2-aa39-37d4-9a8f-04e79447166b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmd: don't hand out the array before md_alloc() has added mddev->kobj\n\nmd_alloc() publishes the gendisk before it is done setting the mddev up:\n\n\tdisk->private_data = mddev;\n\t...\n\terror = add_disk(disk);\n\tif (error)\n\t\tgoto out_put_disk;\n\n\tkobject_init(&mddev->kobj, &md_ktype);\n\terror = kobject_add(&mddev->kobj, &disk_to_dev(disk)->kobj, \"%s\", \"md\");\n\nadd_disk() makes /dev/mdN openable.  mddev comes from mddev_alloc() and\nis zeroed, so anything that gets in between add_disk() and kobject_add()\nsees an mddev->kobj that has never been through kobject_init() - no\nktype, no kref, state_initialized clear.\n\nsyzbot opens the array in that window and issues ADD_NEW_DISK:\n\n  kobject: '(null)' (ffff8880120640f0): is not initialized, yet\n  kobject_get() is being called.\n  WARNING: lib/kobject.c:642 at kobject_add_internal+0xea/0xcd0 lib/kobject.c:225\n   kobject_add_varg lib/kobject.c:374 [inline]\n   kobject_add+0x163/0x240 lib/kobject.c:426\n   bind_rdev_to_array+0x80c/0xdd0 drivers/md/md.c:2621\n   md_add_new_disk+0xe3b/0x1850 drivers/md/md.c:7684\n   md_ioctl+0x200a/0x2610 drivers/md/md.c:8499\n\nbind_rdev_to_array() is not the only way in.  md_run() calls\nsysfs_create_group(&mddev->kobj, &md_redundancy_group), and\ninternal_create_group() has its own WARN_ON(!kobj->sd), so RUN_ARRAY in\nthe same window warns too.\n\nEvery ioctl that can reach mddev->kobj runs under reconfig_mutex, so\nhold it across add_disk() and kobject_add().  An ioctl issued in the\nwindow now waits for md_alloc() to finish instead of seeing a\nhalf-built mddev, and opening the array still succeeds.  The ioctls\nmd_ioctl() serves without the mutex only read array state and return\n-ENODEV on an array with no disks.\n\nHoisting kobject_init() above add_disk() is not an option: commit\nca39f7502425 (\"md: fix mddev->kobj lifetime\") moved it below add_disk()\nso that md_alloc()'s error paths, which free the mddev directly, never\nsee an initialised kobject.",
+  "datePublished": "Nov 30, 2026, 1:25:44 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:44 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c07902b838145371d5c6d49b1be8a49ace387c06",
+    "https://git.kernel.org/stable/c/87651ed2b269bf62879a61b461aae4286e1ae1ed",
+    "https://git.kernel.org/stable/c/8b4800ff31c956d4f4bd45b371e5b9e733a95401",
+    "https://git.kernel.org/stable/c/49f6bd347a7b7da90aabc213b58eec620c295d64",
+    "https://git.kernel.org/stable/c/147a2a108156ca807b6ffc823faf1804cd6a11c5",
+    "https://git.kernel.org/stable/c/d1472ca2ca5de8ecd2b358411eb14c031404ecf0"
+  ],
+  "aliases": [
+    "CVE-2026-138869"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "14a90b6a-574e-3d83-acd7-766cfb965d81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "233ced26-4f93-3dc4-8d75-44b193a265f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "49f6c70d-af49-35f9-b801-55811894d0b6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "5459e7da-19d8-3b35-bdb0-85c5c17486d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <c07902b838145371d5c6d49b1be8a49ace387c06"
+    },
+    {
+      "id": "71d64747-7463-355c-b1d4-bcb3f555ee98",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <8b4800ff31c956d4f4bd45b371e5b9e733a95401"
+    },
+    {
+      "id": "7c8fa9a1-332c-35f3-a73f-25c47ae20886",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "9b6d9a81-2c71-3af3-925b-79074e492253",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <147a2a108156ca807b6ffc823faf1804cd6a11c5"
+    },
+    {
+      "id": "add32bf0-2bc3-367a-9756-fa890ce7e657",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.0"
+    },
+    {
+      "id": "c6537a42-0aef-39f8-b240-1ffc6676bf4b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <87651ed2b269bf62879a61b461aae4286e1ae1ed"
+    },
+    {
+      "id": "cb2d9bbb-ca22-3074-bbfa-2d5c87d68ca3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "cb7a8435-582a-3b55-83de-d1cf4b703b3c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "d264a1a1-e5b5-3a1d-be8c-3dd4c9b78071",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "db47af7e-ff79-3a3e-ac58-9e7bec8605d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <d1472ca2ca5de8ecd2b358411eb14c031404ecf0"
+    },
+    {
+      "id": "f80e9c76-763c-3fac-8af1-97f72e0de8f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca39f7502425d437cbf83d29d99b43bd61342858 <49f6bd347a7b7da90aabc213b58eec620c295d64"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4ad393c0-6e3f-3ae2-9a1f-bbb79f49fcac",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138512",
+  "enisaUuid": "85abb147-b7d4-3a3f-87e2-5e82dceaeb5c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nf2fs: convert inline quota files when turning quota on\n\nWith a block size larger than 4KB, the inline data area is large enough\nto hold a freshly created quota file (quotacheck writes 6KB), so\naquota.user/aquota.group stay inline after quotaon. f2fs does not\nexpect quota files to be inline, and this causes two problems:\n\n1. Quota file corruption. f2fs_write_single_data_page() sends quota\n   inodes straight to f2fs_do_write_data_page(), which sees NULL_ADDR\n   for index 0, treats the folio as truncated and drops it. Updates to\n   the quota file are lost once the folio is reclaimed, so the quota\n   tree reads stale data: chown/chgrp fail with EIO and quota entries\n   of users disappear. For example, the kernel log shows:\n\n     find_free_dqentry: Data block full but it shouldn't\n     qtree_write_dquot: Error -5 occurred while creating quota\n\n2. Deadlock. Writing a quota file past MAX_INLINE_DATA converts it from\n   f2fs_write_begin() under f2fs_lock_op(). dquot_transfer() is called\n   from f2fs_setattr() with f2fs_lock_op() already held, so chown/chgrp\n   take cp_rwsem for read twice and hang, together with the checkpoint\n   and every other writer, once a checkpoint waits for cp_rwsem in\n   between (seen with generic/232).\n\nQuota files only grow and there are at most MAXQUOTAS of them, so there\nis no point in keeping them inline. Convert them in f2fs_quota_on() and\nafter dquot_quota_on_mount(), which keeps every block size on the same\npath as 4KB blocks, where quota files never fit inline. Quota sysfiles\nare created by mkfs with real blocks and are not affected.",
+  "datePublished": "Nov 30, 2026, 1:23:44 PM",
+  "dateUpdated": "Nov 30, 2026, 1:23:44 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/aeeb55044b0af2168c4f5dcd91289f73031efbbd",
+    "https://git.kernel.org/stable/c/1f49d6a95e9599430c69efeaaae55f746f1b89d3",
+    "https://git.kernel.org/stable/c/e14dbb9eda4a4bd9edc09f26b5edb3f760617c7a",
+    "https://git.kernel.org/stable/c/a85e09bd6cc80059b9e0ef5cd1467719aa3129a8"
+  ],
+  "aliases": [
+    "CVE-2026-100097"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2596f894-4cb8-3e8e-8085-781c043d0e3b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "452fc73c-ab19-3e2a-97f1-abd22831fffb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d7e9a9037de27b642d5a3edef7c69e2a2b460287 <1f49d6a95e9599430c69efeaaae55f746f1b89d3"
+    },
+    {
+      "id": "710b20db-73ad-328a-9fde-f1fa90b51dc8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "72d3a172-8dc8-3228-aa3f-5df46242504e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "8874c66d-1c2a-3449-b44a-d7e19754cf82",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "8b2ac3a8-6755-3dfa-a532-1f575486cc43",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.7"
+    },
+    {
+      "id": "98a11610-50df-342c-a7aa-34db306b058f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d7e9a9037de27b642d5a3edef7c69e2a2b460287 <aeeb55044b0af2168c4f5dcd91289f73031efbbd"
+    },
+    {
+      "id": "a9d617ce-4a80-36b1-b447-ebd273a11616",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d6bd726d-170f-39e9-818f-e267c20c708e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d7e9a9037de27b642d5a3edef7c69e2a2b460287 <e14dbb9eda4a4bd9edc09f26b5edb3f760617c7a"
+    },
+    {
+      "id": "f55f2f6b-44ac-3168-83d5-a1c3698d182a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d7e9a9037de27b642d5a3edef7c69e2a2b460287 <a85e09bd6cc80059b9e0ef5cd1467719aa3129a8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "98105950-c198-340a-bb6c-d2cdcfe1d1c2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

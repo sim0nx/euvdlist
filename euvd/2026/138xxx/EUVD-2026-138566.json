@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-138566",
+  "enisaUuid": "fc0692d0-e2b9-3c6c-972f-38f8756533be",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/mglru: fix ineffective memory protection for non-kswapd reclaim\n\nFor MGLRU, memory.min/low is not honored during global proactive reclaim\n(writing to the root memory.reclaim) and global direct reclaim, because\nthese paths shrink memcgs using stale protection (emin/elow).  It can be\nreproduced as follows:\n\n  # echo 7 > /sys/kernel/mm/lru_gen/enabled\n  # cd /sys/fs/cgroup\n  # mkdir -p a/b\n  # echo 100M > a/memory.min\n  # echo +memory > a/cgroup.subtree_control\n  # echo 100M > a/b/memory.min\n  # echo $$ > a/b/cgroup.procs\n  # dd if=/dev/zero of=/tmp/testfile bs=1M count=200\n  # cat a/b/memory.current\n  222650368\n  # echo 500M > memory.reclaim\n  -bash: echo: write error: Resource temporarily unavailable\n  # cat a/b/memory.current\n  6070272\n\nmemory.min is 100M, yet reclaim drops a/b down to 6M, breaking the\nprotection.  The traditional LRU path is not affected because\nshrink_node() calls mem_cgroup_calculate_protection() for each memcg it\nvisits during a top-down tree walk.\n\nCommit 30d77b7eef01 (\"mm/mglru: fix ineffective protection calculation\")\nmoved the protection computation into lru_gen_age_node(), which only runs\nfor kswapd.  Non-kswapd global reclaim reaches shrink_one() through\nlru_gen_shrink_node() -> shrink_many() without any protection computation,\nso emin/elow are whatever a previous kswapd run left behind - or zero if\nkswapd never ran on this node.  Relying on a prior kswapd pass is not\ncorrect either: a memcg's emin/elow are derived from its ancestors'\nmemory.min/low settings and from children_min_usage, both of which change\nover time, so emin/elow go stale even after kswapd has run and must be\nrecomputed at the point of reclaim.\n\nIntroduce mem_cgroup_calculate_protection_path() which computes emin/elow\nalong the root-to-target path only, by iterating through the cgroup\nancestors array top-down.  This avoids the full tree traversal that would\nbe needed with mem_cgroup_calculate_protection(), limiting the cost to\nO(depth) per memcg - typically 3-5 levels.\n\nCall it from shrink_one() for the non-kswapd path so that each memcg about\nto be shrunk has correct protection values.",
+  "datePublished": "Nov 30, 2026, 1:25:41 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:41 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b5b0c4e3096185d0da2819c8a57f3fa5cd631fb6",
+    "https://git.kernel.org/stable/c/8f0b9bcb30a3e551350e71a6ddb0726761e5526d",
+    "https://git.kernel.org/stable/c/2f0a531cf436c494f1b8c27ca691587b54a3d4b9",
+    "https://git.kernel.org/stable/c/269a9370df2c39f741a2dd673358af397c47078a",
+    "https://git.kernel.org/stable/c/15da1e4978dd4ea8f5faa6e15ee967ba4ad9a30a"
+  ],
+  "aliases": [
+    "CVE-2026-138863"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "003da28a-4194-390f-bbf5-0fe76cc2285c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e4dde56cd208674ce899b47589f263499e5b8cdc <15da1e4978dd4ea8f5faa6e15ee967ba4ad9a30a"
+    },
+    {
+      "id": "05ecf005-77b6-3dc6-9e73-f22b117b264e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e4dde56cd208674ce899b47589f263499e5b8cdc <8f0b9bcb30a3e551350e71a6ddb0726761e5526d"
+    },
+    {
+      "id": "3e799dfb-8335-38dc-96c0-55bbadb5ec2c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5819fd2b-89c7-3a17-9534-df4a9eebc68a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e4dde56cd208674ce899b47589f263499e5b8cdc <b5b0c4e3096185d0da2819c8a57f3fa5cd631fb6"
+    },
+    {
+      "id": "5cb229d5-af8c-336e-83c2-04c95a66eea5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.3"
+    },
+    {
+      "id": "5fa0452b-4dc4-3412-bf2e-e07cc5b68c7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "63db5691-d11c-33bb-ad9c-939b3932a5a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.118"
+    },
+    {
+      "id": "c99a9307-953d-3182-9947-21db5ceed64c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "dc49dd79-e625-3181-ab25-28ad86ed7a70",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e4dde56cd208674ce899b47589f263499e5b8cdc <269a9370df2c39f741a2dd673358af397c47078a"
+    },
+    {
+      "id": "e896d070-4f47-3c06-881a-8704920db03d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e4dde56cd208674ce899b47589f263499e5b8cdc <2f0a531cf436c494f1b8c27ca691587b54a3d4b9"
+    },
+    {
+      "id": "ea1cdfd0-0ec7-3071-9744-8964572f0f87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "f7197a49-3da3-30dc-888f-d4f1a195673a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.64"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "d463e54b-be0b-3676-bd7c-d4703b10c935",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

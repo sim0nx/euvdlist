@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138603",
+  "enisaUuid": "e7f63ef3-437a-34ab-aea0-a220de328e2e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/mempolicy: take a cpuset cookie for the interleave node count\n\nalloc_pages_bulk_interleave() counts pol->nodes without a cpuset cookie:\n\n\tnodes = nodes_weight(pol->nodes);\n\tnr_pages_per_node = nr_pages / nodes;\n\nnodemask_t spans several words once MAX_NUMNODES exceeds BITS_PER_LONG, so\na concurrent cpuset rebind can tear that read and yield an empty mask even\nthough neither version of it was empty.  The call then allocates nothing\nand returns 0.\n\nSome compilers will hoist the loop entry test above the division,\nbecause nr_pages_per_node is dead when the loop does not run.\n\n\t682e:\tcall\t...\t\t<- nodes_weight()\n\t6838:\ttest\t%eax,%eax\n\t683a:\tjle\t692d\t\t<- nodes <= 0 skips the loop\n\t684a:\tdiv\t%rcx\n\nSo in most deployments, this div/0 is unreachable - but nothing in the\nsource guarantees that, it's just not easily exercised.\n\nTake the cookie around the count and bail if the mask really is empty. \nOnly the count needs it, interleave_nodes() takes the cookie itself so so\na torn read there is already retried.\n\nA rebind landing mid-loop can still leave the count disagreeing with the\nmask, so the loop may revisit a node or skip one - but a rebind where\nnodes change causes migration, so a handful of misplaced pages isn't\ncatastrophic in any sense.\n\nMeasured on a 72 node VM (NODES_SHIFT=10) with a cgroup v2 cpuset flipping\ncpuset.mems between a word 0 and a word 1 node set, and the two word read\nartificially widened: 330 zero counts in 130414 calls without the cookie,\nand 401 retries with it.",
+  "datePublished": "Nov 30, 2026, 1:26:01 PM",
+  "dateUpdated": "Nov 30, 2026, 1:26:01 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/07acce0a02ccc67e7702d9be610b729ef449874a",
+    "https://git.kernel.org/stable/c/9c74c3161dd6217aae0941b83e7ac7a4b77a7901",
+    "https://git.kernel.org/stable/c/ad7b8f3cfdf63a9a0d74850ff7c9b035d93968ba",
+    "https://git.kernel.org/stable/c/1140b3a60d9d8a4ad32381077a8e3d3fa8f4d0bf",
+    "https://git.kernel.org/stable/c/8645813dad5bb05e2ef57eda0f195f2a2072b831",
+    "https://git.kernel.org/stable/c/bbeeb4a29dc4ca6ac18ab3bafa3728bc984a4cde"
+  ],
+  "aliases": [
+    "CVE-2026-138900"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "010f1779-4655-376e-87d4-053f9292b090",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "35b7b0c7-5f61-37f0-b3ed-65f822af37f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "35c546f7-7d87-349c-b917-417b8cfe9209",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5242483f-0715-3fd0-a6cb-ac4518504d65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <ad7b8f3cfdf63a9a0d74850ff7c9b035d93968ba"
+    },
+    {
+      "id": "56dd505e-008d-38c4-b2db-6eeb97b4240f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "6a8655a1-99ef-3156-9620-ff4b98cb4734",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.16"
+    },
+    {
+      "id": "82405e55-c079-3104-8c65-fd11a4056ec4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <1140b3a60d9d8a4ad32381077a8e3d3fa8f4d0bf"
+    },
+    {
+      "id": "9023af4d-6a04-3cb2-9f22-16a67b1fcb94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <8645813dad5bb05e2ef57eda0f195f2a2072b831"
+    },
+    {
+      "id": "9b0ed3ba-62e7-316f-8d02-b4ab6a935e37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "9c38cf4d-0ba1-3a3a-9510-521a3c975ba0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <9c74c3161dd6217aae0941b83e7ac7a4b77a7901"
+    },
+    {
+      "id": "b0e547be-0645-3f98-a4a8-8e24d971c4c9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <07acce0a02ccc67e7702d9be610b729ef449874a"
+    },
+    {
+      "id": "d77a8804-2187-313b-9334-425eb3cd54fa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c00b6b9610991c042ff4c3153daaa3ea8522c210 <bbeeb4a29dc4ca6ac18ab3bafa3728bc984a4cde"
+    },
+    {
+      "id": "e8e5e702-3567-3064-8143-2f676c21f934",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "ee6b11b4-d1bf-336a-9786-48a4d03671fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0502e9d5-5a8d-34f7-b44a-c2bdc375e5fd",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

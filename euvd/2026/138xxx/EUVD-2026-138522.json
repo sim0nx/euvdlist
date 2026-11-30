@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138522",
+  "enisaUuid": "dbb7867e-66d7-31bb-808a-14a2ce91187b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nserial: 8250_exar: store the GPIO platform device in struct exar8250\n\nThe GPIO platform device is registered via platform->register_gpio()\nwhen port 0 is being set up. It is stored to port->port.private_data of\nthe on-stack uart template (and from there it is copied into every\nregistered port). pci_xr17v35x_exit() then fetches it back by\nserial8250_get_port(priv->line[0]).\n\nBut port 0 does not have to exist at that point. If\nserial8250_register_8250_port() fails for port 0, priv->line[0] holds a\nnegative error code. The probe still succeeds (it only breaks the loop),\nso on unbind, priv->line[0] (a negative value) is passed to\nserial8250_get_port(). The GPIO device is never unregistered and a\nbogus port is accessed.\n\nThe same problem would also occur after the planned conversion of\nserial8250_register_8250_port() to return a uart port instead of a\nline. As Sashiko pointed out in that case:\n  If board->setup() fails for the first port (i=0) in exar_pci_probe(),\n  priv->uport[0] remains NULL. If serial8250_register_8250_port() fails,\n  it returns an ERR_PTR. In either case, the loop breaks and probe\n  returns success. When the device is later unbound,\n  pci_xr17v35x_exit() unconditionally passes priv->uport[0] to\n  platform->unregister_gpio(), which will dereference it without\n  checking for validity.\n\nThe GPIO device belongs to the PCI device, not to any particular port.\nSo store it in a new struct exar8250::gpio member. Pass priv to both\n->register_gpio() and ->unregister_gpio(), so that pci_xr17v35x_exit()\ndoes not need to look up any port at all.",
+  "datePublished": "Nov 30, 2026, 1:25:16 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:16 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/3a59d55604f47c48f069225a8bebedcb2b2a20d8",
+    "https://git.kernel.org/stable/c/72990547fea5a865a5fb17480151826e9554d650",
+    "https://git.kernel.org/stable/c/68825efacafc23872eb346b0c9caaae9f23e4669",
+    "https://git.kernel.org/stable/c/9eb168ad47c80910016a0d0c14eba30de0647cf4",
+    "https://git.kernel.org/stable/c/c16555815d4b7aae2b2b2aa2ea320c714d0fee6d",
+    "https://git.kernel.org/stable/c/55265c0f41ebe877b00b09a3d0cda796e6737e03",
+    "https://git.kernel.org/stable/c/3279fe10b300a97eac23a192088491b6a99cdbd1",
+    "https://git.kernel.org/stable/c/33d337816e00994daaf670243186d9e537ee090d"
+  ],
+  "aliases": [
+    "CVE-2026-138819"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "15d3ce2e-0e99-3dfb-be2d-2a45aff4eafe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <9eb168ad47c80910016a0d0c14eba30de0647cf4"
+    },
+    {
+      "id": "1b0037ff-1b94-30fc-b375-be3e7e50c98b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "31279f6c-44d5-3df1-b5bf-9ce7ae77ba12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "589d4216-9f73-3770-a3d9-1e03fa727fdd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "5cd956e3-83ee-3562-bdec-f3969bebaf70",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "633bdb72-e8b6-32b7-8c2f-b52b4184c5b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "6863134a-6edd-349f-894a-22b294432e4c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <3279fe10b300a97eac23a192088491b6a99cdbd1"
+    },
+    {
+      "id": "707d1053-6ff2-3d98-b6ae-b619aa38276b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <3a59d55604f47c48f069225a8bebedcb2b2a20d8"
+    },
+    {
+      "id": "72facd51-e6ba-33d1-a38e-f4dccc6faf8b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "81a29596-8a06-3f33-a06d-887626ab307a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.11"
+    },
+    {
+      "id": "9910640b-8156-3660-9dce-b12ada14a697",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "cce933f1-34a0-305f-9851-c37bb5003919",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <55265c0f41ebe877b00b09a3d0cda796e6737e03"
+    },
+    {
+      "id": "d19f4c90-78ce-3635-a493-d1c3ab68bd26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <72990547fea5a865a5fb17480151826e9554d650"
+    },
+    {
+      "id": "d64af3ab-e04a-3acf-82fb-efc3a25e2a2a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <68825efacafc23872eb346b0c9caaae9f23e4669"
+    },
+    {
+      "id": "e47b003d-b3d6-3bb9-ac2a-c00b3a396810",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <33d337816e00994daaf670243186d9e537ee090d"
+    },
+    {
+      "id": "e77385d0-bf68-3164-8120-db69a9b728a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "f551b928-4459-35aa-89e5-8a62f72eda3d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0aeaa83f0b0f7a92615bbdd6b1f96812f7dcfd2 <c16555815d4b7aae2b2b2aa2ea320c714d0fee6d"
+    },
+    {
+      "id": "fd99f59c-de3e-3886-839c-0b033d3b96d7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "9200d14d-5862-3c1e-b161-9f8397c2e621",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

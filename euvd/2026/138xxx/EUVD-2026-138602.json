@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138602",
+  "enisaUuid": "d82f4341-ef75-3abb-8374-bdb93de64034",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/huge_memory: skip zone device folios in madvise_free_huge_pmd()\n\nPatch series \"mm: reject zone device folios in more folio walkers\", v2.\n\nSeveral LRU-oriented mm walkers resolve the folio backing a PMD entry (or\na physical pfn) and then reclaim, age, migrate, or lazyfree it without\never checking for ZONE_DEVICE memory.\n\nThis series adds missing folio_is_zone_device() rejections, matching the\nchecks that comparable walkers already perform.\n\n- mm/huge_memory, mm/madvise: the !pmd_present branch above these sites\n  only filters device-private entries (which are non-present).\n\n  A present zone device PMD (e.g. device-coherent) would still reach the\n  folio and be lazyfreed / aged / paged out. Add an explicit check.\n\n- mm/mempolicy: queue_folios_pmd() can see a present zone device PMD\n  (e.g. device-coherent) and queue it for migration.\n\nNo crash reproducer - this is a correctness/hardening cleanup found by\ninspection.  All checks are placed after the folio is resolved and before\nit is acted upon, on paths that already hold the relevant page-table lock,\nso no locking or refcount changes are involved.\n\n\nThis patch (of 3):\n\nmadvise_free_huge_pmd() resolves the folio backing a PMD via pmd_folio()\nand marks it lazyfree without checking for zone device memory.\n\nThe surrounding guards do not cover every zone device case:\n\n - MADV_FREE only operates on anonymous VMAs (DAX mappings are excluded)\n\n - !pmd_present() branch rejects device-private and migration entries\n\n - present zone device PMD (device coherent THP) is not filtered.\n   Unlike vm_normal_page_pmd(), it performs no special/pfnmap check,\n   and would be marked lazyfree here.\n\nBail out when the folio is a zone device folio.",
+  "datePublished": "Nov 30, 2026, 1:26:01 PM",
+  "dateUpdated": "Nov 30, 2026, 1:26:01 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/79b8838922c0f2eb2a7e58b5b4185d9d92992fed",
+    "https://git.kernel.org/stable/c/3a09df924fa2ba75ac80acb9bce4eed79be218fa"
+  ],
+  "aliases": [
+    "CVE-2026-138899"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0eda5a19-9601-3fe8-af55-fd1a1cef1ab6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a30b48bf1b244f11bf9b6d20cdccfe0c2264130c <79b8838922c0f2eb2a7e58b5b4185d9d92992fed"
+    },
+    {
+      "id": "14ee7e8a-87bf-373f-8714-3355b91e01c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "201a0315-f9e6-3e87-b528-5be1f907d01a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "345cfd48-4a85-3855-8334-bda077ccaab7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8e0828fd-8fa4-33e6-a82e-69c177a8976e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a30b48bf1b244f11bf9b6d20cdccfe0c2264130c <3a09df924fa2ba75ac80acb9bce4eed79be218fa"
+    },
+    {
+      "id": "9a858cc5-33c3-309b-a4e0-7f6a59f8d1ed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c89d7bb0-2708-3a5f-a654-34c28a589ae9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

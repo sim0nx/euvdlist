@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138567",
+  "enisaUuid": "b692631b-ddaf-31e1-a4d9-0f0ff530791f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_counter: avoid integer overflow in effective_protection()\n\nPatch series \"mm/mglru: fix ineffective memory protection for non-kswapd\nreclaim\", v4.\n\nFor MGLRU, memory.min/low is not honored during non-kswapd global reclaim\n(global direct reclaim and root-level memory.reclaim), because these paths\nshrink memcgs using stale protection (emin/elow).\n\nPatch 2 is the actual fix.  Patch 1 is a prerequisite: an integer overflow\nin effective_protection(), spotted by the sashiko review tool, which patch\n2's new caller would also be exposed to.\n\n\nThis patch (of 2):\n\neffective_protection() scales a parent's protection by a ratio of page\ncounts, e.g.  for recursive protection:\n\n\t(parent_effective - siblings_protected) * (usage - protected)\n\t\t/ (parent_usage - siblings_protected)\n\nThe multiply is done at unsigned long width before dividing.  On systems\nwith >= 16TB RAM the product can exceed 2^64 and wrap, giving a bogus\nprotection value and silently breaking memory.min/low enforcement.\n\nUse mul_u64_u64_div_u64() to multiply in a 128-bit intermediate.  Because\nusage and parent_usage are not read atomically (a child is charged before\nits parent), usage - protected can briefly exceed the divisor, making the\nquotient overflow 64 bits and trap (#DE on x86).  Cap it so the ratio\nstays <= 1.\n\nReported by the sashiko review tool [1].",
+  "datePublished": "Nov 30, 2026, 1:25:42 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:42 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c380274c205add299b48135ef6cd11e67aac29b2",
+    "https://git.kernel.org/stable/c/d8957533806e9f291e8e65ee2bb12163ce5ecebc",
+    "https://git.kernel.org/stable/c/2748bfeb1c12aa99670c08a34f5ff07ba6945c89",
+    "https://git.kernel.org/stable/c/7809ce47b05671e1fa6d74bead892d6ad6c1403b"
+  ],
+  "aliases": [
+    "CVE-2026-138864"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "225c47eb-8cec-3203-abde-c1ec561e46cf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "575c7d73-a1a4-3db7-b55f-225242cb2b5b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc50bcc6e00b8509e64875c674f4573e8b4df1e8 <2748bfeb1c12aa99670c08a34f5ff07ba6945c89"
+    },
+    {
+      "id": "80cf984a-45bc-34e1-833d-db552a82762d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc50bcc6e00b8509e64875c674f4573e8b4df1e8 <c380274c205add299b48135ef6cd11e67aac29b2"
+    },
+    {
+      "id": "8ebc12bc-3a5f-3ce8-abdb-f81ab4c359e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "94f48341-3613-3f05-b450-4afd5d0b3e89",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.7"
+    },
+    {
+      "id": "a1a8a69b-d3a2-342b-a9c7-602eb92c71ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc50bcc6e00b8509e64875c674f4573e8b4df1e8 <7809ce47b05671e1fa6d74bead892d6ad6c1403b"
+    },
+    {
+      "id": "a9a61c8d-82ab-3e74-9a3d-f65b74a3cf3f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "b6d5c2b5-3a64-3bef-a699-f13b2885d7ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.118"
+    },
+    {
+      "id": "e25e0405-74ae-3ba1-88cc-1a27c454c843",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.64"
+    },
+    {
+      "id": "efa3a3c9-f06b-30e1-877c-23f67f1e746a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc50bcc6e00b8509e64875c674f4573e8b4df1e8 <d8957533806e9f291e8e65ee2bb12163ce5ecebc"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "61cbc4a0-706c-35f6-ba02-ce0bac30ee22",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

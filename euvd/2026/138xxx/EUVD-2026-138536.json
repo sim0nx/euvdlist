@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138536",
+  "enisaUuid": "04385389-54fb-3a1e-8bcd-be8c822a6793",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nproc/task_mmu: handle special PMDs in clear_refs and pagemap\n\nmshv_vtl_low can install a special PMD from a PFN supplied in the mmap file\noffset.  That PFN need not have a memmap entry.  Reading /proc/PID/pagemap\nor writing /proc/PID/clear_refs for such a mapping oopses the kernel.\n\nWith a test driver mapping the PFN at the 1 TiB mark:\n\n  echo 1 > /proc/self/clear_refs\n\n  BUG: unable to handle page fault for address: fffffb5b80000008\n  #PF: supervisor read access in kernel mode\n  #PF: error_code(0x0000) - not-present page\n  RIP: 0010:clear_refs_pte_range+0xb1/0x1e0\n  Call Trace:\n   walk_pgd_range+0x50a/0xad0\n   __walk_page_range+0x6a/0x1d0\n   walk_page_range_mm_unsafe+0x193/0x230\n   clear_refs_write+0x18e/0x3f0\n\n  pread(pagemap_fd, buf, 512 * 8, addr / PAGE_SIZE * 8)\n\n  BUG: unable to handle page fault for address: fffff57840000008\n  RIP: 0010:pagemap_pmd_range+0x3cf/0x6b0\n  Call Trace:\n   walk_pgd_range+0x50a/0xad0\n   __walk_page_range+0x6a/0x1d0\n   walk_page_range_mm_unsafe+0x193/0x230\n   pagemap_read+0x1dc/0x350\n\nclear_refs_pte_range() passes the PMD to pmd_folio(), while\npagemap_pmd_range_thp() uses pmd_page() followed by page_folio().\n\nBoth paths assume the PFN has a struct page and dereference bad address.\n\nUse vm_normal_folio_pmd() and vm_normal_page_pmd() so clear_refs skips\nfolio operations and pagemap skips folio-derived flags for special PMDs.\nThis matches the PTE paths, which already use vm_normal_folio() and\nvm_normal_page().\n\nUser-facing notes:\n - Pagemap still reports PM_PRESENT and the PFN to a CAP_SYS_ADMIN reader.\n\n - For a special PMD backed by a valid memmap entry and for the huge\n   zero PMD, PM_FILE changes from set to clear.\n\n - PM_MMAP_EXCLUSIVE is already clear in both cases.\n\n - The output for an anonymous THP is unchanged.\n\nTested in QEMU with the test driver on broken and fixed kernels.  Both proc\noperations oops before the fix and return 0 after it.\n\nThis is technically reachable via mshv_vtl_low, so I tagged it stable.",
+  "datePublished": "Nov 30, 2026, 1:25:24 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:24 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ce52ddfe06174e90bf79cbf5ad591edb3c8ce938",
+    "https://git.kernel.org/stable/c/d350956d829f4b620faf294c86116de640f1518c"
+  ],
+  "aliases": [
+    "CVE-2026-138833"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0c697bfc-372d-3e82-98f4-da5df473a985",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "69581887-0122-3663-a22a-73878d01c202",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8e44c9b369b3d422516b3f2bf47a6e3c61d1ea <d350956d829f4b620faf294c86116de640f1518c"
+    },
+    {
+      "id": "aa46c2a6-fed1-3c89-9877-b4bf783d2156",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8e44c9b369b3d422516b3f2bf47a6e3c61d1ea <ce52ddfe06174e90bf79cbf5ad591edb3c8ce938"
+    },
+    {
+      "id": "acf04da4-9289-3d12-9c7a-98167c3fef45",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "bfb04ed7-0a0b-3d3f-8d6f-a0fd60041498",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12"
+    },
+    {
+      "id": "fd7ecd3f-714d-391b-adc3-42ef6e2aa79e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f24c68bc-86a9-3242-844a-3e077189a4b6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

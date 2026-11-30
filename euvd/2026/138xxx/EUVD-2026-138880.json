@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138880",
+  "enisaUuid": "3995e51b-851d-3487-be46-3ac87e464f78",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfuse: don't shorten the folio descriptor at LLONG_MAX\n\nfuse_send_readpages() and fuse_do_readfolio() both decrement the folio\ndescriptor length when handling the overflow case where a read would\nexceed LLONG_MAX after incrementing the file position by the number of\nbytes that need to be read in.\n\nShortening it is unnecessary (and for the virtio-fs paths, a bug), and\nwith fuse using iomap for handling reads, shortening it is buggy.\n\nFor fuse_send_readpages(), ap->descs[] is also what fuse_readpages_end()\nreports back to iomap_finish_folio_read(). iomap accounted the full\nlength when the range was submitted, so the lengths reported on\ncompletion have to add up to what was submitted. Reporting one byte less\nleaves ifs->read_bytes_pending nonzero, folio_end_read() is never called,\nand the folio stays locked.\n\nThis is currently reachable on fuseblk mounts configured with block\nsizes smaller than the page size.\n\nFix this by leaving the descriptor length untouched. The reply will then\nbe one byte shorter than what the descriptor lengths add up to, and the\nlast byte will be zeroed in fuse_copy_folios().\n\nThis also fixes a bug in virtio-fs that existed before any iomap changes\nwere added to fuse. For virtio-fs, data there arrives by DMA rather than\nthrough fuse_copy_folios(), so the only zeroing is in\nvirtio_fs_request_complete(), which compares the reply size against the\ndescriptor length. With the descriptor length shortened, the two are\nequal and nothing gets zeroed, which means the unrequested byte is left\nholding whatever was in the folio, when the folio is marked uptodate.\nThis is both in the fuse_do_readfolio() and fuse_send_readpages() paths.\nThis dates back to commit 2f1398291bf3 (\"fuse: don't overflow LLONG_MAX\nwith end offset\").",
+  "datePublished": "Nov 30, 2026, 1:26:44 PM",
+  "dateUpdated": "Nov 30, 2026, 1:26:44 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5b3da0a784f8f515c75a534b5878b563a57a1eb0",
+    "https://git.kernel.org/stable/c/4c72635f913850512d5fa74bf3eb7db3670398cf"
+  ],
+  "aliases": [
+    "CVE-2026-138977"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03e88cd5-12d3-3629-85e9-e8ccdaa90ac1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4ea907108a5ca800e91708f0dbbe01bc95f8f5af <4c72635f913850512d5fa74bf3eb7db3670398cf"
+    },
+    {
+      "id": "075d8347-eac9-3a18-baeb-c633550cc74b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "3d7d2e06-982a-3285-9256-2c4a62bf5bd0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4ea907108a5ca800e91708f0dbbe01bc95f8f5af <5b3da0a784f8f515c75a534b5878b563a57a1eb0"
+    },
+    {
+      "id": "5f5f7a7d-8fe2-3039-81c1-0c0fde659f78",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a9232cc2-45e0-3ae4-8ed4-7195f87a6459",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19"
+    },
+    {
+      "id": "d54137d5-49f6-3c0f-a3bb-cc8084951c58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "899097a6-1c9e-352a-bbd3-f965bc748ef5",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

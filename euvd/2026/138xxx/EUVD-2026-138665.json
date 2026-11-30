@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138665",
+  "enisaUuid": "93b1a910-688d-3522-8a61-d0f51062c388",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nblk-iocost: publish hweights as one atomic value\n\ncurrent_hweight() publishes the cache generation and both weights with\nseparate stores.  Refreshers running on different CPUs can interleave\ntheir stores and leave a new generation paired with weights from an older\ncalculation.  The compiler can also reorder the generation store before\nthe weight stores, so a reader that sees the new generation can accept\nstale weights.\n\nA stale weight is not only a reporting artifact.  It feeds the cost\ncalculation and the donation logic, where an inconsistent combination can\nlead to a zero divisor in transfer_surpluses().\n\nIn addition, the slow path rereads iocg->hweight_active/inuse after\npublishing them, so the value it returns can be the one written by another\nrefresher instead of the locally computed one.\n\nPack the generation and both weights into a single atomic64_t and publish\nthem with one atomic write.  Readers take one atomic snapshot and return\nthe local values.  Weights are in [1, WEIGHT_ONE]; storing each minus one\npreserves the full range in 16 bits and leaves 32 bits for the generation.\n\nThe two weight fields remain as the donation workspace used under\nioc->lock.  Tracepoints decode the packed cache without refreshing it and\niocost_monitor.py is updated accordingly.\n\nDeveloped with assistance from Claude Code (Anthropic): the assistant\ndrafted the packed representation, the helpers and the tracepoint/monitor\nchanges, and ran the checks listed below.  The author reviewed the result\nand remains responsible for it.",
+  "datePublished": "Nov 30, 2026, 1:31:41 PM",
+  "dateUpdated": "Nov 30, 2026, 1:31:41 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b837673eaaf820481843901b8505968c31157189",
+    "https://git.kernel.org/stable/c/eaa12d1932546a26816865df96afa2dcdc26d3bf",
+    "https://git.kernel.org/stable/c/da227c9773756e829388a1740f311d2f2d8b0ede",
+    "https://git.kernel.org/stable/c/0150554a3f38e1850d5964102eb89a720c5fe789"
+  ],
+  "aliases": [
+    "CVE-2026-139111"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "02cb6ad1-f7ff-33a2-8dc4-95f8bccf9c67",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7caa47151ab2e644dd221f741ec7578d9532c9a3 <da227c9773756e829388a1740f311d2f2d8b0ede"
+    },
+    {
+      "id": "195e8793-c5c8-3061-9079-e19a6e108de2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7caa47151ab2e644dd221f741ec7578d9532c9a3 <0150554a3f38e1850d5964102eb89a720c5fe789"
+    },
+    {
+      "id": "2614f4b7-a778-3c3c-a968-f824a1fd72b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7caa47151ab2e644dd221f741ec7578d9532c9a3 <b837673eaaf820481843901b8505968c31157189"
+    },
+    {
+      "id": "30962619-25e9-3eaa-be1b-c93cd5d19086",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4"
+    },
+    {
+      "id": "50df19b3-9a63-326e-9cde-9428ef361064",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "816d4720-45da-339d-9c42-4d0a5b8db6e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "a7a4f85d-bb10-3af0-ad7b-ecf41c88c508",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c9b55673-0e14-3976-8437-6ab66ec8384c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7caa47151ab2e644dd221f741ec7578d9532c9a3 <eaa12d1932546a26816865df96afa2dcdc26d3bf"
+    },
+    {
+      "id": "d0db0a25-e5bb-3786-855f-9854e173663f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "eca279ef-bf34-36c1-afae-3b26abb10ed7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ed3967e6-d9fc-3651-8db9-b0a8408418e3",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

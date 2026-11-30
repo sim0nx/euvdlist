@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138763",
+  "enisaUuid": "fa9b1b70-d075-30f9-9002-1bdb87bf7ddd",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nata: libata: Do not leave ata_host_stop() registered when activation fails\n\nata_host_start() registers ata_host_stop() as a devres action as soon as\nit has succeeded, which hands the release of the host resources over to\ndevres: ->port_stop() and ->host_stop() are then called by the driver\ncore when probe() fails.\n\nata_host_activate() and ahci_host_activate_multi_irqs() can both fail\nafter ata_host_start() has succeeded, e.g. if devm_request_irq() or\nata_host_register() fails, and they return the error with the devres\naction still registered. A driver which releases the host resources in\nits probe() error path therefore releases them twice: once itself and\nonce through ->host_stop().\n\nAll ahci-platform drivers are in that situation, e.g. ahci_probe() calls\nahci_platform_disable_resources() while ahci_host_stop() does the same\nthrough devres. This gives refcount underflow warnings from the clk,\nregulator and phy cores and, for shared resources, can disable resources\nwhich are still in use by other devices.\n\nAdd ata_host_undo_start(), which stops the ports and drops the devres\naction without calling ->host_stop(), and call it from both activation\nhelpers when they fail. Releasing the host resources on failure is then\nalways left to the caller, which is what all callers having a probe()\nerror path already assume.\n\nThis changes the semantics for the drivers which implement ->host_stop()\nwhile also completely lacking error handling for the activate host call.\nAdd activate host error handling for sata_qstor and sata_fsl. For\nsata_fsl this also means that hcr_base and host_priv are now released\nwhen activating the host fails, which ->host_stop() did not do when\nata_host_start() itself failed.\n\nNote that ata_pci_sff_activate_host() is deliberately left as is: none of\nits callers releases the host resources in its probe() error path, they\nall rely on ->host_stop() being called by devres, including\nata_pci_init_one(), which releases the devres group of the host itself.",
+  "datePublished": "Nov 30, 2026, 1:27:02 PM",
+  "dateUpdated": "Nov 30, 2026, 1:27:02 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6359fca8fdf9265e82cf740d4972ddd7dc775ee5",
+    "https://git.kernel.org/stable/c/1f1f2ce4ea2b81955e6be8a36b161838c68643ef",
+    "https://git.kernel.org/stable/c/9fd76c2410e86e8fe356a7c4a659cc8d09459587",
+    "https://git.kernel.org/stable/c/62bc5f7c76b399b77ee2d94e6e20e044e76aef47",
+    "https://git.kernel.org/stable/c/a53a677c1ddc38d8773587eb3897f44700dde03b",
+    "https://git.kernel.org/stable/c/1b2d819c09f0bea5cff5c53ff7dcb4df47da6efd",
+    "https://git.kernel.org/stable/c/1a27d5b8124ad852857d4080fa9271084f1d503e",
+    "https://git.kernel.org/stable/c/d2f977008cbbae195df678ee1e70e5802f9bd0b8"
+  ],
+  "aliases": [
+    "CVE-2026-139011"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "073ca73a-7444-3ec3-9fd2-bdcb68d34d6f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.8"
+    },
+    {
+      "id": "0f4cad85-2788-32d8-9821-5c5e401b6a56",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "15e6c66f-3ba5-3be2-8f7a-15b7a718b838",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "3c24aec7-54f8-33e4-8483-2552a5be6293",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "3d11b8d8-3c6f-3873-aac0-c0f6c8646a6f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <d2f977008cbbae195df678ee1e70e5802f9bd0b8"
+    },
+    {
+      "id": "3e1a07fb-b3cf-31d3-9607-02fd313456e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "4f0c79a9-1a6f-3b76-a473-a9cd13e6445d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <1b2d819c09f0bea5cff5c53ff7dcb4df47da6efd"
+    },
+    {
+      "id": "4f5a027a-1a2e-3607-95a9-2a579fe3e833",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <a53a677c1ddc38d8773587eb3897f44700dde03b"
+    },
+    {
+      "id": "544c8095-471d-3f54-9915-3ac494bbd2c1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "68a4fa67-81bf-376c-8ebf-2ac07144ee7d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <1a27d5b8124ad852857d4080fa9271084f1d503e"
+    },
+    {
+      "id": "745cf8b2-ab87-341a-901e-cf42e84b7fae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "8301fd75-a9d3-38f7-9172-ce19f8ffdbf5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <1f1f2ce4ea2b81955e6be8a36b161838c68643ef"
+    },
+    {
+      "id": "96299789-1aa0-3446-8007-8f4e862a902f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "99074ef8-155b-389d-ba50-868b563e850e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "c07a620f-5539-3d05-a98a-a20749e54ea9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <9fd76c2410e86e8fe356a7c4a659cc8d09459587"
+    },
+    {
+      "id": "c34ce11c-7dd3-37d7-abce-40ab157cb036",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d8a21224-f3e3-3538-b97e-5c24b22bf66e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <62bc5f7c76b399b77ee2d94e6e20e044e76aef47"
+    },
+    {
+      "id": "de83c404-2d8e-3860-ade6-f35ac40994c7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1896b15eddb4ff7266bccf3efa981885ecf80ab1 <6359fca8fdf9265e82cf740d4972ddd7dc775ee5"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "58582f66-9e62-3301-b576-1259d56c16a2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

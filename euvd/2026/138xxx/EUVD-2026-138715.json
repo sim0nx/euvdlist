@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138715",
+  "enisaUuid": "888b369d-63b1-3a7e-abf8-cfd26634ff36",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntls: keep TX and RX hardware offload on the same device\n\nAfter TX is offloaded on device A, a route change, or a change in the\nusable-slave set of an 802.3ad or balance-xor (layer3+4) bond, can make\nRX setup program device B. tls_device_attach() sees the existing TLS\ndestructor and keeps ctx->netdev pointing at A. The RX driver state on B\nis then untracked: tls_dev_resync() and tls_dev_del() are invoked on A\nfor a context it never created, and neither socket close nor\nNETDEV_DOWN on B calls tls_dev_del() for B, so the driver context leaks.\nThe reverse setup order has the same problem.\n\nCheck the shared device binding under device_offload_lock before each\ntls_dev_add(). Permit the first attachment and a second direction on the\nsame device. Reject a different device, including when the old binding\nwas cleared by NETDEV_DOWN: the TLS destructor remains installed and\ntls_device_attach() cannot establish a new binding. Setup then falls\nback to software for the requested direction.\n\nThe RX check precedes allocation and software setup. TX uses its existing\nresource unwind path without calling the driver. Document the shared\nbinding and clarify that fallback is per direction.\n\nThis issue was discovered during code review and subsequently\nreproduced on hardware using mlx5 and TLS 1.2 AES-GCM-128.\n\nChanging the route between TX and RX setup installed the second\ndirection on a different device. Driver traces showed successful adds\non both devices, but both deletes at socket close targeted the first\ndevice, leaving an orphaned context on the second. Both setup orders\nreproduced the leak, even though all current core TLS context counters\nreturned to zero. No crash was observed.\n\nWith the fix, the same tests correctly fall back to software for the\nsecond direction and leave no orphaned hardware context.",
+  "datePublished": "Nov 30, 2026, 1:32:08 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:08 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a2b9316a40f20a79e460bf31c4f036c17cc9c512",
+    "https://git.kernel.org/stable/c/afd3039627d97a959214d544c660390cf28d6527",
+    "https://git.kernel.org/stable/c/d1a31f1523543513da5b285d82598977303011c7",
+    "https://git.kernel.org/stable/c/1c8a70075235cd733095532a97f2405037c52a7b"
+  ],
+  "aliases": [
+    "CVE-2026-139161"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0ddb3917-aca1-35f6-bcaf-ec2603a33b09",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "39ad7a4e-7785-35b2-8954-b6f1eefe0dde",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "39b6bda3-7cc2-356b-ac7e-56b6de58fef0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "49a4c4a0-55ff-3a74-b086-76eaa821bd7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4799ac81e52a72a6404827bf2738337bb581a174 <a2b9316a40f20a79e460bf31c4f036c17cc9c512"
+    },
+    {
+      "id": "618d5744-94cf-3d75-bfd2-65c5e93f7e3a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "9603c7e7-e298-30e4-a51b-6826303d2b9e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4799ac81e52a72a6404827bf2738337bb581a174 <d1a31f1523543513da5b285d82598977303011c7"
+    },
+    {
+      "id": "d4b68048-42e6-31eb-b853-506e7c179123",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4799ac81e52a72a6404827bf2738337bb581a174 <1c8a70075235cd733095532a97f2405037c52a7b"
+    },
+    {
+      "id": "d5d25cd6-1260-3ed0-a880-cd25d99b28a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.19"
+    },
+    {
+      "id": "f98b4783-c1cb-3b2c-b900-fefc323d0341",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "fd6d4b69-909e-34d9-bfb7-4a5f66803280",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4799ac81e52a72a6404827bf2738337bb581a174 <afd3039627d97a959214d544c660390cf28d6527"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "76985d20-7f3b-3095-ab43-bc8ce0a90add",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138545",
+  "enisaUuid": "74665d92-3502-3048-a558-f0fccef7d769",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxhci: Prevent invalid vdev dereference during sideband unregister\n\nOffloaded USB audio devices using the xhci-sideband API store a pointer to\nthe xhci virtual device (vdev) in the sideband structure when registering.\n\nThis pointer typically remains valid throughout the lifetime of the USB\ndevice. If a configured offloaded device requires a reset, the USB core\nusually unbinds or notifies the audio driver beforehand, ensuring that the\nsideband is unregistered before the vdev is freed.\n\nAn exception occurs when the USB core resets a device to recover from a\nfailed resume, but a subsequent 'address device' request also fails. To\nrecover in this specific scenario, the xHCI driver disables and re-enables\nthe slot, which frees and re-allocates the vdev.\n\nxhci_sideband_unregister() later dereferences the stale, previously freed\nvdev pointer during disconnect, triggering a kernel oops:\n\n Unable to handle kernel paging request at virtual address dead000000000122\n Call trace:\n  xhci_get_ep_ctx+0x0/0x38\n  xhci_sideband_unregister+0x68/0xf0\n  uaudio_disconnect+0x70/0x144\n  usb_audio_disconnect+0x7c/0x268\n  usb_unbind_interface+0x13c/0x340\n  device_release_driver_internal+0x1c4/0x2bc\n  usb_disable_device+0x84/0x190\n  usb_disconnect+0xe8/0x338\n  hub_event+0xbd8/0x19ac\n\nFix this by preventing the reallocation of the vdev in this specific error\npath if the device is registered for sideband use.\n\nJust propagate the error directly to the USB core. It should either retry\nenumeration or detect the disconnected device, and handle it accordingly.\n\nDebugging this issue to the dangling vdev pointer, reporting it, testing,\nand initial patch with different solution by Lianqin Hu",
+  "datePublished": "Nov 30, 2026, 1:25:29 PM",
+  "dateUpdated": "Nov 30, 2026, 1:25:29 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/857ba63871a010cd62a3a90ff3d6d401dc769ea4",
+    "https://git.kernel.org/stable/c/9428026a1e82d2237cdb099f71e10ea92dee6845",
+    "https://git.kernel.org/stable/c/fd616dc74e8f58f351f2b295620027116cd6e92e"
+  ],
+  "aliases": [
+    "CVE-2026-138842"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "47dac854-1d8a-309c-acd9-b3f50e058c59",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "de66754e9f8029f8ae955a588959b99cab56b506 <857ba63871a010cd62a3a90ff3d6d401dc769ea4"
+    },
+    {
+      "id": "5869c178-dc38-32cf-9c94-5bde538183a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "58d34155-0675-3e9d-9fa3-a2115a563426",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "de66754e9f8029f8ae955a588959b99cab56b506 <9428026a1e82d2237cdb099f71e10ea92dee6845"
+    },
+    {
+      "id": "6bb6904b-aa23-30ea-98b6-808ab17f2948",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7122d74b-8ed4-3876-b91c-f268bf75ef89",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "9a1976f8-6904-329d-b8a5-07e206d98d17",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "af989417-ea88-3c0a-9f4a-77bfbaff6343",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "de66754e9f8029f8ae955a588959b99cab56b506 <fd616dc74e8f58f351f2b295620027116cd6e92e"
+    },
+    {
+      "id": "ff97be6b-825e-3cf8-8d76-40f6385986d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.16"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "69d98775-049c-3cfb-b401-dc85f99d2cd6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

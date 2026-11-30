@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138801",
+  "enisaUuid": "7bb1f840-dd55-3ab6-b062-dc5c83b255d1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: hws: Wait for IRQ handler before returning buffers\n\nhws_stop_streaming() disables capture and then collects the active and\nqueued buffers straight away. Clearing cap_active and setting\nstop_requested only stops a VDONE handler that has not checked them\nyet; one already running on another CPU has passed those checks and\ncannot be recalled.\n\nThat handler snapshots v->active into a local pointer and drops\nirq_lock before it touches the buffer, so stop_streaming can run in\nbetween. Without a next_prepared buffer both paths complete the same\nbuffer, and the second vb2_buffer_done() hits the WARN_ON for a buffer\nthat is no longer active. With a next_prepared buffer the snapshot is\nthe only remaining reference to the old active buffer, so\nstop_streaming returns without it and vb2 reports \"stop_streaming\noperation is leaving buffer %u in active state\" before completing it\nwith an error.\n\nEither way the driver breaks the vb2 rule that stop_streaming has to\ngive back every buffer it owns before it returns.\n\nWait for the handler once the hardware is disabled and before the\nbuffers are collected. The live mode change and the channel cleanup\npaths already do this around the same collect helper.",
+  "datePublished": "Nov 30, 2026, 1:27:23 PM",
+  "dateUpdated": "Nov 30, 2026, 1:27:23 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/9be75b4b0b37f6720cf7255c5c3ad021ca08ee3b",
+    "https://git.kernel.org/stable/c/1ba17b5a54187e8bb251ff9636ed65c84719b013"
+  ],
+  "aliases": [
+    "CVE-2026-139049"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0db40cd8-6ea6-3c3d-8b85-f9fc99fc4b7d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ba07fd2f5742e8b0d965003b34c7a44eb4f67e53 <9be75b4b0b37f6720cf7255c5c3ad021ca08ee3b"
+    },
+    {
+      "id": "13ef1e56-1e8a-3bb9-960f-7e11dbdd738a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "3154c4fb-3e45-36e4-80ab-ded188b36fdd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "3cf4a620-ec17-3bc3-8592-b2612c6e14a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "6914e02d-431b-3548-aba4-0142455359ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "99a6e719-9767-36c9-8577-e5d55de6d539",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ba07fd2f5742e8b0d965003b34c7a44eb4f67e53 <1ba17b5a54187e8bb251ff9636ed65c84719b013"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "dd8e5cd8-91cf-31e8-b036-b31fc94aeb9d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

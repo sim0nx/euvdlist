@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138844",
+  "enisaUuid": "f4f1257c-2714-3a44-bfc1-7cc952b893c6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npowerpc/bpf: fix buffer overflow in JIT for large BPF programs\n\nDuring size calculation in pass-0, exit_addr is 0 since addrs[fp->len]\nis not yet populated. bpf_jit_emit_exit_insn() treats a zero exit_addr\nas in-range and skips bpf_jit_build_epilogue(), so the alternate inline\nepilogue instructions are not counted in alloclen.\n\nIn later passes, if the real exit_addr falls outside the 32MB branch\nrange, the full inline epilogue is emitted into the already-allocated\nbuffer, writing past its end and corrupting adjacent memory.\n\nFix by ensuring exit_addr is non-zero before treating it as in-range,\nso pass-0 always falls through to bpf_jit_build_epilogue() and\nconservatively accounts for all epilogue instructions in alloclen.\nAlso range check alt_exit_addr directly in the else-if condition.\n\nSince exit_addr handling now falls through to the epilogue, two\nrelated issues in bpf_int_jit_compile() must also be addressed:\n\n1. Reset cgctx.alt_exit_addr before the second size-calculation pass.\n   Without this, a stale alt_exit_addr from the first pass causes the\n   second pass to emit a single jump instead of the full epilogue,\n   undercounting alloclen and reintroducing the overflow.\n\n2. Recompute addrs[fp->len] at the end of each code-generation pass.\n   The larger pass-0 body can shrink in later passes as out-of-range\n   exits settle into in-range jumps; a stale addrs[fp->len] would\n   leave exit branches targeting past the real (shrunken) epilogue.\n\nBecause shrinkage in a later pass can move the epilogue offset, the\nfixed two-pass loop is no longer sufficient: an exit that was out of\nrange in an earlier pass may fall in range once the epilogue offset\nshrinks, shrinking the body further and overwriting the start of the\nepilogue. Convert the code-generation loop to iterate until the\nprogram size converges, bounded by CODEGEN_MAX_PASSES, and fail the\nJIT if it does not converge.",
+  "datePublished": "Nov 30, 2026, 1:26:24 PM",
+  "dateUpdated": "Nov 30, 2026, 1:26:24 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b17348a6187b348bc30b74dbc207b98c72dd7b26",
+    "https://git.kernel.org/stable/c/033a1e4f56c29b4244d4f504f4b7704dfefa7afd",
+    "https://git.kernel.org/stable/c/5d79818c18172beedb9e1121496ee15bd195ff93",
+    "https://git.kernel.org/stable/c/3b9710e1d312bf0c3b48e1e1f121255ff3346e25",
+    "https://git.kernel.org/stable/c/0e7ec5fe2fc914e611cd0f9cfeb76a17ffbf5d6f",
+    "https://git.kernel.org/stable/c/78ce55b7913a78e1687306668e078b86bc6508ee"
+  ],
+  "aliases": [
+    "CVE-2026-138941"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "18aa179f-13cb-3a10-a6c3-9c062b020a7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "28257c42-2bde-33ae-b0ce-f7d9cb9e3aa1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.18"
+    },
+    {
+      "id": "38df0960-4ad8-3663-b932-28f37f93bd10",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "513c29de-7b3c-3b84-87c0-075678086c1f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "59967955-5ce0-39c1-a57a-9818bc895878",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "8acb3440-cdef-34d8-be41-0f1a26de8454",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <3b9710e1d312bf0c3b48e1e1f121255ff3346e25"
+    },
+    {
+      "id": "9153a611-5071-379a-b2c7-e994ef2ff942",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "a5975b5f-cc23-3230-9116-672bab452473",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <0e7ec5fe2fc914e611cd0f9cfeb76a17ffbf5d6f"
+    },
+    {
+      "id": "b3575aca-01a4-3d98-9dfd-086e045c63d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.64"
+    },
+    {
+      "id": "c14041f9-5976-30a0-90f6-d5fd3cc68634",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <78ce55b7913a78e1687306668e078b86bc6508ee"
+    },
+    {
+      "id": "cfad7872-d386-3d57-acc8-085fb9e1fe4b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <b17348a6187b348bc30b74dbc207b98c72dd7b26"
+    },
+    {
+      "id": "e9890de9-73ea-3253-badc-6ba4c0972411",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <5d79818c18172beedb9e1121496ee15bd195ff93"
+    },
+    {
+      "id": "f0c85dbd-1845-3cf1-b6ab-8ae155c72d95",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.118"
+    },
+    {
+      "id": "f8da3011-ae5b-3af4-b7ad-4431609ef26a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ffdbce6f4a89bb7c0002904d6438ec83cf05ce7 <033a1e4f56c29b4244d4f504f4b7704dfefa7afd"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "8fe4ce17-1d5b-35ce-ae26-323ade90bf72",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
