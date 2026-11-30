@@ -1,0 +1,220 @@
+{
+  "id": "EUVD-2026-139503",
+  "enisaUuid": "dafc8e02-3337-326a-9ea6-0a9dd680fc86",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2/cluster: hold a reference on the heartbeat thread\n\nSince commit 688bc88e2046 (\"ocfs2/cluster: keep heartbeat local node\nstable\"), o2hb_thread() leaves its loop and returns when the local node\nchanges, for example after \"echo 0 > node/<name>/local\".  The thread was\nstarted with kthread_run() and nothing holds a reference to its\ntask_struct, so the task is freed once it exits, while reg->hr_task still\npoints to it.\n\nReading the region's pid attribute then reads the freed task, and removing\nthe region calls kthread_stop() on it:\n\n  BUG: KASAN: slab-use-after-free in o2hb_region_pid_show+0xb3/0xc0\n  refcount_t: addition on 0; use-after-free.\n  Oops: Oops: 0000 [#1] SMP KASAN NOPTI\n  RIP: 0010:kthread_stop+0xb1/0x390\n\nThe thread could already return by itself before, when heartbeat start was\naborted or on an unclean stop, but the local node change makes it\nreachable from userspace at any time.\n\nCreate the thread, take a reference on it and only then wake it, so the\nreference cannot race with the thread exiting.  Drop it with\nkthread_stop_put().",
+  "datePublished": "Nov 30, 2026, 1:38:05 PM",
+  "dateUpdated": "Nov 30, 2026, 1:38:05 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d8db249281cc185ad7d25051c85b3dcc3a697bee",
+    "https://git.kernel.org/stable/c/4d1f1994f2aba4a4851c8fbea7f2c12a7c27164d",
+    "https://git.kernel.org/stable/c/db6ad77a25a168756be394806bd65d8a9d267fc4",
+    "https://git.kernel.org/stable/c/209d372db6827617329f7129253044d0fcd854bb",
+    "https://git.kernel.org/stable/c/aa2e38aabaae87236290e486a2b77cfa3adfbebe"
+  ],
+  "aliases": [
+    "CVE-2026-139797"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0aa14fc5-4e10-34b5-af4d-761913a68e10",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "0e512662-28aa-38be-86bb-0bfe998eb531",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8e5cb90f212fda9f6cd29915a1ed74353108ceb3 <4d1f1994f2aba4a4851c8fbea7f2c12a7c27164d"
+    },
+    {
+      "id": "1a07b12a-d891-31d7-98af-d9acce81684c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8abb2b7c60d2b2c0f40606048c873096c03874d2 <db6ad77a25a168756be394806bd65d8a9d267fc4"
+    },
+    {
+      "id": "1be18817-72b2-3918-9871-bb165f661d7b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.160 <6.6.163"
+    },
+    {
+      "id": "1e02fb99-0f38-38d6-afa5-47c7cdafa449",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d64708cc119db01fbc55017ee6e987b680ebd59c <d8db249281cc185ad7d25051c85b3dcc3a697bee"
+    },
+    {
+      "id": "290a0330-2cd2-3296-8f75-3166ff23140f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.52 <6.18.65"
+    },
+    {
+      "id": "2fbdd18d-af37-3488-8307-9a9f4fda0a21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "4570d089-d534-3e97-ab9b-2c9ad7db50f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "4bfcbc6a-b708-349a-9f18-a0235a445392",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2.6 <7.3"
+    },
+    {
+      "id": "526d88b8-6ac8-3539-8f14-f55c7b99a678",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "579d4b85-bb7d-374d-a490-90b70fa3afd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "61eb445d-6704-3bc4-b347-d08cd8c6b222",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.110 <6.12.119"
+    },
+    {
+      "id": "84ee4179-4cd6-3872-ae09-04b3942208e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.191 <6.2"
+    },
+    {
+      "id": "ac491037-58a3-3cb0-9c81-b7f2e4c4fbc9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "b8174dc5-1f11-3b6a-be30-45d53f40a60f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d429482a67df16a30afaf9a3f1fe239fe73b44de"
+    },
+    {
+      "id": "e6c39f0c-c09c-378a-bb70-8cd179c34d47",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "688bc88e2046dd6ce81ce18079b5254cb8dadc0e <209d372db6827617329f7129253044d0fcd854bb"
+    },
+    {
+      "id": "f2251fd5-7188-3542-9a67-78c5000f03d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "70d7bb7a0be033e5ebe8a2c48974692b1318891c"
+    },
+    {
+      "id": "fcce5051-e25d-38fd-94de-260eac5642be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "688bc88e2046dd6ce81ce18079b5254cb8dadc0e <aa2e38aabaae87236290e486a2b77cfa3adfbebe"
+    },
+    {
+      "id": "ff5d1dde-1c7c-38ab-ba19-8c401992c3c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "2775ad4b-e358-384e-b507-fe5b247e9327",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

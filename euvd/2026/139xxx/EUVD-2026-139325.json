@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-139325",
+  "enisaUuid": "0a2e8cc9-34a3-368d-abb9-08954bbf23ef",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npowerpc/ftrace: Don't restore r13 during ftrace_regs_caller\n\nMichal reported a stack-protector failure and subsequent panic when\nrunning kernel builds. This was observed with full/lazy preemption.\nInitially it was suspected as KVM, but later turned out to be due\nto a bcc tool running in parallel.\n\nIssue was recreated using a bcc tool.\nFor example, running below in parallel leads to crash.\n./funccount sched* -d 100 and make -j 64\n\nThe same crash was observed when running kprobe for schedule() function,\nwhile simpler function tracer for schedule() didn't cause the crash.\nThis helped to narrow it down to ftrace backed kprobes area.\n\nThe crash occurs as follows:\n\nftrace_regs_caller entry on CPU A\n    |\n    +-> save r13 = CPU A PACA into pt_regs\n    |\n    +-> call kprobe_ftrace_handler()\n            |\n            +-> ftrace_test_recursion_unlock()\n                    |\n                    +-> preempt_enable\n                    +-> task can schedule and migrate to CPU B\n                    +-> task resumes with live r13 = CPU B PACA\n    |\n    +-> REST_GPRS(2, 31)\n            |\n            +-> restore saved r13 = CPU A PACA\n    |\n    |-> The task then continues running on CPU B with r13 pointing\n    |   to CPU A's PACA.\n\nThe stack-protector canary is accessed through the PACA. After the task\nmigrates, CPU A may run a different task and update its PACA with that\ntask's canary. Restoring the saved r13 then causes the migrated task's\nsaved stack canary to be compared against the canary in CPU A's PACA,\nresulting in a stack-protector failure.\n\nSimilarly, current is resolved through the PACA. With a stale r13,\npreempt_count() can access the state of the task referenced by CPU A's\nPACA instead of the task running on CPU B. This results in corrupted\npreempt-count warnings and scheduling-while-atomic failures.\n\nThis path for example is called when using kprobes and parallel kernel\nbuilds can cause preemptions during ftrace_test_recursion_unlock.\n\nDo not restore r13 from the saved register frame. If the task did not\nmigrate, the live r13 already has the saved value. If it migrated, the\nlive r13 contains the correct PACA pointer for the CPU on which the task\nresumed.\n\nOn PPC32, r13 is regular register. So do this fix only for PPC64",
+  "datePublished": "Nov 30, 2026, 1:36:25 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:25 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/366922b28c204239e152c2f93ddcc78ef6427c33",
+    "https://git.kernel.org/stable/c/6ea49e208b40bececc246dbe3f9e804b07a5eb78",
+    "https://git.kernel.org/stable/c/d4c2840ee6b10543a03a3e5c7259df6cbdd4509c",
+    "https://git.kernel.org/stable/c/7880dfae923cdf3176e3b5e071c5ca5b1a5f3693",
+    "https://git.kernel.org/stable/c/af5f0870883ae4aea7f668d06cbb7ad0e12824c8"
+  ],
+  "aliases": [
+    "CVE-2026-139619"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "136e83ea-8865-3b9d-a275-bb7f396ea1c9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "153086644fd1fb07fb3af84d9f11542a19b1e8b6 <af5f0870883ae4aea7f668d06cbb7ad0e12824c8"
+    },
+    {
+      "id": "1414a60c-73a4-3213-b7a4-3c20628ff452",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.6"
+    },
+    {
+      "id": "2177cfb5-9742-3f3b-9c3b-85c201d8d7ce",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "3fd3ba6d-0bb5-3fa0-9175-8bea27fbe516",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "153086644fd1fb07fb3af84d9f11542a19b1e8b6 <d4c2840ee6b10543a03a3e5c7259df6cbdd4509c"
+    },
+    {
+      "id": "61479f07-72fc-3592-bec0-8546b46f46ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "6d19525e-1dea-3867-bd4e-913fe3836871",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "153086644fd1fb07fb3af84d9f11542a19b1e8b6 <366922b28c204239e152c2f93ddcc78ef6427c33"
+    },
+    {
+      "id": "6e1e66d0-0526-32eb-85c5-500a3ee5293b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "838c9687-d75f-3676-8402-a86e0164b669",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "85412f67-7433-3996-969b-6a154b87e826",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "cd1f364a-0835-3925-886b-dc6355193748",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "db354f37-49f6-3332-aed2-6192ce042126",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "153086644fd1fb07fb3af84d9f11542a19b1e8b6 <7880dfae923cdf3176e3b5e071c5ca5b1a5f3693"
+    },
+    {
+      "id": "e95a2b2f-6499-3738-bb66-5f3f4e04623f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "153086644fd1fb07fb3af84d9f11542a19b1e8b6 <6ea49e208b40bececc246dbe3f9e804b07a5eb78"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5c545e72-0c08-3249-bae0-17ebde48ff6b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

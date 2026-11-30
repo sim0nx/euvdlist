@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138908",
+  "enisaUuid": "7d23074a-6455-3564-a976-d86fb56bde15",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: ump: Drain sequencer callbacks before freeing their client\n\nseq_ump_client_free() cancels group_notify_work while the endpoint still\npublishes seq_ops and seq_client. A received Function Block update can\nenter the sequencer callback after cancellation and queue the work again.\nEven disabling the work cannot protect a callback that already loaded\nseq_client and then resumes after the client has been freed.\n\nA USB UMP endpoint can continue receiving while its sequencer binding\nis removed. The following order uses the same endpoint and client:\n\n  Sequencer binding removal             UMP input completion\n  -------------------------             --------------------\n  cancel_work_sync()\n                                        load seq_ops and seq_client\n  delete sequencer client\n  clear endpoint binding\n  kfree(client)\n                                        schedule group_notify_work\n                                        read client->seq_client\n\nCover all calls through seq_ops with SRCU in the UMP core. Withdraw the\noperations pointer and wait for those callbacks before canceling work\nand deleting the client. No producer can then queue work after the final\ncancellation, and both the client and callback code remain available\nuntil the last in-flight callback returns.\n\nPublish seq_ops with release/acquire ordering so the separately stored\nseq_client is initialized before any callback uses it. Use SRCU because\nsequencer notification delivery can sleep; no callback needs to change\nits existing execution context or allocation behavior.",
+  "datePublished": "Nov 30, 2026, 1:32:31 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:31 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/257c999b0a11912f08daeee86078b2139cdeb79f",
+    "https://git.kernel.org/stable/c/becb29ee5eacd3251783d891f6c0d39140e37ec1",
+    "https://git.kernel.org/stable/c/c88dbfbd092315cabf71deccd8685541186f8533",
+    "https://git.kernel.org/stable/c/9b30046de03acb3b3f2135d45af6be7ee0b565b6"
+  ],
+  "aliases": [
+    "CVE-2026-139203"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "55560c64-40f5-3970-a9a1-b524350c022a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a16a3af05712e7fd5a205f34e2908055bd9fb5e <9b30046de03acb3b3f2135d45af6be7ee0b565b6"
+    },
+    {
+      "id": "64718194-b70d-3338-91a3-ed6f28d7052d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "738c8f36-2daf-3233-9bcf-9a2502a939f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "7a584fca-1ed2-3f25-b0f4-10eaa9d1f2b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a16a3af05712e7fd5a205f34e2908055bd9fb5e <c88dbfbd092315cabf71deccd8685541186f8533"
+    },
+    {
+      "id": "adf2a1f6-4848-380f-9191-ddae09ac255e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a16a3af05712e7fd5a205f34e2908055bd9fb5e <becb29ee5eacd3251783d891f6c0d39140e37ec1"
+    },
+    {
+      "id": "bc6abb0d-9fd6-380d-9611-ac1026ba50f8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d4217132-9ea3-3e8c-99a7-fb4a73341d49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.5"
+    },
+    {
+      "id": "e4999721-f72d-387d-bbdc-c70197e61276",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "e94c971b-c031-39f3-b6cb-04fd7c18dec3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "f825767f-e3a1-3811-80d9-c60b1d6e0aaa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a16a3af05712e7fd5a205f34e2908055bd9fb5e <257c999b0a11912f08daeee86078b2139cdeb79f"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4c57ff0f-5bb3-3726-9bc6-c5df134bcb87",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

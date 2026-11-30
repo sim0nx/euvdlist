@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-139050",
+  "enisaUuid": "7be310ca-f1c3-3176-98ff-2a08012df980",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Prevent task work context reuse while irq_work is busy\n\nA bpf_task_work context can return to STANDBY before its scheduling\nirq_work handler returns.  Both callback completion and task_work_add()\nfailure can publish STANDBY while the irq_work is still BUSY.  A new\nround can then reinitialize and queue the same irq_work on another CPU\nwhile the old handler is still running.\n\nOne concrete interleaving is:\n\n  1. CPU 0 successfully queues ctx->work with task_work_add() and pauses\n     before its SCHEDULING-to-SCHEDULED cmpxchg.\n\n  2. The target task on CPU 1 completes the callback, resets ctx->task\n     and publishes STANDBY.\n\n  3. CPU 2 starts a new round, changes STANDBY to PENDING and queues the\n     same irq_work.  The new handler changes PENDING to SCHEDULING, but\n     task_work_add() returns -ESRCH because its target task has exited.\n     The handler has not yet reset the context or rolled back the state.\n\n  4. CPU 0 resumes and changes the new round's SCHEDULING to SCHEDULED,\n     even though no task work was queued for that round.\n\n  5. The new handler resets ctx->task, but its SCHEDULING-to-STANDBY\n     cmpxchg fails.  The context remains SCHEDULED with a NULL task, and\n     subsequent attempts to acquire this context fail with -EBUSY.\n\n  6. Map-value deletion observes SCHEDULED and queues asynchronous\n     cancellation, which passes the NULL ctx->task to task_work_cancel().\n\nOverlapping invocations also share one BUSY bit.  An invocation can clear\nthat bit while the other invocation is still running.\n\nInitialize the scheduling irq_work when the context is created and stop\nreinitializing it for each round.  After claiming the context with the\nSTANDBY-to-PENDING cmpxchg, check BUSY and reject reuse with -EBUSY if a\nprevious invocation is still in progress.  Checking after the cmpxchg\norders the BUSY read after the STANDBY publication.\n\nNo irq_work has been queued for the attempted round at this point, so\nthe rejection can roll PENDING back to STANDBY.  Use cmpxchg for that\nrollback to preserve FREED if a concurrent deletion has published it.\nOnce BUSY clears, scheduling can be retried.",
+  "datePublished": "Nov 30, 2026, 1:33:54 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:54 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/120ccbbc27889969eabba94c069784d5597d3dfb",
+    "https://git.kernel.org/stable/c/a00b81c2b3b81d1dd67a4c20b40af322cacf99e2",
+    "https://git.kernel.org/stable/c/a36d9afe8d923ca00dd2001409f420202ee672da"
+  ],
+  "aliases": [
+    "CVE-2026-139345"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1292a64f-5068-3f6c-8d6f-75280958468f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "38aa7003e369802f81a078f6673d10d97013f04f <120ccbbc27889969eabba94c069784d5597d3dfb"
+    },
+    {
+      "id": "23508b9f-f142-3cfb-8903-dbf0bb981f2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18"
+    },
+    {
+      "id": "2a2dc1ef-7868-384e-ae9a-ff8a6731ad8d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "38aa7003e369802f81a078f6673d10d97013f04f <a36d9afe8d923ca00dd2001409f420202ee672da"
+    },
+    {
+      "id": "2af45a2e-94bf-3a4e-b982-721369fbfacd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "38aa7003e369802f81a078f6673d10d97013f04f <a00b81c2b3b81d1dd67a4c20b40af322cacf99e2"
+    },
+    {
+      "id": "4f93851e-6135-3831-8c7f-4d1437b8387d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "59cba127-51fa-32a6-bb16-ed2aaa23b656",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "82b2fbe6-4641-32e1-a0ea-d87a1abaaad3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "a609faca-2fc1-3d64-a377-91f8180fb2c5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "afc8fe0c-8e1d-3e18-9929-4bab56818155",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138936",
+  "enisaUuid": "e19ec47b-1eb6-3879-97ec-01f32912cd84",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: smbdirect: don't WARN on an unexpected receive opcode\n\nThe receive completion handlers smbdirect_connection_recv_io_done(),\nsmbdirect_accept_negotiate_recv_done() and\nsmbdirect_connect_negotiate_recv_done() verify that the completion is a\nregular receive with WARN_ON_ONCE(wc->opcode != IB_WC_RECV).\n\nBut wc->opcode is controlled by the remote peer: a posted receive work\nrequest is consumed not only by an incoming SEND, but also by an RDMA\nWrite with Immediate, which completes as IB_WC_RECV_RDMA_WITH_IMM. An\nunauthenticated peer can transmit such a message, even before the\nnegotiate completes, so it reaches the accept/connect negotiate\nhandlers as well. With panic_on_warn set this is a remote denial of\nservice, and otherwise it still taints the kernel and spams the log for\nsomething a peer can trigger at will.\n\nThe opcode check itself was inherited from the original client and\nserver recv_done() handlers (fs/smb/client/smbdirect.c and\nfs/smb/server/transport_rdma.c), where an unexpected opcode was simply\nlogged and the connection was torn down. Only the WARN_ON_ONCE() was\nadded on top during the socketization rework. Drop the WARN_ON_ONCE()\nand keep the existing graceful error path, which logs the unexpected\nopcode (unless the status is IB_WC_WR_FLUSH_ERR) and tears the\nconnection down.",
+  "datePublished": "Nov 30, 2026, 1:32:50 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:50 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/1f53d5fc06bd34f1debc5bc31337a267e76c8a5e",
+    "https://git.kernel.org/stable/c/e8592dec2e935befe842f90f4044d210f59c4d30"
+  ],
+  "aliases": [
+    "CVE-2026-139231"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "130da078-dcae-3475-9a3e-5795172a9a8a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    },
+    {
+      "id": "67b88153-1945-306b-ab63-bef3a6c2392d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8aea8558-093d-393c-91f1-0ba755c3b1b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea4151222a93d3bfd5d5c438d1c286a5dcff846c <1f53d5fc06bd34f1debc5bc31337a267e76c8a5e"
+    },
+    {
+      "id": "c8287fe7-9209-34bf-9344-e502947b2663",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "ecf090fa-ae9a-3415-8330-22bd7bf26ed6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "ef165ffc-f223-3154-9a75-0d8b029270e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea4151222a93d3bfd5d5c438d1c286a5dcff846c <e8592dec2e935befe842f90f4044d210f59c4d30"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a9a4a6a2-af1e-3347-95f4-a71e932cfc82",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

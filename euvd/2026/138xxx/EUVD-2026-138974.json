@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138974",
+  "enisaUuid": "7192d3cd-5727-3a75-9c71-cbe6fc0e788f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Fix arena race between page free and alloc leading to incoherency\n\nExisting arena kfunc code has an underlying race condition\nthat can lead to writes being lost from the BPF program's\npoint of view:\n\na) A memory range gets freed by operation (1), and its range\nis added back to the arena range tree.\n\nb) A concurrent allocation (2) reallocates the range, and does\nwrites to it. Writes from that CPU may follow the stale TLB\nentries into the pages that are about to be freed.\n\nc) (1) invalidates the TLB. The old pages, and any writes done\nto them, are now inaccessible. zap_pages() similarly removes the\nmappings for userspace threads.\n\nThis can be triggered by particularly demanding BPF arena data\nstructures that constantly allocate and deallocate memory, like\nhash table allocations.\n\nSolve this ABA problem by keeping the range allocated until TLB\ninvalidation and unmapping are complete. Under the arena spinlock,\nclaim any free pages in the range and clear its kernel PTEs. Then drop\nthe spinlock, lock and unlock each cleared page to wait for faults that\nare still installing a user PTE, flush the kernel TLB and zap the user\npage tables. Finally, retake the spinlock to release the range. Frees\nserialize on zap_mutex, so an overlapping free cannot release the range\nearly. Claiming the range only allocates a range tree node when the\nwhole range is free, and then there is nothing to free.\n\nUser faults on a range that is allocated without a page now raise\nSIGBUS instead of populating it. That covers a range reserved with\nbpf_arena_reserve_pages() and a range whose kernel PTEs a free has\nalready cleared. Touching a page while a BPF program frees it is a user\nspace bug, and in a BPF_F_SEGV_ON_FAULT arena it already raises SIGSEGV.\n\nSleepable frees run synchronously and are deferred only when the arena\nspinlock cannot be taken. The deferred free worker retries such a free\nin place instead of requeueing itself, so the flush_work() in\narena_map_free() waits for all of its work.",
+  "datePublished": "Nov 30, 2026, 1:33:11 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:11 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a9406fd55912882f56e603542cf10295d62dde3d",
+    "https://git.kernel.org/stable/c/7244a2e58d2167292972f9380abb3a4d17a343e3"
+  ],
+  "aliases": [
+    "CVE-2026-139269"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0a2ed49e-cba7-3898-b4dc-12c73348dba3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "1b1f58ec-4a5a-320a-8120-998fde820901",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b8467290edab4bafae352bf3f317055669a1a458 <7244a2e58d2167292972f9380abb3a4d17a343e3"
+    },
+    {
+      "id": "6a18bdfa-e36e-3e9b-bd91-5a12fddfb872",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "997eaefd-af4c-3160-907a-400c94e31b25",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b8467290edab4bafae352bf3f317055669a1a458 <a9406fd55912882f56e603542cf10295d62dde3d"
+    },
+    {
+      "id": "a1e51383-6df8-3faa-b958-3afd18154a4a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e70405b6-e86e-32a0-93a9-a7c732b2706d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "40c6d883-d183-3ef2-ae76-aa4d301d379e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

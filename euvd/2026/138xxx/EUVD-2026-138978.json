@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138978",
+  "enisaUuid": "5ac1fee5-c685-3387-8197-3eade4a413de",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: aloop: Keep shared timer callbacks alive through close\n\nThe shared sound-timer callback must finish using the selected PCM\nruntimes before a close can detach them. loopback_snd_timer_period_elapsed()\nsaves the active substreams under cable->lock, then drops the lock before\ncalling snd_pcm_period_elapsed() or snd_pcm_stop_xrun(). The sound-timer\nbackend has no per-stream close drain, and free_cable() keeps the timer\nopen when the paired endpoint remains attached.\n\nWith both directions running on a shared sound timer, playback can be\ndropped and closed while a notification is pending. Capture keeps the\ntimer alive, allowing this order:\n\n  Timer callback                       Playback owner\n  --------------                       --------------\n  select playback under cable->lock\n  unlock; delay notification\n                                       DROP; HW_FREE -> OPEN\n                                       close: snd_pcm_drop(); unlock\n                                       free_cable(); peer stays alive\n  snd_pcm_period_elapsed()\n    lock stream; cache runtime\n                                       snd_pcm_detach_substream()\n                                         free runtime and its fasync\n    read runtime->fasync\n\nThe stream lock taken by snd_pcm_drop() cannot protect a notification\nthat starts after it returns, and detach does not take it. The callback\ncan therefore read runtime->fasync after the runtime has been freed, and\nan escaped notification can also reach a replacement runtime if the same\nsubstream slot is reopened before the notification resumes.\n\nTake the existing cable->stop_count reference under cable->lock when\nselecting the targets and release it after the PCM callbacks finish,\nincluding the XRUN path. free_cable() already removes the closing\nendpoint under that lock and waits for stop_count before returning, so\nruntime detach and slot reuse cannot overtake the notification.",
+  "datePublished": "Nov 30, 2026, 1:33:13 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:13 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b382c8b66c49070b8740e0b14923a1f8339c4555",
+    "https://git.kernel.org/stable/c/e38d004eae40bb2b0a18b2dc50a35a05cfdc17a8",
+    "https://git.kernel.org/stable/c/8a9c4702b52557f5ce1b98587df18bb0978bc36b",
+    "https://git.kernel.org/stable/c/a7d4d780f34b9e43eefab6a7e6c9f4101f2c144e"
+  ],
+  "aliases": [
+    "CVE-2026-139273"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0fc29165-347c-3e15-9ae9-15acd4c01b08",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "1a7c305a-05c8-3fe6-8719-93db38fbbe05",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "26c53379f98d22d6a3e50bb146651dc7824334d7 <b382c8b66c49070b8740e0b14923a1f8339c4555"
+    },
+    {
+      "id": "5b1ef671-5e99-3b80-8f9b-c2eeb1b2b3d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "69ee652c-de8c-37a7-9199-343f83dca31f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "26c53379f98d22d6a3e50bb146651dc7824334d7 <a7d4d780f34b9e43eefab6a7e6c9f4101f2c144e"
+    },
+    {
+      "id": "81f7ed86-f778-3f67-a1e3-405eb49780b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "84d5d359-0d7a-3629-9283-0b6f6e1fdac5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "26c53379f98d22d6a3e50bb146651dc7824334d7 <8a9c4702b52557f5ce1b98587df18bb0978bc36b"
+    },
+    {
+      "id": "ae1ddca0-e4ee-3527-9eaa-24c72dc7b404",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "26c53379f98d22d6a3e50bb146651dc7824334d7 <e38d004eae40bb2b0a18b2dc50a35a05cfdc17a8"
+    },
+    {
+      "id": "c6b7d1f4-7232-3f43-aab2-ad13c264306f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "eb8b38ee-b61a-3db4-9315-3e2e1cd2ddd5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.5"
+    },
+    {
+      "id": "f855a52b-c7fc-39bd-8df4-61fc060b0095",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "12374bde-410f-32d7-886b-fe7c3983b343",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

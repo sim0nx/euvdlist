@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-139080",
+  "enisaUuid": "a54b85b3-a3a4-371d-9aef-e0301fc96f8d",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: 6lowpan: Drain RCU readers on registration failure\n\nA lowpan_btle_dev is embedded in its net_device allocation and must\nremain alive until readers of bt_6lowpan_devices have left their RCU\nsections. setup_netdev() publishes it before registration, but its\nerror path only unlinks it before calling free_netdev().\n\nIf a second controller's registration fails while multicast is sent\non an existing 6LoWPAN interface, send_mcast_pkt() can already have\nselected the new entry. It reads entry->netdev before checking which\ninterface owns it. An early failure, such as allocating the device's\nname node, leaves NETREG_UNINITIALIZED, so free_netdev() releases the\nstorage immediately.\n\nThe following ordering frees the selected entry before the reader\nloads its netdev field:\n\n  Adapter creation (controller B)       Multicast on controller A\n  setup_netdev()\n    list_add_rcu()\n                                       rcu_read_lock()\n                                       select B's entry\n    lowpan_register_netdev() fails\n    list_del_rcu()\n    free_netdev()\n                                       read entry->netdev\n                                       rcu_read_unlock()\n\nRemoving the list node does not wait for that reader, and\ndevices_lock does not serialize the multicast reader. The subsequent\nfield load is a use-after-free, reported by KASAN in bt_xmit().\n\nWait for an RCU grace period after dropping devices_lock and before\nfree_netdev(). This keeps the failed adapter allocated until traversals\nthat could have selected it complete. The callback is already sleepable,\nand the wait happens outside the list spinlock.\n\nKASAN report as below:\n\n    ==================================================================\n    BUG: KASAN: slab-use-after-free in bt_xmit+0x1d06/0x21e0\n    Read of size 8 at addr ffff88810ef45030 by task python3/556\n\n    Call Trace:\n     <TASK>\n     dump_stack_lvl+0x93/0xd0\n     print_report+0xce/0x630\n     ? bt_xmit+0x1d06/0x21e0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __virt_addr_valid+0x20d/0x410\n     ? bt_xmit+0x1d06/0x21e0\n     kasan_report+0xe0/0x110\n     ? bt_xmit+0x1d06/0x21e0\n     bt_xmit+0x1d06/0x21e0\n     ? __pfx_bt_xmit+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_acquire+0x17b/0x2f0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_is_held_type+0x8f/0x100\n     ? dev_hard_start_xmit+0x187/0x660\n     ? __pfx_bt_xmit+0x10/0x10\n     dev_hard_start_xmit+0x187/0x660\n     sch_direct_xmit+0x153/0x850\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_sch_direct_xmit+0x10/0x10\n     ? do_raw_spin_lock+0x130/0x270\n     ? __pfx_do_raw_spin_lock+0x10/0x10\n     ? lock_is_held_type+0x8f/0x100\n     __dev_queue_xmit+0x3111/0x3aa0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? look_up_lock_class+0x59/0x130\n     ? register_lock_class+0x41/0x790\n     ? __pfx___dev_queue_xmit+0x10/0x10\n     ? __lock_acquire+0x466/0x2260\n     ? find_held_lock+0x2b/0x80\n     ? ___neigh_create+0x1690/0x2540\n     ? __local_bh_enable_ip+0xa6/0x120\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lockdep_hardirqs_on_prepare+0xea/0x1a0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_acquire+0x17b/0x2f0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? find_held_lock+0x2b/0x80\n     ? ip6_finish_output2+0x8be/0x1840\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? neigh_connected_output+0x39f/0x4e0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     neigh_connected_output+0x33f/0x4e0\n     ip6_finish_output2+0x8be/0x1840\n     ip6_finish_output+0x424/0xd50\n     ip6_output+0x210/0x640\n     ? __pfx_ip6_mr_output+0x10/0x10\n     ip6_local_out+0x193/0x1c0\n     ip6_send_skb+0xfb/0x3e0\n     udp_v6_send_skb+0x6e1/0x1180\n     udpv6_sendmsg+0x1f9b/0x2a00\n     ? get_random_u32+0xaf/0x640\n     ? __pfx_udpv6_sendmsg+0x10/0x10\n     ? lock_release+0xc8/0x280\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lockdep_hardirqs_on_prepare+\n---truncated---",
+  "datePublished": "Nov 30, 2026, 1:34:10 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:10 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/49cfbd23f20a29a53ac407410b0959eb8673c757",
+    "https://git.kernel.org/stable/c/e790719381d50db342dc1378310918500031a549",
+    "https://git.kernel.org/stable/c/e5871d9c90120dd6966665a10ebfaf7171143afd",
+    "https://git.kernel.org/stable/c/7b6680b21010caddd7733c789ecb0b1bc57e3f72",
+    "https://git.kernel.org/stable/c/f2b313789153a30f69af6aac21e887b033b05532",
+    "https://git.kernel.org/stable/c/ebbddce5db33966fb07af8b4dd15c06aeb6990ef",
+    "https://git.kernel.org/stable/c/6c6341939a19a6834989ac0679b978f1cecd07e8",
+    "https://git.kernel.org/stable/c/ebba800d140b580540ad55f670d943e4a7edaffd"
+  ],
+  "aliases": [
+    "CVE-2026-139375"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0f185ea7-48e0-35c6-af0d-b09d10aa490b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "2426deb2-24de-334b-9f53-12bbf216a1b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <e790719381d50db342dc1378310918500031a549"
+    },
+    {
+      "id": "300bdcb3-4af7-3ef1-8282-29f31a1a142b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <ebba800d140b580540ad55f670d943e4a7edaffd"
+    },
+    {
+      "id": "4da74840-9271-3078-86a4-e36de7912c0f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "564735da-11ec-3073-9fc2-e2ba9b20b62f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <e5871d9c90120dd6966665a10ebfaf7171143afd"
+    },
+    {
+      "id": "5bbf1a7c-d8c1-3240-b185-4b806ee86a0f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.3"
+    },
+    {
+      "id": "60c6a64d-c540-3ff6-a879-2bd9ab92fa34",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "67a5ae66-de47-3703-a5eb-28b75f5efcfe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "7addae6b-692f-3768-b9e5-73c87e5ca7d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "80cc4b8d-9381-329c-87df-3edc96ac3417",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <f2b313789153a30f69af6aac21e887b033b05532"
+    },
+    {
+      "id": "8a7d6147-fe32-3f9f-bc5c-1a9370123f21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "a6c5c9f8-ec39-3dda-bbf2-6b2eaeeabb26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "b2b726c7-8ebc-3811-8a3d-4f12b547fe72",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "bc67462f-799f-3dc7-b36c-29e65b26829d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <7b6680b21010caddd7733c789ecb0b1bc57e3f72"
+    },
+    {
+      "id": "e6d2f501-019d-3ea8-bf16-76d2f8f0b896",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "e723c379-586e-3629-9082-6e2e420b5edf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <ebbddce5db33966fb07af8b4dd15c06aeb6990ef"
+    },
+    {
+      "id": "f27c8e98-b52c-3d48-a8b3-ac7baf0ecee2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <49cfbd23f20a29a53ac407410b0959eb8673c757"
+    },
+    {
+      "id": "f69efada-5821-36cc-b2a3-82f93d991570",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5857d1dbae7d5bf4219efc39996ad002362a2951 <6c6341939a19a6834989ac0679b978f1cecd07e8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "efc6a866-8037-37f6-bab7-e064c30565c1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

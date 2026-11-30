@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-139072",
+  "enisaUuid": "c95f3bee-78eb-3768-b43d-e8be6f62d553",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: axienet: free outstanding TX buffers in axienet_dma_bd_release()\n\naxienet_dma_bd_release() walks the RX ring to unmap and free every\nreceive buffer before releasing it, but frees the TX descriptor ring\nwith dma_free_coherent() alone.  Any descriptor that\naxienet_free_tx_chain() had not yet reclaimed still holds its skb and\nits streaming DMA mapping, and both are lost.\n\naxienet_stop() disables TX NAPI and stops the DMA engine before calling\nit, so nothing reclaims those descriptors afterwards.  Bringing the\ninterface down while frames are in flight therefore leaks up to\nlp->tx_bd_num skbs and mappings each time.\n\naxienet_dma_err_handler() already walks the TX ring this way before it\nrestarts the DMA engine: it unmaps every descriptor whose cntrl is still\nset - axienet_free_tx_chain() clears it on reclaim - frees any skb still\nattached, and clears the descriptor.  Move that loop into a helper,\naxienet_free_tx_bufs(), and call it from axienet_dma_bd_release() too.\nThis relies on axienet_stop() having stopped the DMA engine first, as\nthe RX walk in the same function already does.  The helper frees the\nskbs with dev_kfree_skb_any(), as drops: in the error handler, which\nruns from a workqueue, that frees them directly rather than deferring\nthem to softirq as dev_kfree_skb_irq() did.\n\nThe walk must not run on a ring that is not there.  axienet_open() does\nnot check the result of the reset that runs axienet_dma_bd_init(), so\nwhen that reset fails tx_bd_v is either still NULL or, after an earlier\nclose, points at the ring that close freed.  Clear tx_bd_v and rx_bd_v\nonce their rings are freed, and skip the walk when tx_bd_v is NULL.\nThat also ends the second dma_free_coherent() of a stale ring which the\nsame path already did.  On the axienet_dma_bd_init() error path the TX\nring has just been allocated zeroed, so the walk does nothing.\n\nThis was reported by the Sashiko AI review bot.\n\nTested on the AXI Ethernet MAC of an ADVA TimeCard X2 (PCIe card, with\nthe built-in AXI DMA): traffic passes, and after each of ten down/up\ncycles and five module reloads, all made with traffic running and each\nrunning axienet_dma_bd_release(), traffic resumes and nothing is logged.\nThe leak itself was not measured, and neither the failed-reset paths nor\naxienet_dma_err_handler() were exercised.",
+  "datePublished": "Nov 30, 2026, 1:34:06 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:06 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c7e0d65d86c2107a3a70d86efcb4b4029512ee8a",
+    "https://git.kernel.org/stable/c/fae70acea22713c02737a0268af291127cc210f1",
+    "https://git.kernel.org/stable/c/77853b6f475f9929ddc1f57a91c3e0a0588e7502",
+    "https://git.kernel.org/stable/c/5a85f9f696f755d1c576e32f9855db9d8b4c5028",
+    "https://git.kernel.org/stable/c/23c4150891bb486cd5a0374e4a1af809a19e545a",
+    "https://git.kernel.org/stable/c/7153cf2240d33fb125dd7e9b56ad7f35c6ffbff0",
+    "https://git.kernel.org/stable/c/c0266be66c208b9eb451793c41f24ebe00691faf",
+    "https://git.kernel.org/stable/c/0c20cb4cfb40cf270d6c4c2c2ff5e5d72322644a"
+  ],
+  "aliases": [
+    "CVE-2026-139367"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0590d1b4-c562-31e2-94dc-70059b234637",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "092704a9-d07d-3d4a-9861-e1a237df3c65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <77853b6f475f9929ddc1f57a91c3e0a0588e7502"
+    },
+    {
+      "id": "09f1fb46-4bd1-3ce7-af8c-2d18214e249b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "0bb8750f-58db-36a4-985f-70d09f3f07fc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "1f03e2e0-e95a-346e-98f6-8776393f7d07",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <23c4150891bb486cd5a0374e4a1af809a19e545a"
+    },
+    {
+      "id": "2caf2292-c690-32fa-b254-62f8f36da453",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "43009399-f067-3d45-9346-f6fbc03d9085",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <0c20cb4cfb40cf270d6c4c2c2ff5e5d72322644a"
+    },
+    {
+      "id": "57159c22-c81c-362d-8eef-d2ede24a417f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <5a85f9f696f755d1c576e32f9855db9d8b4c5028"
+    },
+    {
+      "id": "82b62e5f-2e9e-356a-9e19-18d315a088ab",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.4"
+    },
+    {
+      "id": "92be76b3-6776-3c46-9db1-bb6e82aba686",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <c7e0d65d86c2107a3a70d86efcb4b4029512ee8a"
+    },
+    {
+      "id": "9b976c2e-bb50-3e16-9502-1884608c3160",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <c0266be66c208b9eb451793c41f24ebe00691faf"
+    },
+    {
+      "id": "9c758a3b-2542-3ff6-a5bf-ec285402239e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b0ab927e-e1a3-3ad3-9816-0f942f71d1c4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "ba28bea7-e6a9-310d-bb82-c7c83c0ddbb8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "bac9b9bf-d125-3f19-826b-ed216c092535",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <7153cf2240d33fb125dd7e9b56ad7f35c6ffbff0"
+    },
+    {
+      "id": "ca134c22-1a07-3704-a4af-2d1b0020cb9a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "e7f57d5f-2fc8-30d4-80ed-c5a70da5dd4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "fb4294ea-8fda-3532-b0ba-b589053c3409",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a3b7a252dca9fb28c23b5bf76c49180a2b60d3b <fae70acea22713c02737a0268af291127cc210f1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "7f360ad8-a717-3b2d-9541-63654e41d912",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

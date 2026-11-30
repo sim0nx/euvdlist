@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138919",
+  "enisaUuid": "8e119ee9-a957-3440-a07a-5ffbd1272345",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nperf: Fix UAF in attach_task_ctx_data()\n\nstruct perf_ctx_data is RCU protected. In attach_task_ctx_data(),\nthe cmpxchg retry loop runs without holding rcu_read_lock(). If\ntask->perf_ctx_data already holds a pointer (call it `cd1`), then\ntry_cmpxchg(&task->perf_ctx_data, &old, cd) fails and loads old = cd1.\nA concurrent thread running detach_task_ctx_data() could free cd1\nleading to UAF and further memory corruption when cd1 is reclaimed by\nanother thread.\n\n  CPU 0: attach_task_ctx_data()     CPU 1: detach_task_ctx_data()\n  -----------------------------     -----------------------------\n  try_cmpxchg(&task->perf_ctx_data,\n              &old, cd2)\n    -> fails; loads old = cd1\n\n                                    refcount_dec_and_test(&cd1->refcount)\n                                    try_cmpxchg(&task->perf_ctx_data,\n                                                &cd1, NULL)\n                                    perf_free_ctx_data_rcu(cd1)\n                                    [ RCU grace period -> kfree(cd1) ]\n\n  refcount_inc_not_zero(&old->refcount)\n    -> UAF on freed cd1\n\nFix this by taking rcu_read_lock across the race window.",
+  "datePublished": "Nov 30, 2026, 1:32:38 PM",
+  "dateUpdated": "Nov 30, 2026, 1:32:38 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5d1869d012b475e9165c201a5cc71ad1ac92115a",
+    "https://git.kernel.org/stable/c/b455bcb13502696e588c7a0e60a196851fb87474",
+    "https://git.kernel.org/stable/c/64ea0e8226ed98d14e0231af1beae10c3d5c043a"
+  ],
+  "aliases": [
+    "CVE-2026-139214"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "07de52e5-4244-32d6-9d44-9705ffec2c1b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "19d9e007-65db-35d2-8953-778c4d18df20",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "506e64e710ff9573fd2b86686528762b7901b5e4 <64ea0e8226ed98d14e0231af1beae10c3d5c043a"
+    },
+    {
+      "id": "1d222842-3468-3492-80f1-364aef92bed6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "735d3519-26c9-388e-a5fa-c9147cdbbcd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "506e64e710ff9573fd2b86686528762b7901b5e4 <b455bcb13502696e588c7a0e60a196851fb87474"
+    },
+    {
+      "id": "9a3c5607-a21d-32f0-a445-c707470491e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.15"
+    },
+    {
+      "id": "9cbc5c34-b568-39c3-a344-16142db9c964",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "c3aa6b2b-c550-32fe-a7be-ebcc48f650f3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "506e64e710ff9573fd2b86686528762b7901b5e4 <5d1869d012b475e9165c201a5cc71ad1ac92115a"
+    },
+    {
+      "id": "e9927b20-f2af-3707-b396-97ae2cb1c7da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "55864b2e-23ef-3814-a315-ceffc5869377",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-139057",
+  "enisaUuid": "e7854fc9-8bcf-3d65-aa6e-25925f8a2577",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nIB/mlx4: Avoid requeueing executing CM timeout work\n\nid->scheduled_delete is set by schedule_delayed() itself.  It is used\nin two cases after the RTU timeout support was added:\n\n* A new id_map_entry is created, and a 60-second RTU timeout is\n  scheduled.\n* DREQ or REJ is received for an existing entry, and the normal\n  30-second teardown timeout is scheduled or adjusted.\n\nThe following race is possible when the RTU timeout expires while a\nDREQ or REJ is handled:\n\n CPU 0: timeout work                         CPU 1: DREQ/REJ handler\n --------------------                        -----------------------\n RTU timer expires\n timeout callback starts\n waits for id_map_lock                       takes id_map_lock\n\n                                             calls schedule_delayed()\n                                             calls mod_delayed_work()\n\n                                             drops id_map_lock\n\n takes id_map_lock\n removes mapping\n frees id_map_entry\n\n                                             requeued timeout runs\n                                             accesses freed id_map_entry\n\nmod_delayed_work() may requeue the work after the timeout callback has\nstarted.  The original timeout callback then frees the id_map_entry,\nleaving the requeued work with a dangling delayed_work pointer.\n\nWhen a timeout is already scheduled, first cancel its pending work.  A\nsuccessful cancellation means the callback has not started and the\ntimeout can safely be scheduled again.  If cancellation fails, the\ncallback is executing and will free the entry after id_map_lock is\nreleased; do not requeue it.\n\ncancel_delayed_work() is deliberately used instead of\ncancel_delayed_work_sync(), because the timeout callback may be waiting\nfor id_map_lock, which is held by the caller.",
+  "datePublished": "Nov 30, 2026, 1:33:58 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:58 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a66b4a19f3437fcba9a1fa21c052ff8183fb17b0",
+    "https://git.kernel.org/stable/c/9bcf45bfcaf83aed81b5fb12f0edf4c16e73e02e"
+  ],
+  "aliases": [
+    "CVE-2026-139352"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3c03d080-bd29-3181-ab2d-22740c8d687b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fa09adf4231f6c19caa9f52c1a707e0da54cd94e <a66b4a19f3437fcba9a1fa21c052ff8183fb17b0"
+    },
+    {
+      "id": "7d3ba1b8-403a-3a4d-b876-2aa28e5d9a01",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "9b184b0b-e91f-33ce-b00d-f528dac75ec6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.3"
+    },
+    {
+      "id": "ad551922-67f1-3a7b-b1b9-7945e55df31b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fa09adf4231f6c19caa9f52c1a707e0da54cd94e <9bcf45bfcaf83aed81b5fb12f0edf4c16e73e02e"
+    },
+    {
+      "id": "c1a2dac5-dbf8-3bf6-8746-f2787e36aa63",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "d333d62e-cf9f-35b7-9ed2-3cf0bde62a9c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "8f1bc937-5014-3a70-90c1-3213f0be7832",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-139076",
+  "enisaUuid": "a47b93ab-00f0-3472-8f3a-e36662558efc",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: MSFT: Serialize handle map cleanup with event processing\n\nMSFT monitor handle mappings must remain valid while vendor events look\nup and use them under hdev->lock. msft_do_close() removes and frees the\nmappings without that lock.\n\nhci_dev_close_sync() clears HCI_UP and drains the RX workqueue before\nMSFT cleanup. However, a transport callback that already passed\nhci_recv_frame()'s state check can queue a vendor event after the drain\nreturns, if no earlier shutdown callback has quiesced reception. The\ndriver close callback runs after MSFT cleanup, so event processing can\noverlap the unlocked removal. msft_monitor_device_evt() can then\ntraverse freed list entries or read handle_data->mgmt_handle after it is\nfreed.\n\nTake hdev->lock while resetting monitor states and removing handle\nmappings in msft_do_close(), as normal monitor cancellation already\ndoes. An active event reader then finishes before its mapping is freed,\nand later lookups see an empty handle map.\n\nAn instrumented kernel produced this KASAN report (timestamps removed\nand unrelated frames omitted):\n\n    BUG: KASAN: slab-use-after-free in msft_vendor_evt+0x1906/0x1990\n    Read of size 2 at addr ffff888104df3602 by task kworker/u17:2/502\n\n    Workqueue: hci0 hci_rx_work\n    Call Trace:\n      [...]\n      msft_vendor_evt+0x1906/0x1990\n      hci_vendor_evt+0x6f/0x90\n      hci_event_packet+0x894/0xc70\n      [...]\n      hci_rx_work+0x3f8/0xfa0\n      [...]\n\n    Allocated by task 499:\n      [...]\n      msft_add_monitor_sync+0x6a8/0x10a0\n      msft_add_monitor_pattern+0x7f/0xb0\n      hci_add_adv_monitor+0x1fa/0x2e0\n      [...]\n\n    Freed by task 499:\n      [...]\n      kfree+0x307/0x580\n      msft_do_close+0x238/0x750\n      hci_dev_close_sync+0x546/0x1380\n      [...]\n\n    The buggy address belongs to the object at ffff888104df3600\n      which belongs to the cache kmalloc-32 of size 32\n    The buggy address is located 2 bytes inside of\n      freed 32-byte region [ffff888104df3600, ffff888104df3620)\n    [...]",
+  "datePublished": "Nov 30, 2026, 1:34:08 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:08 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/bee2d9eb860427f3c8ae50eb42336676746213ae",
+    "https://git.kernel.org/stable/c/db3a20d94b2c02d142a348a689d190e914aba858",
+    "https://git.kernel.org/stable/c/b501aa58db1315bb94532a728275e12d0191e615",
+    "https://git.kernel.org/stable/c/b3cef7846feab2bea70fb89955f4aa9faed4cd61",
+    "https://git.kernel.org/stable/c/ecb8d7b6011a409750217e6045803c1413ee6822",
+    "https://git.kernel.org/stable/c/56e20c3d8ad340bbfc90221c4aae1c870485fb57"
+  ],
+  "aliases": [
+    "CVE-2026-139371"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "04fe9f39-f778-31f2-8937-cbf7ae36dc02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <b3cef7846feab2bea70fb89955f4aa9faed4cd61"
+    },
+    {
+      "id": "1b817e18-bd9a-3b62-8146-eb83440004d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <db3a20d94b2c02d142a348a689d190e914aba858"
+    },
+    {
+      "id": "1ca6a692-5bd4-3bac-99e4-57d0902f3a50",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "3432918e-ac43-3d0e-82d7-8d11e6148d14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "57a161ce-4755-3069-bb24-6ef26b5ab934",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <b501aa58db1315bb94532a728275e12d0191e615"
+    },
+    {
+      "id": "6acb4f33-16ac-36ef-88e2-0de856e296c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "75e2968a-03f9-38b4-9265-06c0ef7f0426",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.8"
+    },
+    {
+      "id": "7772e27e-5ad3-37fb-8917-fa9bc4c5fdcc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "8ce4d29e-2875-33c0-897b-2fac45c3c52a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <ecb8d7b6011a409750217e6045803c1413ee6822"
+    },
+    {
+      "id": "9d07cc76-c12c-37c3-bc77-f65d6756c6c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <56e20c3d8ad340bbfc90221c4aae1c870485fb57"
+    },
+    {
+      "id": "c1da67e3-03bf-311b-8c3d-cc44696206d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c78cf0f7-1e1e-3e49-bbdd-66588d7637d9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "d22ee705-493a-3abf-9e04-b755c6cbbbf0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "f1f06378-a7af-3cea-abfa-36c5c91dc8ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "145373cb1b1fcdba2059e945d0aa2613af2e84d1 <bee2d9eb860427f3c8ae50eb42336676746213ae"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "da710a09-4643-35c3-ae65-a92f38912c1d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

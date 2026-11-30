@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-139157",
+  "enisaUuid": "504c38da-b248-3b3a-83ce-f8f3bc6162ae",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf, arm64: Fix racy plt target update in bpf_arch_text_poke()\n\nWhen a long-jump trampoline is attached to or detached from a bpf prog,\nbpf_arch_text_poke() updates the plt target at the end of the prog by\ntemporarily making the page writable:\n\n\tset_memory_rw(page);\n\tWRITE_ONCE(plt->target, plt_target);\n\tset_memory_ro(page);\n\nSince commit 1dad391daef1 (\"bpf, arm64: use bpf_prog_pack for memory\nmanagement\"), bpf progs are allocated from the bpf prog pack, so\nunrelated progs and their plts commonly share a page. The sequence\nabove is not serialized against other pokers, it runs before text_mutex\nis taken and callers only hold the lock of the trampoline being\nupdated. Two CPUs attaching to or detaching from different target progs\nin the same page can therefore race:\n\n\tCPU A                           CPU B\n\tset_memory_rw(page)\n\t                                set_memory_rw(page)\n\t                                WRITE_ONCE(plt_B->target, ...)\n\t                                set_memory_ro(page)\n\tWRITE_ONCE(plt_A->target, ...)  <- permission fault\n\nThis was hit on an arm64 server with 64K pages while attaching fentry\nprograms to bpf progs:\n\n  Unable to handle kernel write to read-only memory at virtual address ffff80008f46d5f8\n  ESR = 0x000000009600004f\n  FSC = 0x0f: level 3 permission fault\n  pte=00c00200ea5a0783\n  Internal error: Oops: 000000009600004f [#1]  SMP\n  pc : bpf_arch_text_poke+0x214/0x238\n  lr : bpf_arch_text_poke+0x200/0x238\n  Call trace:\n   bpf_arch_text_poke+0x214/0x238 (P)\n   __bpf_trampoline_link_prog+0x1c8/0x470\n   bpf_trampoline_link_prog+0x64/0x90\n   bpf_tracing_prog_attach+0x318/0x4a8\n   bpf_raw_tp_link_attach+0x104/0x258\n   bpf_raw_tracepoint_open+0x6c/0x90\n   __sys_bpf+0x134c/0x3e10\n\nRather than serializing the permission changes, stop changing page\npermissions altogether and write the plt target with\naarch64_insn_write_literal_u64(). It writes through the text patching\nfixmap under patch_lock, the same way the rest of the prog pack is\nwritten, and performs a single-copy atomic 64-bit store. The plt target\nis naturally aligned (see build_plt()), so CPUs concurrently executing\nthe plt still observe either the old or the new target. This is the\nsame helper ftrace and static calls use to update 64-bit literals that\nare loaded concurrently.",
+  "datePublished": "Nov 30, 2026, 1:34:52 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:52 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/fcb7a912873327eb621be0fc12dc147cd2c28d58",
+    "https://git.kernel.org/stable/c/f2e7723a7dcd14cbfdf3066c286943dcb2b82709",
+    "https://git.kernel.org/stable/c/cac68ace7b7c6bd695f31d614c2cd980d9287a2f",
+    "https://git.kernel.org/stable/c/6335e6719fd323c345427b7cf2d5d17c28fdbc41"
+  ],
+  "aliases": [
+    "CVE-2026-139451"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2a3ed97a-dad8-318a-b036-9265e2ce45d1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1dad391daef129e01e28206b8d586608ff026548 <6335e6719fd323c345427b7cf2d5d17c28fdbc41"
+    },
+    {
+      "id": "43dc417a-6ce2-3891-b23b-65e533c76cf6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1dad391daef129e01e28206b8d586608ff026548 <fcb7a912873327eb621be0fc12dc147cd2c28d58"
+    },
+    {
+      "id": "6ecfd5fe-1a3b-38cd-8c92-c9f83fd05eb8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "717b94be-905c-317a-a4c2-32e822def238",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1dad391daef129e01e28206b8d586608ff026548 <f2e7723a7dcd14cbfdf3066c286943dcb2b82709"
+    },
+    {
+      "id": "7ebedbc1-2a35-3349-9e14-9d537f4036f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "b3756597-6fe0-34fe-8601-06c916063a7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.9"
+    },
+    {
+      "id": "c04ae215-b42b-3daa-a292-2e9b4271d55d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c49d6076-8cf4-39c3-ae70-406029ac1844",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1dad391daef129e01e28206b8d586608ff026548 <cac68ace7b7c6bd695f31d614c2cd980d9287a2f"
+    },
+    {
+      "id": "cc1778de-8fda-3d8b-a3ad-691c2fb209c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "d9317979-2652-35e5-92e6-642e7f159d57",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4287c084-6351-3ae3-ae11-d76a58929624",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

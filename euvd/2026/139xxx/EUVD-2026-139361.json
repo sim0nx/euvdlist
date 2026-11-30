@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-139361",
+  "enisaUuid": "bc1fe312-e602-32b5-bb5e-115b452e62a4",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nleds: st1202: Do not set brightness from atomic context\n\nst1202_brightness_set() takes the chip mutex and performs I2C transfers,\nboth of which can sleep, but it is installed as the brightness_set\ncallback. led_set_brightness_nopm() calls that op directly on the\nassumption that it never sleeps, including from softirq context, so the\ndriver can sleep in atomic context.\n\nThe driver also installs brightness_set_blocking, but the core only\nfalls back to it when brightness_set is absent, so st1202_led_set() was\nnever reached. It merely turned the channel on or off and ignored the\nrequested brightness, so dropping brightness_set on its own would have\nlost brightness control entirely.\n\nMove the register programming into st1202_led_set() so the blocking\ncallback honours the brightness value, and drop brightness_set. The core\nnow defers the update to a work queue, where sleeping is allowed. Errors\nfrom the register writes are propagated rather than discarded.\nst1202_led_set() was the last user of the locking st1202_channel_set()\nwrapper, which is removed.\n\nProgramming every PWM slot to full scale is kept: it is what makes the\nbrightness visible while the global sequencer is running, without having\nto stop the sequencer and disturb the other channels.",
+  "datePublished": "Nov 30, 2026, 1:36:45 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:45 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e864466082a7fa35628d978846c22f2fa186e867",
+    "https://git.kernel.org/stable/c/b6a6e9be5a2bbecc64781f4aed2d410b7164a560",
+    "https://git.kernel.org/stable/c/1ec35fa181981b4b9581b3dae967bac7ed82c89c"
+  ],
+  "aliases": [
+    "CVE-2026-139655"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2b265340-21e4-3093-9882-c76575c60e4a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "259230378c65ebb6b4815b4dd175c5298428b9fa <e864466082a7fa35628d978846c22f2fa186e867"
+    },
+    {
+      "id": "4c6e4b5e-9548-32b1-9b16-ea39244f5aa9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "9b56db20-80f1-368e-ac44-9207298a3a5e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9bdcb8fb-c58c-3f86-9a1c-c9a432d125e5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.14"
+    },
+    {
+      "id": "bf8381a2-24a4-346f-a895-63f0ae3698c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "c7109bd1-ebcd-3cff-b168-b3193d4f1797",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "259230378c65ebb6b4815b4dd175c5298428b9fa <b6a6e9be5a2bbecc64781f4aed2d410b7164a560"
+    },
+    {
+      "id": "d78500bb-e24c-34fb-8a3e-3ced78b810aa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "259230378c65ebb6b4815b4dd175c5298428b9fa <1ec35fa181981b4b9581b3dae967bac7ed82c89c"
+    },
+    {
+      "id": "e6f818f2-7861-39c8-9854-dddcec294399",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "813c7700-d3ea-3d09-a656-1c984f8a7972",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

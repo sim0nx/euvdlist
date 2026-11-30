@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-139138",
+  "enisaUuid": "817d2532-70e1-315c-832c-1a98ad93cb65",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: refactor read_key_bytes() to remove the dest_folio parameter\n\nThe function read_key_bytes() have 3 call sites:\n\n- For BTRFS_VERITY_DESC_ITEM_KEY offset 0 inside btrfs_get_verity_descriptor()\n- For BTRFS_VERITY_DESC_ITEM_KEY offset 1 inside btrfs_get_verity_descriptor()\n  Those are to read the description items, which are pretty small with\n  fixed item size.\n\n  Those call sites do not utilize the @dest_folio parameter.\n\n- For btrfs_read_merkle_tree_page()\n  This is to read the BTRFS_VERITY_MERKLE_ITEM_KEY, which can be pretty\n  large and split into multiple items.\n\n  This is the only call site utilizing the @dest_folio parameter.\n\nJust for the only btrfs_read_merkle_tree_page() call site, we have a\ncomplex scheme for @dest and @dest_folio parameters.\nSince @dest can be NULL, it means if we pass @dest as NULL, then no\nmatter if @dest_folio is provided, the merkle data will not be loaded\ninto that @dest_folio.\n\nThis can lead to a bug where a highmem folio is not mapped, then we pass\nfolio_address(folio), which is NULL, into read_key_bytes(), causing no\ndata to be written into @dest_folio.\n\nTo address the complex scheme between @dest and @dest_folio, remove the\n@dest_folio parameter completely, and let the only caller to map the\nfolio and pass the mapped kernel address into read_key_bytes() instead.\n\nThis not only reduces the parameter list, but also make it much clear on\nthe @dest parameter handling.\nThe only downside is a longer duration of locally mapped page, but this\nshould still be fine, as kmap_local_folio() can survive context switch.",
+  "datePublished": "Nov 30, 2026, 1:34:42 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:42 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d8372ed5b688435ade4c5628d1125e6086feb1cc",
+    "https://git.kernel.org/stable/c/4bd53a335becc3b0738eb879e550d8a15e0e2d47",
+    "https://git.kernel.org/stable/c/e7e14a217844385a2954a7b008e021c177c735a5",
+    "https://git.kernel.org/stable/c/8de0d7c6bb7fb7867a5b2f2d4bb94826e9e98e24",
+    "https://git.kernel.org/stable/c/474361b0ee085e206e3fccaca2b6463571c43891",
+    "https://git.kernel.org/stable/c/fdf56b9d03d475881d73b75afbdbe4058db04ffc"
+  ],
+  "aliases": [
+    "CVE-2026-139432"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0a96db85-baf4-3680-b8f8-59a331fc8512",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "29473830-b2f3-3929-aeda-46ad0d8ab32b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <fdf56b9d03d475881d73b75afbdbe4058db04ffc"
+    },
+    {
+      "id": "2ac01f8a-6fd5-3527-9409-8499e3f0b300",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <8de0d7c6bb7fb7867a5b2f2d4bb94826e9e98e24"
+    },
+    {
+      "id": "5d01e2c0-4add-313b-a4fc-4963dca1df6e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <474361b0ee085e206e3fccaca2b6463571c43891"
+    },
+    {
+      "id": "5f07313e-7e9f-328c-aba5-ef073d9bcf15",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <4bd53a335becc3b0738eb879e550d8a15e0e2d47"
+    },
+    {
+      "id": "6cbc3928-617d-31e2-bd43-3e9aa1e4d89d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "816558ef-84cf-31f8-a6db-9cb601ddb327",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "8bd14cdc-919b-3ca9-b219-f4e5778b4883",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "90f9c419-2cb1-3d56-9378-bf60e6cce32b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <e7e14a217844385a2954a7b008e021c177c735a5"
+    },
+    {
+      "id": "a60cc5e2-ba0a-397b-84af-3c0de4933ecc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15"
+    },
+    {
+      "id": "be70f590-a843-3256-90ba-d984257f824d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "c315a09d-cd0b-330e-8fa7-8fd0a613c106",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c8bfc8f3-a840-34cc-a264-e7c7f2bbfbff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "146054090b0859b28fc39015c7704ccc3c3a347f <d8372ed5b688435ade4c5628d1125e6086feb1cc"
+    },
+    {
+      "id": "d0cbddc7-5bc3-39bb-b819-3f7bf3bc3df2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "72ac1325-0357-31d2-b4ed-8af62331e35e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

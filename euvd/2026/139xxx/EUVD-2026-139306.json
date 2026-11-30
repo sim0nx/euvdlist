@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-139306",
+  "enisaUuid": "2cd56160-375f-3be3-b894-2f85653814ce",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nwifi: mac80211: Fix a race when expiring a mesh path\n\nMy static analyzer identified a potential issue in 'net/mac80211/mesh_pathtbl.c':\nmpath_expired() reads mpath->flags and mpath->exp_time without holding\nmpath->state_lock, while mesh_path_fix_nexthop() and the other writers update\nboth fields under that lock.  In mpath_lookup() and\n__mesh_path_lookup_by_idx() the unlocked check is followed by taking the lock\nand clearing MESH_PATH_ACTIVE, so the check and the update are not atomic:\n\nCPU0 (mpath_lookup)                    CPU1 (mesh_path_fix_nexthop)\n  mpath_expired() reads the stale\n  flags/exp_time and returns true\n                                        spin_lock_bh(&mpath->state_lock)\n                                        mpath->exp_time = 0;\n                                        mpath->flags = FIXED|SN_VALID;\n                                        mesh_path_activate(mpath);\n                                        spin_unlock_bh(&mpath->state_lock)\n  spin_lock_bh(&mpath->state_lock)\n  mpath->flags &= ~MESH_PATH_ACTIVE;\n  spin_unlock_bh(&mpath->state_lock)\n\nA path which mesh_path_fix_nexthop() has just set up as MESH_PATH_FIXED and\nMESH_PATH_ACTIVE then has MESH_PATH_ACTIVE cleared again, and forwarding to\nthat destination silently stops.\n\nTake mpath->state_lock before evaluating mpath_expired() so that the check and\nthe clearing of MESH_PATH_ACTIVE are atomic with respect to the writers.",
+  "datePublished": "Nov 30, 2026, 1:36:15 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:15 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0976c10c75e37689eb775e4543d400bee77edb74",
+    "https://git.kernel.org/stable/c/1eeba134ef1b04b338211e940b1717db0f39272a",
+    "https://git.kernel.org/stable/c/f3f40dccd545ddf220dc7b38056224fc104a2d94",
+    "https://git.kernel.org/stable/c/1a0d8644ce2d6ca90f3501c5c61835577e54eb20",
+    "https://git.kernel.org/stable/c/aebf730851d951b1e8d128ceef4d965406088915",
+    "https://git.kernel.org/stable/c/8f96f1ba445d1e81519e025cc4e2d3b1a9f992e6",
+    "https://git.kernel.org/stable/c/97d85f1e43648cc8a259bd4babf58ca903a7c2cf",
+    "https://git.kernel.org/stable/c/6571b6a24cc37c650a1815b1c320e30db5de466f"
+  ],
+  "aliases": [
+    "CVE-2026-139600"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00029b98-16e2-33a9-8d0a-2b153cec0672",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "0f104829-f604-3dd6-9fcc-80c7d1634667",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <1a0d8644ce2d6ca90f3501c5c61835577e54eb20"
+    },
+    {
+      "id": "12447f6c-44bb-3eb7-8686-b175f8818c9d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <1eeba134ef1b04b338211e940b1717db0f39272a"
+    },
+    {
+      "id": "3ba1ab36-f38f-3d95-974f-bf95b85e1fe1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "3ce46401-806a-3de0-a795-cbff9472ba4e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <97d85f1e43648cc8a259bd4babf58ca903a7c2cf"
+    },
+    {
+      "id": "3d58dd13-16ef-3f09-9f3c-681fc2e6a4fa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "5999c2e3-5d81-301a-85d4-db415130654e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "62f08903-a16e-3236-a631-c80547b889c7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <f3f40dccd545ddf220dc7b38056224fc104a2d94"
+    },
+    {
+      "id": "6398604a-2b58-3fd4-9ccf-8260d56a35e9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <6571b6a24cc37c650a1815b1c320e30db5de466f"
+    },
+    {
+      "id": "64ecea33-556c-3949-b8e4-2b1e211aa0e9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "699d9b39-c661-32e1-9d9c-8ab8bcef1cf9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "6a821d6e-940c-31d3-b494-bfb12c2c5b21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "d49658fa-01c2-3012-88d2-b80410782c54",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <aebf730851d951b1e8d128ceef4d965406088915"
+    },
+    {
+      "id": "d801bde9-b6dd-3355-990a-31a03e700783",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <0976c10c75e37689eb775e4543d400bee77edb74"
+    },
+    {
+      "id": "dcc2e6ff-4046-3dee-98d7-7ba77682e40d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "eb11d5b2-6cab-3d3d-96d9-789e916f9667",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "60854fd94573f0d3b80b55b40cf0140a0430f3ab <8f96f1ba445d1e81519e025cc4e2d3b1a9f992e6"
+    },
+    {
+      "id": "fa1ba828-32cf-3fb7-ac54-bebef7aaa6d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "fa5cb9f8-e54c-3bae-bf75-e12f93a9588e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "19f9aec0-6f94-3a3d-8268-5355bf7561ee",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

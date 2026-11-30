@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138998",
+  "enisaUuid": "c8c045fb-b751-37df-87c9-da3bbfebd2a4",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf, cpumap: Hold the device of frames in the queue\n\nA frame that is redirected to another CPU waits in the queue of the cpumap\nentry with a plain pointer to the device it came from, and an skb from\ngeneric XDP with skb->dev.  Nothing keeps that device.  Closing and\nunregistering it waits for its NAPI and for RCU, but not for the kthread\nof the entry.  If the kthread is late by more than that, since its CPU is\nbusy with something of a higher priority, it builds skbs for a device that\nhas been freed and hands them to the stack:\n\n  BUG: KASAN: use-after-free in dev_gro_receive+0x1f51/0x2b30\n  Read of size 8 at addr ffff88800a7340b0 by task cpumap/1/map:1/54\n\nTake a reference to the device for each entry of the queue.  The kthread\ncannot drop it at the end of the batch, since its GRO node may keep the skb\nfor longer.  Let it note the devices and drop the references behind a full\nGRO flush, which it does whenever the queue is empty, and from now on also\nwhen it has noted about 2048 of them.\n\nA device whose frames are stuck in a queue is now unregistered only when\nthe kthread has got to them.  RTNL is not held meanwhile, but if the device\ngoes with its network namespace, the cleanup of all namespaces waits.",
+  "datePublished": "Nov 30, 2026, 1:33:24 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:24 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ca49e768168cb2f7da4a59b3f2005c02855a064e",
+    "https://git.kernel.org/stable/c/1bcbe066d9cb6176092a60e284568bc1124ae58c",
+    "https://git.kernel.org/stable/c/0bb45ba23b0e03a68964fafb65b03b8e964a6069",
+    "https://git.kernel.org/stable/c/f99351272933ba2e1221484a5e53b7a5d2c035f0"
+  ],
+  "aliases": [
+    "CVE-2026-139293"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "13ca80d5-1128-3377-98e2-3cee4ba587f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1c601d829ab0d7ac3ac44853f83db2206afe67fc <0bb45ba23b0e03a68964fafb65b03b8e964a6069"
+    },
+    {
+      "id": "4daff5a5-cf9d-3251-bed2-ab47f5b2d3b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1c601d829ab0d7ac3ac44853f83db2206afe67fc <ca49e768168cb2f7da4a59b3f2005c02855a064e"
+    },
+    {
+      "id": "5a7d8ed5-a335-367a-b0aa-b4a3aa685cd7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "76485931-7ca3-3852-9e91-3ad10acd88a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "8adc6505-9654-3c2f-9c13-593cc7d65cd9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "9202be8b-76a7-3c1a-98e3-061222dd500c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.15"
+    },
+    {
+      "id": "967d2c78-f31a-3150-b86f-52f6ecfa2ca6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "9a35ecda-53d0-3999-bbe2-b427a40ce940",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1c601d829ab0d7ac3ac44853f83db2206afe67fc <1bcbe066d9cb6176092a60e284568bc1124ae58c"
+    },
+    {
+      "id": "9ca0f6c5-aa71-3feb-97fa-47a430319b42",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1c601d829ab0d7ac3ac44853f83db2206afe67fc <f99351272933ba2e1221484a5e53b7a5d2c035f0"
+    },
+    {
+      "id": "b785f454-2401-3272-97b7-a7dc27bca6d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "bd7cd7a0-a1cc-3346-be6e-caa86a7efbd7",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

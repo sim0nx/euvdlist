@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-139218",
+  "enisaUuid": "a29fc1af-9622-3eab-a612-0441ec954346",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: psp: require an established connection for association setup\n\nCheck sk_state under the socket lock in both the rx-assoc and tx-assoc\nhandlers, and only allow association setup on sockets in\nTCP_ESTABLISHED. Also, fail connect() when PSP assoc state is already\npresent, and remove the dead PSP MSS adjustment from\ntcp_v[46]_connect().\n\nThe net effect of this commit is:\n1. PSP assoc state can never exist on a listen socket.\n2. The upgrade to PSP must be done while the socket is in\n   TCP_ESTABLISHED.\n\nThis change defeatures behavior that was previously allowed under the\nPSP uapi. My justification is:\n\nNothing useful can be done after association setup on closed or listen\nsockets today. Listen sockets could accept a PSP-encrypted TCP SYN, but\nthe child socket will not inherit any PSP state. On the other side,\nestablishing PSP state prior to connect() will result in a PSP-encrypted\nTCP SYN sent to a listening peer, which in turn has the aforementioned\nlimitations. That implies that there cannot be any users of this\nfeature, so it should be safe to remove it from the PSP uapi.\n\nIn theory, the check in the tx-assoc path is more restrictive than\nnecessary. FIN_WAIT1/2, CLOSING, LAST_ACK and CLOSE_WAIT could be\nallowed, and the peer would accept PSP-encrypted ACKs in the\npost-FIN-sent states, or data in the half-close case, but it is simpler\nto disallow those states because they don't fit the upgrade model.\n\nThe check in the tx-assoc path fixes a bug in commit 6b46ca260e22 (\"net:\npsp: add socket security association code\") where an unsynchronized\nwrite can be performed on an assoc shared with a timewait socket when\nthe socket is in TCP_CLOSE after shutdown. This commit is not targeted\nat net because its premise of preventing listen sockets from holding\nassoc state depends on net-next commit 8cc3aef0cb19 (\"tcp: Do not allow\nbuggy transitions between ehash and lhash2.\")",
+  "datePublished": "Nov 30, 2026, 1:35:26 PM",
+  "dateUpdated": "Nov 30, 2026, 1:35:26 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/1d5073d45d846dad26b6b8035d8a2e997d8e1d59",
+    "https://git.kernel.org/stable/c/f84e20af7d01a7f29586cf3ddff92d275615e637",
+    "https://git.kernel.org/stable/c/86a19284425fb0c420e1702f8d0de891279df6b7"
+  ],
+  "aliases": [
+    "CVE-2026-139512"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0a636b17-253c-37f0-9ca6-50551b89fbde",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18"
+    },
+    {
+      "id": "49359696-212c-32c5-b11c-fcdafba2235a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6b46ca260e2290e3453d1355ab5b6d283d73d780 <f84e20af7d01a7f29586cf3ddff92d275615e637"
+    },
+    {
+      "id": "696f4b4c-9b92-33c2-8152-391ff98b2539",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "ae2bafdb-958b-337c-87aa-e2cb62f8f9ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "b6875a6c-7202-3a05-990f-2f56da21746d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6b46ca260e2290e3453d1355ab5b6d283d73d780 <1d5073d45d846dad26b6b8035d8a2e997d8e1d59"
+    },
+    {
+      "id": "bc979c27-6bef-3aed-b054-1bee3f67c7ee",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c70f9e03-41be-3fe7-afe8-f05a4a54ba77",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6b46ca260e2290e3453d1355ab5b6d283d73d780 <86a19284425fb0c420e1702f8d0de891279df6b7"
+    },
+    {
+      "id": "d00e3e35-2a43-3322-a53a-43cb9e502585",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "53001b42-5b63-32b5-9290-5ffbac13fd6a",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

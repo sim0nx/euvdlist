@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-139015",
+  "enisaUuid": "e56d9cd2-c051-39d0-aa20-05a20bde3956",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Hold the socket in the sk_storage map iterator\n\nThe iterator over a sk_storage map passes the owner of an element to its\nprogram as ctx->sk, without a reference. All that it holds is the RCU read\nlock, which keeps the element and the storage, not the socket.\n\nAn element is unlinked by bpf_sk_storage_free(), which __sk_destruct()\ncalls right before it frees the socket. That is no better for a socket\nwith SOCK_RCU_FREE: the grace period comes in front of __sk_destruct(),\nso a reader which starts behind call_rcu() still finds the element. The\nprogram and the helpers it hands ctx->sk to, such as\nbpf_sk_storage_get() or bpf_sk_storage_delete(), use a socket which is\nbeing freed on another CPU. It takes nothing but reading the iterator\nwhile sockets with an element in the map are closed, by whomever.\n\nTake a reference for the time of the program, and skip the element if\nthere is none to be had. To look at the owner at all, do what\nbpf_selem_unlink_nofail() does for bpf_local_storage_map_free(): as long\nas the element is linked under the lock of the storage,\nbpf_local_storage_destroy() has not got past it, unless it has given up\non the lock, and then it waits for owner_refcnt.\n\nThe last reference may now be dropped by the iterator. The end of a socket\nmay want process context: rfcomm_sock_destruct() takes a mutex. So only\ndrop the reference under RCU, and free a socket whose last one it was when\nthe RCU read lock has been released, which is at the end of a bucket and\nof every read() at the latest.",
+  "datePublished": "Nov 30, 2026, 1:33:34 PM",
+  "dateUpdated": "Nov 30, 2026, 1:33:34 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/32370eec7c35c3d03df48e42b2bd35834d1af604",
+    "https://git.kernel.org/stable/c/070a96b2a98f66087797d8a31d53126de7a5208f"
+  ],
+  "aliases": [
+    "CVE-2026-139310"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "25c60205-43fb-3637-8fc0-115a75176ebc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c69d2ddb2072eb7ffca1a31ee5ddc16dcd414ed9 <070a96b2a98f66087797d8a31d53126de7a5208f"
+    },
+    {
+      "id": "3838a3f9-e4da-3d94-bd5a-4b3efc0d3927",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10"
+    },
+    {
+      "id": "42ea9481-ec82-31b6-a0fd-2dab1932f70d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "7168bbc0-6770-377c-a1aa-ecdcf281ed84",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b6416685-6cc5-3d51-8208-d52627abe3c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "c75e054b-ed68-36c0-a97a-cfddb042139c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c69d2ddb2072eb7ffca1a31ee5ddc16dcd414ed9 <32370eec7c35c3d03df48e42b2bd35834d1af604"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "e682f8d6-85f5-316a-b15f-2934d9699b52",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

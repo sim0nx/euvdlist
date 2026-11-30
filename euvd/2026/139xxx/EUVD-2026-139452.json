@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-139452",
+  "enisaUuid": "61efd1b5-773f-33f1-94a3-8cd74e8eeec8",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/xe: Guard page-fault worker with runtime PM check\n\nDuring VM teardown, the VM's runtime PM reference is dropped\nasynchronously, allowing the device to autosuspend while stale page\nfaults belonging to the now-dead VM are still queued. When the\npage-fault worker later tries to ack one of these, it calls into\nguc_ct_send_locked() on an already-suspended device, tripping:\n\n\u00a0 Assertion `!xe_pm_runtime_suspended(xe)` failed!\n\u00a0 WARNING at xe_device.c:1267 xe_device_assert_mem_access+0x11c/0x140 [xe]\n\nA live VM/exec queue always holds a PM reference while it has\noutstanding work, so if the device is suspended at ack time, the\nowning context is already gone and the fault is stale.\n\nTake a runtime PM reference across the entire pagefault\nqueue worker to safely deliver acks for torn-down VMs.\n\nv3:\n - Move PM ref to the generic xe_pagefault_queue_work using\n   guard(xe_pm_runtime)(xe) instead of tracking it in the GuC\n   backend(Matt Brost).\n\nv2:\n - Hold PM ref across the entire batch (begin/end) instead of per-ack.\n   This prevents the device from autosuspending mid-batch, which would\n   leave write_only acks written but the end flush skipped, and skip\n   counter++, desyncing the cadence check.(Himal)\n - Add a comment explaining stale faults.(Himal)",
+  "datePublished": "Nov 30, 2026, 1:37:35 PM",
+  "dateUpdated": "Nov 30, 2026, 1:37:35 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/86c8109f58812e583308aedc748f2686d5cad554",
+    "https://git.kernel.org/stable/c/fcc2431d2213dc4d04250c4f1ae87d9c3ae0d455"
+  ],
+  "aliases": [
+    "CVE-2026-139746"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "01ac165f-d6fe-3b8f-a8eb-27a94d355a3c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "25e2d52b-18cd-3d4a-8738-ce8acd00e588",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "26962b16-8ac1-3769-8db9-c0ecd6f8c55d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19"
+    },
+    {
+      "id": "465b526b-dc63-34f7-ba00-d6f0e41b2c9d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9468d603-e8e5-3d46-b894-15e35eb108ce",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f289f7807119128d4f9d59f34ac557549c7562e5 <fcc2431d2213dc4d04250c4f1ae87d9c3ae0d455"
+    },
+    {
+      "id": "e86565cd-e868-3f6e-87e6-9406af3f9305",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f289f7807119128d4f9d59f34ac557549c7562e5 <86c8109f58812e583308aedc748f2686d5cad554"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4dd902d4-bb0c-3644-b410-385ca19ee2ab",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

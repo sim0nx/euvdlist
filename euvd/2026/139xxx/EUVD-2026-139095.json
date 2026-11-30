@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-139095",
+  "enisaUuid": "b28f39c5-8881-32cb-8682-dc7afc5444cf",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2: fix possible deadlock between nfs_sync_rwlock and fs_reclaim\n\nsyzbot detected a circular locking dependency on &osb->nfs_sync_rwlock:\n\n       CPU0                    CPU1\n       ----                    ----\n  lock(fs_reclaim);\n                               lock(&ocfs2_sysfile_lock_key[INODE_ALLOC_SYSTEM_INODE]);\n                               lock(fs_reclaim);\n  rlock(&osb->nfs_sync_rwlock);\n\n *** DEADLOCK ***\n\nChain exists of:\n  &osb->nfs_sync_rwlock --> &ocfs2_sysfile_lock_key[INODE_ALLOC_SYSTEM_INODE] --> fs_reclaim\n\nCPU0 is kswapd.  The dentry shrinker runs under fs_reclaim and reaches\nocfs2_delete_inode() through ->evict_inode():\n\nkswapd\n balance_pgdat\n  shrink_node\n   shrink_slab\n    super_cache_scan\n     prune_dcache_sb\n      shrink_dentry_list\n       dentry_kill\n        ocfs2_dentry_iput\n         evict\n          ocfs2_evict_inode\n           ocfs2_delete_inode\n            ocfs2_nfs_sync_lock\n             down_read(&osb->nfs_sync_rwlock)      //C0: grabbing\n\nCPU1 is a task deleting an inode.  It takes nfs_sync_rwlock first, then\nthe orphan dir and inode alloc system inode i_rwsems, and allocates the\nmetadata reservation with GFP_KERNEL while holding them:\n\nevict\n ocfs2_evict_inode\n  ocfs2_delete_inode\n  + ocfs2_nfs_sync_lock\n  |  down_read(&osb->nfs_sync_rwlock)              //C1: hold\n  + ocfs2_wipe_inode\n     + inode_lock(orphan_dir_inode)                //C1: hold\n     + ocfs2_truncate_for_delete\n     |  ocfs2_commit_truncate\n     |   ocfs2_remove_btree_range\n     |    ocfs2_reserve_blocks_for_rec_trunc\n     |     ocfs2_reserve_new_metadata_blocks\n     |      kzalloc_obj()                          //C1: grabbing\n     |      // GFP_KERNEL -> might_alloc -> fs_reclaim_acquire\n     + ocfs2_remove_inode\n        inode_lock(inode_alloc_inode)\n\njbd2 pins allocations to GFP_NOFS for the lifetime of a transaction\nhandle, but these reservations are made before ocfs2_start_trans(), so\nfs_reclaim is acquired with ocfs2 locks still held and the cycle closes.\n\nThe same cycle is reachable from ocfs2_get_dentry() and\nocfs2_get_parent(), which hold nfs_sync_rwlock for write across\nocfs2_test_inode_bit() and ocfs2_iget().\n\nThis is more than a lockdep artifact.  A GFP_KERNEL allocation under the\norphan dir i_rwsem enters direct reclaim, which runs the shrinkers, which\ncan evict another ocfs2 inode and re-enter ocfs2_wipe_inode() on the same\ntask; the second inode_lock() on the singleton orphan dir inode then\nself-deadlocks, since i_rwsem is not recursive.\n\nEstablish a GFP_NOFS allocation context for the whole nfs_sync_rwlock\ncritical section so that nothing holding it can recurse into filesystem\nreclaim.  Do it in ocfs2_nfs_sync_lock()/ocfs2_nfs_sync_unlock() rather\nthan at the call sites, so that future callers cannot forget it.",
+  "datePublished": "Nov 30, 2026, 1:34:18 PM",
+  "dateUpdated": "Nov 30, 2026, 1:34:18 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/7b40fe4a02b4375f86fc468f3a9bef414ff578ed",
+    "https://git.kernel.org/stable/c/054916b3dc1f27b24d1c5af6cc02f46d877e4da0",
+    "https://git.kernel.org/stable/c/503227c6de8e577f3276189257b44aafe09c25a2",
+    "https://git.kernel.org/stable/c/69dd04f8b738455c2b5ac482004459fffb805af4",
+    "https://git.kernel.org/stable/c/551d89f8240c18ab1ae14334f2216393023b1209",
+    "https://git.kernel.org/stable/c/bb38748e1c1c75b6c21f0a1378310f932fccee72",
+    "https://git.kernel.org/stable/c/cc044ce077f43a77fcb0d3bb8333c4e200aa50b8",
+    "https://git.kernel.org/stable/c/169bc4d16a8efa7852b101fdaa4c028505cd6750"
+  ],
+  "aliases": [
+    "CVE-2026-139390"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0fb4af94-1a62-373e-9fd4-924af46f710b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "11a40897-bf39-3d9f-9fc1-1169b5ca503a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <054916b3dc1f27b24d1c5af6cc02f46d877e4da0"
+    },
+    {
+      "id": "19481648-5782-3a7b-be97-a801660df3e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "2b294488-e5a5-3986-91a7-982cecd5d05f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "5529fb6b-b1f5-3209-856f-d93d3c00dd14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <69dd04f8b738455c2b5ac482004459fffb805af4"
+    },
+    {
+      "id": "5659dd3c-aa0f-39c2-bd13-8b8789ba09cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <bb38748e1c1c75b6c21f0a1378310f932fccee72"
+    },
+    {
+      "id": "570e8ad1-5e34-3c7e-a3eb-645b3cd4d52a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <7b40fe4a02b4375f86fc468f3a9bef414ff578ed"
+    },
+    {
+      "id": "68c21a1a-2798-3e5e-8759-1c0defbbb21e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "6d8a8dab-e8a1-3908-a38d-5bb5d7276b79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "857cf179-a949-392f-9bd9-067aae997b38",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <cc044ce077f43a77fcb0d3bb8333c4e200aa50b8"
+    },
+    {
+      "id": "9a17af8d-47b3-37f2-8624-5333773310e9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <169bc4d16a8efa7852b101fdaa4c028505cd6750"
+    },
+    {
+      "id": "a655d725-89ca-391d-8a47-54dfa0133187",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.30"
+    },
+    {
+      "id": "c8c8f87b-5ffe-3d8a-b4c2-d327578ec537",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "cf320bc7-0561-3f71-90e6-a48b9b32145f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <551d89f8240c18ab1ae14334f2216393023b1209"
+    },
+    {
+      "id": "d36740ad-7e37-3568-a370-e17a06bdd66b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "ed5f0940-a041-3565-9c3c-6cdbd3239a84",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6ca497a83e592d64e050c4d04b6dedb8c915f39a <503227c6de8e577f3276189257b44aafe09c25a2"
+    },
+    {
+      "id": "f7c54a5a-9d4c-3655-8955-1d06fbc2845a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f9134274-1139-3624-a383-0f1c42fa07a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "142454ab-4678-3fad-8e10-43fac806c475",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

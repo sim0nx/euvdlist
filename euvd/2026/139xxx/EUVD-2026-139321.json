@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-139321",
+  "enisaUuid": "8f314f3f-a37c-3d20-89f5-582f56e2ccb6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvfio: Reject a second cdev open before mutating shared device state\n\nThe cdev single-open check lives in vfio_df_open(), which runs at the\nend of the bind ioctl, after vfio_df_ioctl_bind_iommufd() has already\nupdated state shared across all opens: vfio_df_check_token() can set\nthe PF vf_token and vfio_df_get_kvm_safe() records the caller's KVM\npointer in device->kvm and takes a reference.\n\nA second cdev bind of an already-open device runs both, only to be\nrejected in vfio_df_open().  The error path clears device->kvm and\ndrops the reference, tearing down the current opener's KVM association\nand potentially resulting in an unbalanced reference on close or\npremature release, while the vf_token remains clobbered.\n\nMove the single-open check into vfio_df_ioctl_bind_iommufd() ahead of\nboth mutations, so a bind that cannot complete leaves the current\nopener's state untouched.  df->group is NULL on this path, so a\nnon-zero open_count is exactly what vfio_df_open() rejected.  The test\nin vfio_df_open() becomes redundant and is removed.\n\nReturn -EBUSY rather than -EINVAL here.  The arguments are not invalid,\nthe device is in use, which could be a transient condition due to a\ndelayed fput if the prior user is terminated.  This provides\ncompatibility with the group path, where a group open returns -EBUSY,\nand users may choose bounded polling to detect such a transient\ncondition.",
+  "datePublished": "Nov 30, 2026, 1:36:23 PM",
+  "dateUpdated": "Nov 30, 2026, 1:36:23 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e5026289a555bc89647dd6476b8ab86556cf7adc",
+    "https://git.kernel.org/stable/c/52478ef75b37c264991119612ca06cb5217e4189",
+    "https://git.kernel.org/stable/c/258ba46543abdd36844f04bba8b4022a5731d873"
+  ],
+  "aliases": [
+    "CVE-2026-139615"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3885bc5a-2f9e-303f-b941-67ca8797f519",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "3c95c48f-5c80-37ef-938f-8d777dda32e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "839e692fa4eb7da5c541a65155f1dbc237d8afaa <52478ef75b37c264991119612ca06cb5217e4189"
+    },
+    {
+      "id": "5223874e-d577-350b-b44b-35fc8938af88",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "970701b5-d59f-3be0-bf59-6a4d0d0783c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    },
+    {
+      "id": "ad98a418-df78-344f-a88c-23bae30c7fa9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "839e692fa4eb7da5c541a65155f1dbc237d8afaa <258ba46543abdd36844f04bba8b4022a5731d873"
+    },
+    {
+      "id": "ada65787-6f85-349d-9cd8-ebd1d7541942",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c0de07f5-b8cf-3998-a26c-e58a1340577d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "839e692fa4eb7da5c541a65155f1dbc237d8afaa <e5026289a555bc89647dd6476b8ab86556cf7adc"
+    },
+    {
+      "id": "ce640c43-6c5a-3d8d-866f-152967aaf604",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "01e26317-2227-30c2-81a7-04e468a0d162",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
