@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138255",
+  "enisaUuid": "a1f23d53-9d1a-3fde-8f84-143577ab639f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nexfat: free clusters beyond EOF when a write fails or is short\n\nCommit 82a81a7352bc (\"exfat: add iomap buffered I/O support\") and commit\n867b9c96dc83 (\"exfat: add iomap direct I/O support\") made a write\nallocate the clusters for its whole range in one step. They also dropped\nexfat_write_failed(), which freed the clusters beyond the end of the\nfile after a failed or short write.\n\nHowever, a write can stop early, for example when the process is killed\nor when a part of the buffer cannot be read. As of now, the clusters for\nthe part that was not written stay allocated beyond the end of the file.\nexfat_cont_expand() does not expect them, so a later write or truncate\nthat extends the file fails with ENOSPC. The directory entry records\nonly the size of the file, so the space can be lost for good once the\nvolume is unmounted.\n\nThe issue can be reproduced on a 64M volume made by mkfs.exfat and\nmounted on /mnt, with a write of 1M from a buffer that has only its\nfirst 4K mapped:\n\n    #include <fcntl.h>\n    #include <stdio.h>\n    #include <sys/mman.h>\n    #include <sys/stat.h>\n    #include <unistd.h>\n\n    int main(void)\n    {\n            char *p = mmap(NULL, 8192, PROT_READ | PROT_WRITE,\n                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);\n            int fd = open(\"/mnt/f\", O_CREAT | O_WRONLY, 0644);\n            struct stat st;\n\n            munmap(p + 4096, 4096);\n            printf(\"write: %zd\\n\", write(fd, p, 1 << 20));\n            fstat(fd, &st);\n            printf(\"blocks: %ld\\n\", (long)st.st_blocks);\n            printf(\"ftruncate: %d\\n\", ftruncate(fd, 1 << 16));\n            return 0;\n    }\n\nBefore commit 82a81a7352bc (\"exfat: add iomap buffered I/O support\"),\nthe result is:\n\n    write: 4096\n    blocks: 8\n    ftruncate: 0\n\nAfter that commit, the result is:\n\n    write: 4096\n    blocks: 2048\n    ftruncate: -1\n\nThis patch will bring back exfat_write_failed() and call it when a write\nends before the end of its range, so that the clusters beyond the end of\nthe file are freed again. It waits for direct I/O in flight first, as\nexfat_setattr() does before it frees clusters.",
+  "datePublished": "Nov 30, 2026, 1:18:43 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:43 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ea6fbcebee22a96387314341f4b9386873d91e39",
+    "https://git.kernel.org/stable/c/b4c282c0d82e8715ea9ed0b35813a3f365e3f952"
+  ],
+  "aliases": [
+    "CVE-2026-99967"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00040793-9fbc-3ab9-b8d7-ee9bc1f78e7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "45b00e91-18ae-3db8-a108-90c285468196",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "9efeecd1-3de0-3d97-adb0-f3dce79bd5ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "82a81a7352bcf5f2756ac33d47ee0582737e9a85 <b4c282c0d82e8715ea9ed0b35813a3f365e3f952"
+    },
+    {
+      "id": "c8981965-043e-3451-bb51-4b69aca494b8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d97685f1-e20e-3925-b472-e6d42d5351ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "e74af51f-685f-32ea-b184-55aaa0cb6597",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "82a81a7352bcf5f2756ac33d47ee0582737e9a85 <ea6fbcebee22a96387314341f4b9386873d91e39"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6c12f35f-c6a5-3644-be9e-4f17cd6e0d71",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

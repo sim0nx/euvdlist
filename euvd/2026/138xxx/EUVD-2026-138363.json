@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138363",
+  "enisaUuid": "9f3900e1-8c38-35f3-a914-83ab5e887859",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\narm64/mm: restrict transparent contpte mappings to valid PTEs\n\nThe transparent contpte layer treats PTE_CONT as software grouping state.\nWhen a valid PTE has PTE_CONT set, the contpte helpers may align an\noperation to a CONT_PTE_SIZE block and operate on the whole block. The\ncurrent single-PTE helpers use pte_valid_cont() to identify such groups;\nthis is a helper contract, not an architectural restriction on using\nPTE_CONT with present-invalid descriptors. Explicit users such as hugetlb\nmanage their contiguous encodings separately.\n\ncontpte_set_ptes() currently sets PTE_CONT from alignment alone. Batched\nset_ptes() users can therefore install present-invalid PTEs with\nPTE_CONT set, for example mprotect(PROT_NONE), NUMA hinting through\nmodify_prot_commit_ptes(), fork() copying a PROT_NONE large folio, or a\nPMD split installing PAGE_NONE PTEs.\n\nThis is not a hardware programming problem: invalid descriptors are not\ntranslated, so the hardware ignores descriptor bits such as PTE_CONT. It\nis a software-state problem. Some arm64 fast paths, such as\ntest_and_clear_young_ptes(), test pte_cont() directly instead of\npte_valid_cont().\n\nIn the observed failure, mprotect(PROT_NONE) installed a full\nCONT_PTE_SIZE range of present-invalid PTEs with PTE_CONT set.\nMADV_GUARD_INSTALL then zapped one PTE. The nr == 1 clear_full_ptes()\npath only unfolds pte_valid_cont() entries, so the neighbouring\npresent-invalid entries kept PTE_CONT while the target entry became a\nguard marker.\n\nclear_refs_pte_range() then reached the marker through:\n\n  ptep_test_and_clear_young()\n  test_and_clear_young_ptes()\n  contpte_test_and_clear_young_ptes()\n  contpte_align_addr_ptep()\n  __ptep_test_and_clear_young()\n\nThe marker changed from old_pte=0x00000000000047c0 to\nnew_pte=0x00000000000043c0 by clearing PTE_AF. For swap PTEs, bit 10 is\npart of the swap type field, bits 6-10: 0x47c0 is SWP_PTE_MARKER with\noffset 4, while 0x43c0 has type 15 and is decoded as an ordinary swap\nentry. Zap later warned in swap_put_entries_direct() with a bad swap\nentry.\n\nPresent-invalid PTEs could retain PTE_CONT as software grouping state,\nbut their single-PTE modification paths would then need to recognize\nand unfold those groups consistently. Since current helpers mostly use\npte_valid_cont() for membership, avoid creating present-invalid\ntransparent contpte groups in contpte_set_ptes(). They bring no hardware\nbenefit while invalid, and eligible valid ranges can be grouped again\nwhen they are installed.\n\nThe public set_ptes() wrapper already clears PTE_CONT before calling\ncontpte_set_ptes(). Return invalid PTEs through __set_ptes() directly,\nand warn if a future direct caller unexpectedly passes an invalid PTE\nwith PTE_CONT set.\n\nThis is triggerable by a user process against its own address space. On\nsystems running with panic_on_warn, the warning becomes a denial of\nservice.",
+  "datePublished": "Nov 30, 2026, 1:17:52 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:52 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/4dedc1a5554ab3163cb97a9446bddf8e357c98a1",
+    "https://git.kernel.org/stable/c/1e70a9c88381bb29fc64acc427afc1e09d0a8b9d",
+    "https://git.kernel.org/stable/c/2465a3c31b39f9129539b0f88d28dceb44928fa9",
+    "https://git.kernel.org/stable/c/486d396b19e93f6e56e0a0ba96c14a9ccc1a5977"
+  ],
+  "aliases": [
+    "CVE-2026-99875"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1c7a1cd2-a497-3ddc-bf20-4db2939b1552",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4602e5757bcceb231c3a13c36c373ad4a750eddb <4dedc1a5554ab3163cb97a9446bddf8e357c98a1"
+    },
+    {
+      "id": "4e99d476-936e-3566-a932-51b055fe89c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4602e5757bcceb231c3a13c36c373ad4a750eddb <486d396b19e93f6e56e0a0ba96c14a9ccc1a5977"
+    },
+    {
+      "id": "5a936564-6721-34f7-8d33-a53b98131b02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "5b3a4c69-20de-3a4d-8711-b6bc7f3f1de7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.9"
+    },
+    {
+      "id": "67c11a37-9566-3c0b-be3b-58de050daad5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4602e5757bcceb231c3a13c36c373ad4a750eddb <1e70a9c88381bb29fc64acc427afc1e09d0a8b9d"
+    },
+    {
+      "id": "bcd8a5b1-24bc-3269-bd98-95f03dfa1c0e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "dbaedbf2-e179-3d4a-9e00-f4dd591f38be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "f4ec0dc6-f66c-3938-9abb-4d1c05f51e98",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f82d8d34-0e2e-33a8-8ed4-3ee6fc568836",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "fa371701-ca7c-391e-92aa-ee81d9bc0afa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4602e5757bcceb231c3a13c36c373ad4a750eddb <2465a3c31b39f9129539b0f88d28dceb44928fa9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "2ba106c1-ad3b-33e5-83c7-bda23f7cb4d1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

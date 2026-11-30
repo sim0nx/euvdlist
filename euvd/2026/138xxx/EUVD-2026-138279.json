@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138279",
+  "enisaUuid": "b1e126cf-1e8c-370b-bafe-1add249b7a4e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: roll back the ACL xattr commit when the WSL mode update fails\n\nntfs_set_acl_ex() commits the ACL xattr before it rewrites the WSL\nmode EA, and removes it again when the rewrite fails.  That only\nundoes a set that created the xattr: when the update replaced or\nremoved an existing one, the old ACL is discarded along with the\nfailed update.  No error is recorded when the undo fails, so the\nnew, typically more permissive, ACL is left on disk while i_mode,\nthe mode EA and the cached ACL keep the old values.  After a\nremount, a chmod 0640 -> 0777 that reported failure leaves the file\naccessible to the relaxed ACL while stat() still reports 0640.\n\nSave the previous xattr before committing the update, and restore it\nwhen the mode EA rewrite fails.  A removed xattr is created again,\nsince XATTR_REPLACE fails with -ENODATA once the removal dropped the\nentry.  Remove the new xattr only when there was no previous one, and\nskip the undo when the commit changed nothing.  A failed rollback is\nrecorded: NVolSetErrors(), which the next persistence point persists\nas VOLUME_IS_DIRTY, and a log message the errors= policy acts on.\nThe flag cannot be written to disk here directly: the target inode's\nmrec_lock is held and the $Volume mrec_lock cannot be nested under\nit.",
+  "datePublished": "Nov 30, 2026, 1:18:56 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:56 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/bcc90f9fe12a2fb777262cfaa581fd73dee33592",
+    "https://git.kernel.org/stable/c/89467388e8afc6b55ea7cd38bc1f469df7747db0"
+  ],
+  "aliases": [
+    "CVE-2026-99991"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "24376eab-8575-3d08-9444-dd36e618c415",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "68626cd0-c202-364b-b499-091fdbf789dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    },
+    {
+      "id": "76df2586-1a6d-31a6-b637-8ff07ad2c5ed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "889b0ec6-deda-322f-b780-2d5e1136c0eb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc053f05ca282a5e760b41f6560ac835c4e28037 <bcc90f9fe12a2fb777262cfaa581fd73dee33592"
+    },
+    {
+      "id": "a30ab222-8d6e-3822-a5ef-0dbdec68f15c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "ca8d149f-7ed4-3af0-8202-8f6d9e6b8158",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc053f05ca282a5e760b41f6560ac835c4e28037 <89467388e8afc6b55ea7cd38bc1f469df7747db0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "08922527-5cc2-3c1d-a481-9045f584e684",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138323",
+  "enisaUuid": "d59b1271-9783-31a7-9844-8e88f8e17e7d",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nalpha: load the MMU context when switch_mm() switches the current task\n\nev5_switch_mm() only prepares the incoming PCB. The context is installed\nby PAL_swpctx, which alpha_switch_to() issues against that PCB on the way\nout of the scheduler.\n\nDirect callers reach switch_mm() without going through alpha_switch_to():\nkthread_use_mm(), which borrows an mm for the current kernel thread,\nsched_force_init_mm() on the CPU-hotplug teardown path, and\ndo_shoot_lazy_tlb(), which switches to init_mm from an IPI. None explicitly\nloads the context, so the task can carry on running under whatever was\nloaded before. For kthread_use_mm(), current->mm then names the borrowed\nmm even though its context has not been loaded. The other two callers\nchange active_mm while leaving current->mm NULL.\n\nThe stale page-table root need not be swapper_pg_dir; it may belong to a\nuser process that ran on the CPU earlier, and the kthread's user accesses\ncan then read and write that process's memory wherever the stale mappings\nallow. Translations taken that way can also end up tagged with the\nborrowed mm's ASN: ev5_switch_mm() writes that ASN into the PCB, which the\nnext PAL_swpctx installs against the stale ptbr. An address the stale\ntables do not map faults instead, and since do_page_fault() resolves\nfaults against current->mm without reloading the context, the same access\ncan fault again on return.\n\nsched_force_init_mm() needs CONFIG_HOTPLUG_CPU and do_shoot_lazy_tlb()\nneeds CONFIG_MMU_LAZY_TLB_SHOOTDOWN. Alpha selects neither, so only\nkthread_use_mm() is reachable in practice. Test the caller's identity\nrather than special-casing individual callers.\n\nThe scheduler passes the incoming task, which is not current until\nalpha_switch_to() runs; all three direct callers pass current. Test for\nthat and load the context the way activate_mm() does. All three run with\ninterrupts disabled across the switch, so this completes before any\nshootdown can be taken and needs no asn_lock handshake.",
+  "datePublished": "Nov 30, 2026, 1:23:19 PM",
+  "dateUpdated": "Nov 30, 2026, 1:23:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f46ad7a6fb199acbb70fbcbee74f42368aecbb03",
+    "https://git.kernel.org/stable/c/c92003e46cd818c339598a77c1bcad5a517f6aa9",
+    "https://git.kernel.org/stable/c/e4223344d89d70ad289494a0e92eef3ef58ccaa1",
+    "https://git.kernel.org/stable/c/bc958129a57392adff6f2d374bbb0f32bbf9a5de",
+    "https://git.kernel.org/stable/c/1af35afb40a355e5e50678792463509e0405d1a6",
+    "https://git.kernel.org/stable/c/9b8be19d5dc9525a408942e2e8012873199e7455"
+  ],
+  "aliases": [
+    "CVE-2026-100039"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2536f91e-0f1f-3a54-b7d4-c88a96214dc8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "31de57a5-7704-39c6-aadc-03fada232a5a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.12"
+    },
+    {
+      "id": "41f4ae8c-f528-3275-b58b-3bc0e30f6e80",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <9b8be19d5dc9525a408942e2e8012873199e7455"
+    },
+    {
+      "id": "739b352e-62f3-368c-b2c4-15c6aa221b5c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "79c4fc56-c39b-3023-99a8-83220865ef2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "7d6ae8d3-96cc-3111-8a80-fb95ece4bc12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <c92003e46cd818c339598a77c1bcad5a517f6aa9"
+    },
+    {
+      "id": "b30f6f46-3b66-3105-98bb-dd754d745b00",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "b9ce78f0-38ce-3f2a-b736-07b61111fd02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <f46ad7a6fb199acbb70fbcbee74f42368aecbb03"
+    },
+    {
+      "id": "d4b7e174-a5c9-31bd-98cd-8376f327563e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <bc958129a57392adff6f2d374bbb0f32bbf9a5de"
+    },
+    {
+      "id": "dab49b0a-a7e0-36b7-a0a0-6004aa8f8146",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "dc956ccf-9aaf-305a-a520-24e9ead8141c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <1af35afb40a355e5e50678792463509e0405d1a6"
+    },
+    {
+      "id": "ee6fc347-fadc-3173-872c-c226f4d1ca9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "f088ff32-bb41-3097-a19d-2be847f134ee",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <e4223344d89d70ad289494a0e92eef3ef58ccaa1"
+    },
+    {
+      "id": "f9db4ef6-dbd7-3dd5-9787-acc3b972cdfd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "677018f5-9474-3421-9aa5-058d26968ea8",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

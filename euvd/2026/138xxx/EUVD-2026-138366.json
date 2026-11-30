@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138366",
+  "enisaUuid": "4191aeaa-8440-31ed-8c5f-6a601e6408eb",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nLoongArch: Remove arch-specific __smp_mb__{before,after}_atomic()\n\nWhen running BPF selftest \"test_progs -t timer_lockup\" on a LoongArch\nmachine, the kernel intermittently experiences soft lockups and panics\nin hrtimer_cancel().\n\nThe root cause is that the bpf_timer_cancel() implementation relies on\nsmp_mb__after_atomic() to provide a full data barrier after a relaxed\natomic_inc() to ensure the proper store-load ordering before performing\nlockless dependency checks on weakly-ordered architectures, such as on\nLoongArch, but the current definition of smp_mb__after_atomic() is just\na plain compiler barrier.\n\nThis allows a subsequent read to bypass the prior write due to store-\nload reordering, enabling concurrent CPUs to simultaneously bypass the\nsoftware deadlock detection, enter hrtimer_cancel(), and then trigger a\nsevere ABBA deadlock in the hrtimer core.\n\nMoreover, there are hundreds of smp_mb__after_atomic() call sites across\nthe core kernel (kernel/, drivers/, mm/, net/, fs/) that currently lack\nnecessary full data barriers on LoongArch, which have potential risks.\n\nTo comply with the LKMM specification, fix this by removing the arch-\nspecific definition of __smp_mb__after_atomic(), so that this macro can\nautomatically fall back to the generic definition in asm-generic that\nmaps to __smp_mb() and emits the required hardware DBAR instruction.\n\nWhile at it, do the same thing for __smp_mb__before_atomic().\n\nWith this patch the BPF timer_lockup selftest was stressed for millions\nconsecutive loops on a physical LoongArch machine, without encountering\nany further lockups.",
+  "datePublished": "Nov 30, 2026, 1:17:54 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:54 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/7a83149ed9c25fe4f2f0f59de61ea11ea24f542b",
+    "https://git.kernel.org/stable/c/a307ab34e323be8e18cfca948d6fee6a00457ca4",
+    "https://git.kernel.org/stable/c/0b131557b0e31706bc6e43cf0c986cf0a35a5871",
+    "https://git.kernel.org/stable/c/85cebdfee765e92e748e71b9b91889eef5988282"
+  ],
+  "aliases": [
+    "CVE-2026-99878"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0e817e74-1d5d-3734-991d-92929bf13ef4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "affef66b65889a0ea0060e13e5f7fe569897d787 <0b131557b0e31706bc6e43cf0c986cf0a35a5871"
+    },
+    {
+      "id": "525631cd-58df-3873-8d64-04fa8768b973",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5e88dec4-d5bc-3a16-add3-5469c6b8018e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "affef66b65889a0ea0060e13e5f7fe569897d787 <7a83149ed9c25fe4f2f0f59de61ea11ea24f542b"
+    },
+    {
+      "id": "6eeb45fe-15bf-386b-88a3-10ee97608137",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "77e252f4-e986-3faa-8944-468ea14c08fc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "99a57a1a-3e0a-35c7-b300-a8b426b41d69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "b1e9d4a6-a6b0-36fb-b942-cc887ca88b83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "affef66b65889a0ea0060e13e5f7fe569897d787 <a307ab34e323be8e18cfca948d6fee6a00457ca4"
+    },
+    {
+      "id": "c6fabf34-7f47-39d7-807d-0014461ac955",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "f51f96da-c379-3f16-9d0f-b83f2a8614be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "affef66b65889a0ea0060e13e5f7fe569897d787 <85cebdfee765e92e748e71b9b91889eef5988282"
+    },
+    {
+      "id": "f995a878-1750-3377-8fd3-9495013961af",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "07729d3d-0934-3f65-b006-3fba4c2921ff",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

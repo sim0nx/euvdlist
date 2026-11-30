@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138251",
+  "enisaUuid": "0cb6acbb-21a6-3312-8b90-5396f28ed8f1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2/cluster: initialize heartbeat regions before publishing them\n\nA region on o2hb_all_regions must have an initialized config item and\nname. o2hb_heartbeat_group_make_item() currently links the zeroed region\nunder o2hb_live_lock, drops the lock, and only then initializes hr_item.\nThe lock therefore protects the list without protecting initialization\nfrom readers of the published item.\n\nWith global heartbeat enabled, a DLM_QUERY_REGION from the current\njoining node can pass the existing-domain and protocol checks while a\nconfigfs mkdir creates another region. The DLM locks are not taken by\nthe constructor, and the network worker does not take the configfs\nsubsystem mutex. The following ordering is possible:\n\n  Configfs mkdir                     O2net receive worker\n  --------------                     --------------------\n  Allocate reg\n  Lock o2hb_live_lock\n  Link into o2hb_all_regions\n  Unlock o2hb_live_lock\n                                     dlm_query_region_handler()\n                                       dlm_match_regions()\n                                         o2hb_get_all_regions()\n                                           Lock o2hb_live_lock\n                                           Copy 32 bytes from NULL name\n                                           Unlock o2hb_live_lock\n  config_item_init_type_name()\n\nThe query thus dereferences NULL. Initialize hr_item before linking the\nregion so the existing list lock also orders name initialization before\nany reader. Reject a failed name allocation, since the initialization\nhelper does not propagate that error.\n\nUse config_item_put() on initialized constructor failures to release the\nname and respect references retained by o2hb_region_pin(). Initialize\nthe list heads, mutex and delayed works needed by o2hb_region_release()\nbefore any such put, and leave the list node self-linked after rollback.\nKeep the existing handler drain before removing a failed published item.\n\nKASAN report as below:\n\n    ==================================================================\n    BUG: KASAN: null-ptr-deref in o2hb_get_all_regions+0xbb/0x1f0\n    Read of size 32 at addr 0000000000000000 by task kworker/u16:1/14\n\n    CPU: 2 UID: 0 PID: 14 Comm: kworker/u16:1 Not tainted 7.3.0-rc4-next-20260921-pmb-ocfs2-functional-v1+ #1 PREEMPT(lazy)\n    Hardware name: QEMU Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996), BIOS 1.16.3-debian-1.16.3-2 04/01/2014\n    Workqueue: o2net o2net_rx_until_empty\n    Call Trace:\n     <TASK>\n     dump_stack_lvl+0x93/0xd0\n     kasan_report+0xe0/0x110\n     ? o2hb_get_all_regions+0xbb/0x1f0\n     kasan_check_range+0x105/0x1b0\n     __asan_memcpy+0x23/0x60\n     o2hb_get_all_regions+0xbb/0x1f0\n     dlm_query_region_handler+0x4c2/0xc20\n     ? __pfx_dlm_query_region_handler+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? trace_hardirqs_on+0x18/0x160\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? kvm_clock_get_cycles+0x31/0x60\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_dlm_query_region_handler+0x10/0x10\n     o2net_rx_until_empty+0x1a50/0x3200\n     ? reacquire_held_locks+0xdd/0x200\n     ? __pfx_o2net_rx_until_empty+0x10/0x10\n     ? lock_acquire+0x190/0x300\n     ? process_one_work+0x935/0x1b40\n     ? process_one_work+0x834/0x1b40\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_release+0xc8/0x290\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     process_one_work+0x9a8/0x1b40\n     ? __pfx_process_one_work+0x10/0x10\n     ? lock_acquire+0x190/0x300\n     ? lock_is_held_type+0x8f/0x100\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     worker_thread+0x65c/0xe40\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __kthread_parkme+0x177/0x220\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_worker_thread+0x10/0x10\n     kthread+0x351/0x460\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_kthread+0x10/0x10\n   \n---truncated---",
+  "datePublished": "Nov 30, 2026, 1:18:41 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:41 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/76f06243c0cb370c6d995c372807d93e12fe157c",
+    "https://git.kernel.org/stable/c/1f42d1272c0b124b895348de00e2e9e647b83255",
+    "https://git.kernel.org/stable/c/632f99629a1b5f55b0baa100668fd95a73881356",
+    "https://git.kernel.org/stable/c/12b7f67a5e588e63c02cf9481d60ca95e3d9e444",
+    "https://git.kernel.org/stable/c/e9e88ecb1a17a6632de8b9d0237fa3102155fa59",
+    "https://git.kernel.org/stable/c/ff7cf939ebe93be3c42873f62dcbd34255d992de",
+    "https://git.kernel.org/stable/c/6ac797d3f55b9ebd56638169623e39d7a0d2a6a4",
+    "https://git.kernel.org/stable/c/c5b7a30a5172317e1e3cba61d8c9f9c588c497bb"
+  ],
+  "aliases": [
+    "CVE-2026-99963"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1b9ed5f5-a930-3d0a-aba0-227bd2ab3058",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <76f06243c0cb370c6d995c372807d93e12fe157c"
+    },
+    {
+      "id": "1e96d863-59e7-3352-a7e0-3202a1779a78",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <6ac797d3f55b9ebd56638169623e39d7a0d2a6a4"
+    },
+    {
+      "id": "2809204a-5463-3fc0-8ff4-9aad6a8bd4a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "34748ad1-df62-32a6-870e-c33bdc14f2d7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.37"
+    },
+    {
+      "id": "400a4ccc-86ae-34b9-b292-f6dcf9434ac5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "429299cb-1e10-3c5f-bf37-a871ab3975db",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "47181712-1acd-3423-9e6c-ae20e598f874",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "51a18bb9-dee7-3e27-bac7-6a1f57b77586",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "54a7592d-ff7e-339e-a2c6-8600b78e32bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <c5b7a30a5172317e1e3cba61d8c9f9c588c497bb"
+    },
+    {
+      "id": "a4cddfa1-27a1-35a4-898f-79fa9d685b67",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <632f99629a1b5f55b0baa100668fd95a73881356"
+    },
+    {
+      "id": "baf5ac0c-5751-3f1a-a336-2792f6a3b13a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <ff7cf939ebe93be3c42873f62dcbd34255d992de"
+    },
+    {
+      "id": "bb625ff3-cef7-335e-826d-b74b2713c785",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "c64f0e10-964a-365a-b512-946b7edbcf67",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "dcc85a55-4b1c-36d7-8177-b46f865453e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "df86f357-cdd8-33b3-9863-49e9add80347",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <e9e88ecb1a17a6632de8b9d0237fa3102155fa59"
+    },
+    {
+      "id": "ed53674c-16ad-3178-908a-32ad0c2e77cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <12b7f67a5e588e63c02cf9481d60ca95e3d9e444"
+    },
+    {
+      "id": "ed64699a-a032-3b0c-a5ce-47442e885134",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "f48e6ad5-e33f-3498-ae7a-12142b8309fc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "536f0741f324f116d8b059295999945a2dac56bc <1f42d1272c0b124b895348de00e2e9e647b83255"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "28f6628d-ffba-30fd-a440-4e59057e74e0",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

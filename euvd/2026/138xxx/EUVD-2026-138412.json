@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138412",
+  "enisaUuid": "5a580265-041a-34a1-9bbb-2ede0be6ad10",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm: disallow ioremap'ing ordinary RAM in generic_access_phys()\n\ngeneric_access_phys() can end up getting called on CoW PFNMAP mappings,\nresulting in it trying to ioremap anonymous folios, which especially\nthe x86 code doesn't enjoy, and which is in general just odd/wrong.\n\nE.g., with a CoW mapping of a PCI BAR:\n\nioremap on RAM at 0x0000000045623000 - 0x0000000045623fff\n  WARNING: arch/x86/mm/ioremap.c:216 at __ioremap_caller.isra.0+0x4c2/0x5f0\n  Call Trace:\n   generic_access_phys+0x130/0x4d0 mm/memory.c:7178\n   kernfs_vma_access+0x1ce/0x280 fs/kernfs/file.c:437\n   __access_remote_vm+0x58f/0x890 mm/memory.c:7256\n   mem_rw+0x2a1/0x670 fs/proc/base.c:912\n\nBut more generically, we should disallow access to anything that looks\nlike ordinary RAM in the system: including allocating memory (e.g.,\nalloc_pages) and mapping them in a VM_PFNMAP.\n\nFor pages with an online memmap, allow only pages marked as reserved\n(PageReserved). This also includes memblock allocations, however,\ndistinguishing them from other MMIO is tricky, and nobody should really\nbe mapping them in a PFNMAP (except someone abusing /dev/mem, which we\ndo not care about).\n\nSo only allow access if there is no online memmap, or if the pages are\nmarked reserved. Reject other pages with -EINVAL.\n\nNote that, just like other pfn_to_online_page() users, we won't care about\nconcurrent memory offlining; mapping memory that can concurrently get\nofflined is highly dubious.",
+  "datePublished": "Nov 30, 2026, 1:18:19 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/745135bdd05d32717770cd110883f5e548dc53d5",
+    "https://git.kernel.org/stable/c/dc175f325ad7af6b0b080dbe42759a1ed216ee3c",
+    "https://git.kernel.org/stable/c/6afeab823170cb6fe74c0a6d1671a6a0bb7bc89a",
+    "https://git.kernel.org/stable/c/1c78ad240e7465eb926cb6150db78c22452e0e62",
+    "https://git.kernel.org/stable/c/5ef17106397287d92ab1ad395140c8f74d0c26ed",
+    "https://git.kernel.org/stable/c/e9d4d0f7d9ca54980fa989280ea75cbed3190c99",
+    "https://git.kernel.org/stable/c/2e88c42d7d3e96dc23b3ac9eead173f3dff8f816",
+    "https://git.kernel.org/stable/c/4590752e20aa393cc0d4fe538c0747d14a98c97a"
+  ],
+  "aliases": [
+    "CVE-2026-99924"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "15977f5f-b438-3c30-bd4d-b5748c9b12ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.27"
+    },
+    {
+      "id": "19346281-f5b2-3cf2-8e0b-402e829219f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.118"
+    },
+    {
+      "id": "35600b6a-a48d-305a-b08e-8ff01aa44f12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "4eec60c8-9278-3e93-ba13-90d17c76667d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5367cae9-d1e8-3769-9d8d-6ca6b729d7b8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "571ef125-5c14-3abb-9bd5-07571f4ca710",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <dc175f325ad7af6b0b080dbe42759a1ed216ee3c"
+    },
+    {
+      "id": "6020bff4-b601-305b-95d4-9a35df25acc3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <e9d4d0f7d9ca54980fa989280ea75cbed3190c99"
+    },
+    {
+      "id": "65e9e795-f8d7-3a9f-b85e-9c95e1318a93",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <745135bdd05d32717770cd110883f5e548dc53d5"
+    },
+    {
+      "id": "7606b6a1-83e7-308d-bbf0-5f73690cae0f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "8a5b6a55-3b37-3707-8236-812174fd1d73",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <4590752e20aa393cc0d4fe538c0747d14a98c97a"
+    },
+    {
+      "id": "9450efa9-35e1-395d-abe8-652df8afbfd8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "9c019c09-8ddb-3e8d-a469-83b68881cb22",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "b13648ec-2cc3-342e-97bc-c0836c43e13c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "bcb0e643-211b-31b1-812c-251b8e7634a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <2e88c42d7d3e96dc23b3ac9eead173f3dff8f816"
+    },
+    {
+      "id": "c2c077da-7b89-37d9-9459-9ae31b0f012f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <6afeab823170cb6fe74c0a6d1671a6a0bb7bc89a"
+    },
+    {
+      "id": "d22206aa-dbc1-3c1b-9a12-46a32cb98a56",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <1c78ad240e7465eb926cb6150db78c22452e0e62"
+    },
+    {
+      "id": "d37658ab-a5ee-3466-8382-ea83653e3130",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "ff56a4d3-f8b5-395d-9ba3-a32d47fc632e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "28b2ee20c7cba812b6f2ccf6d722cf86d00a84dc <5ef17106397287d92ab1ad395140c8f74d0c26ed"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6a93af0a-0c74-3ce5-9bba-284696f1db26",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

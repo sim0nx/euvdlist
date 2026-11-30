@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-138324",
+  "enisaUuid": "4fb83010-69d9-3cc9-b588-c443d9eef86c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nalpha: handle VM_FAULT_HWPOISON in do_page_fault()\n\ndo_page_fault() handles VM_FAULT_OOM, VM_FAULT_SIGSEGV and\nVM_FAULT_SIGBUS and then falls into BUG() for anything else in\nVM_FAULT_ERROR. VM_FAULT_HWPOISON and VM_FAULT_HWPOISON_LARGE are in\nthat set, so a fault on a poisoned page takes down the kernel instead of\ndelivering a signal.\n\nAlpha does not select ARCH_SUPPORTS_MEMORY_FAILURE, so the machine check\npaths cannot produce these. UFFDIO_POISON can: it installs a poison PTE\nmarker without any memory failure support, and a subsequent access\nreturns VM_FAULT_HWPOISON. Registering an anonymous range with\nuserfaultfd, poisoning it and reading it back reliably hits the BUG():\n\n  Kernel bug at arch/alpha/mm/fault.c:188\n  poison(50809): Kernel Bug 1\n  pc is at do_page_fault+0x4e8/0x550\n  ra is at do_page_fault+0xfc/0x550\n\nThe BUG() fires with mmap_read_lock() still held, so the faulting task\nis left unkillable in D state holding the lock, and shutdown stalls\nbehind it. A UFFD_USER_MODE_ONLY userfaultfd is always allowed, so any\nlocal user can do this.\n\nDeliver SIGBUS with BUS_MCEERR_AR instead, reporting the size of the\npoisoned area, as the other architectures do. That is the huge page size\nfor VM_FAULT_HWPOISON_LARGE, which becomes reachable once alpha\nimplements huge pages.\n\nTested on an UP1500 (EV68AL): the reproducer above now takes a SIGBUS\nand the kernel logs\n\n  poison[373]: hardware memory error at 0000020000030000 pc 00000200010007ec\n\nwith no oops, no wedged task and no taint.\n\nA backport needs the show_signal_msg() call dropped, since alpha only\nhas it since commit 9ca6af1aac40 (\"alpha: select\nSYSCTL_EXCEPTION_TRACE\").",
+  "datePublished": "Nov 30, 2026, 1:23:19 PM",
+  "dateUpdated": "Nov 30, 2026, 1:23:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c97972297b3b086d02de80c44696cac98db86b05",
+    "https://git.kernel.org/stable/c/c2ba5464ab93186f62128a6b77e0570f50253b7d",
+    "https://git.kernel.org/stable/c/11452dc2e6bb4f42f700eb052dbc700f11b6764f",
+    "https://git.kernel.org/stable/c/8685a6e72d1f9171e652673fa12c4c413eb1ff02",
+    "https://git.kernel.org/stable/c/4bef20bbb9e02568a009efa4d404ce2621289be5"
+  ],
+  "aliases": [
+    "CVE-2026-100040"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3d6ca200-5d7a-3eed-bd07-3359cfcd518d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    },
+    {
+      "id": "3d8421c0-701e-38cd-a739-4bc14ef183bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "3db698f0-4264-3f9f-90c6-075b007b3d6f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc71884a5f599a603fcc3c2b28b3872c09d19c18 <8685a6e72d1f9171e652673fa12c4c413eb1ff02"
+    },
+    {
+      "id": "3f22df2e-6ede-34e5-9195-20fcde4cbf9c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "54cc7607-37df-3490-9c2b-70197d1477a1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "6a2f8173-8986-357e-995b-8b0632950f13",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc71884a5f599a603fcc3c2b28b3872c09d19c18 <c2ba5464ab93186f62128a6b77e0570f50253b7d"
+    },
+    {
+      "id": "7adf1ee0-82c6-3c22-b670-e8baebe18c53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8525491f-1f79-3ba8-9a34-454ed0e1de91",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "99b334a6-47f7-3705-924e-036dd0e82f64",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc71884a5f599a603fcc3c2b28b3872c09d19c18 <4bef20bbb9e02568a009efa4d404ce2621289be5"
+    },
+    {
+      "id": "b0e12d19-6a6f-3c71-b30a-19b3ce78e149",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc71884a5f599a603fcc3c2b28b3872c09d19c18 <11452dc2e6bb4f42f700eb052dbc700f11b6764f"
+    },
+    {
+      "id": "c34b36b7-7481-3493-a25e-24ae00d9c52f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "f79d8b62-77a2-3fae-8635-f2ece04d6321",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fc71884a5f599a603fcc3c2b28b3872c09d19c18 <c97972297b3b086d02de80c44696cac98db86b05"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "afe302e1-0021-3560-bb31-85bd4e91abd0",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

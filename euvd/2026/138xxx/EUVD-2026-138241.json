@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-138241",
+  "enisaUuid": "225d7e20-18b7-32e7-bd69-4eb364ce3e62",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nexportfs: Release the get_name() directory file synchronously\n\nget_name() opens the parent directory with dentry_open() and\nreleases it with fput(). From a kernel thread, fput() defers the\nfinal __fput() to the delayed_fput work item. NFSD threads are\nkernel threads, and NFSD reaches get_name() through\nexportfs_decode_fh() whenever a file handle's dentry is not\nconnected to the root.\n\nOn a filesystem with more directories than the dcache retains,\nnearly every READDIRPLUS needs a reconnect. The deferred releases\narrive faster than the work item retires them, and each pending\nfile pins the directory's readdir state. On ext4 that state is the\nhtree fname cache for the last leaf block read. A 64-thread NFSv3\nserver under a parallel tree walk showed unreclaimable slab growing\nby about 90 MB per second, and the same workload on a 5.15 kernel\nended in a global OOM.\n\nCommit 5ff318f645eb (\"nfsd: use __fput_sync() to avoid delayed\nclosing of files.\") stopped NFSD's own closes from feeding the\ndelayed_fput queue but did not cover the exportfs reconnect path.\n\nRelease the file with __fput_sync(). get_name() opened the file\nitself, read-only, on a directory, so __fput() involves nothing\nthat could wait on the caller.\n\nNote for LTS backports: Kernels before v6.6 need the __fput_sync()\ncall guarded by current->flags & PF_KTHREAD, with a plain fput()\notherwise.",
+  "datePublished": "Nov 30, 2026, 1:18:35 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:35 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/48e427501a655b1cbe59e954f2a54ef770c129dc",
+    "https://git.kernel.org/stable/c/580d7a5542f94b5c88b71c06bda99da3cad5d5bf",
+    "https://git.kernel.org/stable/c/d14b8b4bad5c44b90fbcb78d21ceb9d18b528eef",
+    "https://git.kernel.org/stable/c/0242cf173e417d2aa89ade31f107b5d620c4db0d",
+    "https://git.kernel.org/stable/c/49184daab01674ca400cbef58ee101dba6dbbb9d"
+  ],
+  "aliases": [
+    "CVE-2026-99953"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "24c0e1d7-bed6-39c0-84bf-5c9018d37c17",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a9d4b024a3102fc083c925c242d98ac27b1c5f6 <49184daab01674ca400cbef58ee101dba6dbbb9d"
+    },
+    {
+      "id": "3689bb4b-78af-32d2-9e78-58f46f011f02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a9d4b024a3102fc083c925c242d98ac27b1c5f6 <0242cf173e417d2aa89ade31f107b5d620c4db0d"
+    },
+    {
+      "id": "514b1191-0de8-3005-8490-e84c6634d842",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "6c717883-7b6b-3abd-b060-5eaac8abeebe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "a101cfcc-ee2e-3d4f-b70b-bd76856a3ad3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a9d4b024a3102fc083c925c242d98ac27b1c5f6 <580d7a5542f94b5c88b71c06bda99da3cad5d5bf"
+    },
+    {
+      "id": "a37d7eeb-b9c2-31e6-ac51-6388a5e6c1a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "bac26a4a-f453-32a2-b38d-8ccd34f6b76e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d8adc4fc-600f-3210-ad4f-d8c7696e096f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.6"
+    },
+    {
+      "id": "e0c04412-b39a-336d-9668-663882ddbdd7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a9d4b024a3102fc083c925c242d98ac27b1c5f6 <48e427501a655b1cbe59e954f2a54ef770c129dc"
+    },
+    {
+      "id": "f6c0a9eb-8691-3a5a-80aa-64d008c44bfa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "f840c2ae-fc13-3273-9c0f-ddd3b7eae688",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4a9d4b024a3102fc083c925c242d98ac27b1c5f6 <d14b8b4bad5c44b90fbcb78d21ceb9d18b528eef"
+    },
+    {
+      "id": "fab99c48-2e91-3653-8c5b-9159880c44df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "9d90faba-165c-3fa3-b567-400b7b25d958",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

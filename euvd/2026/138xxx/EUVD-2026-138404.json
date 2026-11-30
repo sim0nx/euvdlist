@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138404",
+  "enisaUuid": "8afe0e74-37b7-3c78-a477-69d642b80731",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/truncate: fix the zeroing end of pagecache_isize_extended()\n\nA process that extends a file by 4 GiB or more past a dirty folio, on a\nfile system whose block size is smaller than the page size (ext4 with 1k\nblocks), reads back the bytes it wrote through a shared mapping beyond the\nold end of file instead of zeroes, and a later write into that block\ncarries them to the disk.  With the example of commit 52aecaee1c26 (\"mm:\nzero range of eof folio exposed by inode size extension\") and the truncate\ntaken 4 GiB further (pwrite 2k at 0, mmap the first page and write 'X'\nover [2k, 4k), truncate(2) to 4 GiB + 2k), the read of [2k, 4k) returns\nthe 2048 'X' bytes, and a pwrite of 16 bytes at 3k followed by fsync() and\na remount leaves 1008 'X' bytes on the disk in [3k+16, 4k).  No privilege\nis needed, and every size extension of 4 GiB or more reaches it:\ntruncate(2)/ftruncate(2) through truncate_setsize(), writes beyond the end\nof file through generic_write_end(), ext4, iomap, btrfs, exfat, ntfs, afs\nand orangefs.  Affected since v6.13.\n\npagecache_isize_extended() zeroes the part of the dirty folio straddling\nthe old end of file that the size extension exposes, from the old size to\nthe new size or the end of the folio, whichever comes first:\n\n\tend = min_t(unsigned int, to - folio_pos(folio), folio_size(folio));\n\nmin_t() converts both operands to unsigned int before comparing, so the\nloff_t difference to - folio_pos(folio) is reduced modulo 2^32 first. \nWhen the file grows by 4 GiB or more past the folio, end is that residue\ninstead of folio_size(folio): below offset nothing is zeroed, above it\nonly [offset, end) is.  The bytes beyond the old end of file stay in the\ndirty folio and, now inside i_size, are file data.\n\nCompare in loff_t; the result is at most folio_size(folio) and fits end.\n\nFound while formally verifying pagecache_isize_extended() against the\nkernel binary.",
+  "datePublished": "Nov 30, 2026, 1:18:15 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:15 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5b040ba4b592f9ccbc7d072767e1be8c545c9f24",
+    "https://git.kernel.org/stable/c/f899e3c62666840d2dfe142b812651c60ed7942d",
+    "https://git.kernel.org/stable/c/8f9039840588dd618c72a726c192126bb7b98228"
+  ],
+  "aliases": [
+    "CVE-2026-99916"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1dea8557-195c-349e-b836-a0510d191159",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "52aecaee1c26409ebafe080293e0841884f6e9fb <f899e3c62666840d2dfe142b812651c60ed7942d"
+    },
+    {
+      "id": "20e065ab-a68b-3659-b88f-e8c427f5630d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "52aecaee1c26409ebafe080293e0841884f6e9fb <8f9039840588dd618c72a726c192126bb7b98228"
+    },
+    {
+      "id": "2a221434-af13-3a5d-ac3a-b1ffc8b5eb9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "411cf016-9dc2-3d5d-8995-5f109a202cba",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "441a0f87-60c7-3409-b68f-65a090e3cf71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "4c6191ba-4626-36d8-954f-f006ab72729c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "52aecaee1c26409ebafe080293e0841884f6e9fb <5b040ba4b592f9ccbc7d072767e1be8c545c9f24"
+    },
+    {
+      "id": "9e320072-f9d8-3782-83ae-92a9fcb247e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "c8e16dfd-6e52-3e75-8ad9-7157653e1833",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "72d1c4de-6e59-35f3-8ec3-329e56564561",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

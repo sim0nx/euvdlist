@@ -1,0 +1,148 @@
+{
+  "id": "EUVD-2026-138337",
+  "enisaUuid": "d3e4590f-5fe6-33d1-84e3-c95a6e79b45a",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nublk: let STOP_DEV cancel the server's commands before its release\n\nSTOP_DEV cancels the fetched commands after dropping ub->mutex, so\nSTART_DEV and FETCH can run in between:\n\n  STOP_DEV                          START_DEV / FETCH\n  lock ub->mutex\n    ublk_stop_dev_unlocked()        (not started: does nothing)\n  unlock ub->mutex\n                                    START_DEV goes live, schedules scan\n                                    FETCH publishes a new command\n  cancel_work_sync(scan)            cancels the new disk's scan\n  ublk_cancel_dev()                 takes the new command: NULL io->cmd\n                                    on a queue which isn't canceling\n\nA START_DEV after STOP_DEV also goes live over the canceled commands.\n\nHold a reference on the server's /dev/ublkcN while canceling:\n\n  STOP_DEV\n  lock ub->mutex\n    ublk_stop_dev_unlocked()\n    cancel_work_sync(scan)\n    server attached: take a reference on its file, set STOPPING\n  unlock ub->mutex\n  ublk_cancel_dev()\n  drop the reference\n\n - STOPPING makes FETCH and PREP get UBLK_IO_RES_ABORT and START_DEV\n   -EBUSY; a START_DEV or END_USER_RECOVERY waiting for the device\n   to get ready wakes up too; the reset in the server's release\n   clears it\n - the release can't run before the reference is dropped, so no new\n   server can attach, and the cancel only meets this server's commands\n - the cancel still runs after the unlock: io_uring_cmd_done() may take\n   uring_lock, under which FETCH takes ub->mutex\n\nublk_ch_open() saves the file in ->ch_file and ublk_ch_release() clears\nit, under cancel_mutex. The release runs after the last reference is\ngone, so take ours with file_ref_get(). Drop it with __fput_sync(): if\nit is the last one, fput() would defer the release to this task, which\nDEL_DEV then makes wait for the device to be freed.\n\nA server which opened the device but hasn't fetched is stopped too.\nDocument what a server sees after STOP_DEV in ublk.rst.",
+  "datePublished": "Nov 30, 2026, 1:23:26 PM",
+  "dateUpdated": "Nov 30, 2026, 1:23:26 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e5d84d6ebec814039f40a0366a7272fd330678d4",
+    "https://git.kernel.org/stable/c/301e34ccf9a63705a197904ccc03e9eaaf442a37",
+    "https://git.kernel.org/stable/c/c8b349f9daf6d88ff21033028167d00e819dafb6"
+  ],
+  "aliases": [
+    "CVE-2026-100053"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1a8e528d-1aa9-3f8e-ba85-97b69062bc8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "1d56ff46-8ae5-32d6-9d2c-3ee53efacf03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8cb8ef0c79e3686320e2854c2ab9c9ab4df7b8e8"
+    },
+    {
+      "id": "1ed7dda4-9272-3937-956e-97b1e4109575",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "85248d670b71d9edda9459ee14fdc85c8e9632c0 <301e34ccf9a63705a197904ccc03e9eaaf442a37"
+    },
+    {
+      "id": "2a828272-5889-36da-93fb-2b0039e6293a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "31d8e319-203a-3bd7-b941-9abf345d750a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "37893955-df83-304d-add4-49529179d124",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.70 <6.2"
+    },
+    {
+      "id": "4f8a5a1d-9ce8-31e6-b6a7-7f039f404652",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.7"
+    },
+    {
+      "id": "5f041d8d-a25b-3fb2-989c-6c287070ca05",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "724d1ea5-e14a-38cc-91ba-e734cce4021b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "85248d670b71d9edda9459ee14fdc85c8e9632c0 <c8b349f9daf6d88ff21033028167d00e819dafb6"
+    },
+    {
+      "id": "91ff87fb-bc0b-3f45-b10a-7b93cff64184",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.21 <6.7"
+    },
+    {
+      "id": "abb5b928-0b5c-3616-a8a4-54e23e6452df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8555c86f508e0e246a2729fe0f40bdf9fc51da0"
+    },
+    {
+      "id": "d9fa5d46-af91-3c9e-92c1-bd1bd34c4cf4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "85248d670b71d9edda9459ee14fdc85c8e9632c0 <e5d84d6ebec814039f40a0366a7272fd330678d4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "52320302-e151-33ca-bf7a-3e4f1605b83c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

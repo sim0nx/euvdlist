@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-138285",
+  "enisaUuid": "c9f12e0b-f0ae-3ee4-a8aa-dbd7f7bd5284",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: do not map a vcn as a hole when its runlist lookup failed\n\nntfs_attr_vcn_to_rl() retries ntfs_map_runlist_nolock() for any lcn up\nto LCN_RL_NOT_MAPPED, which includes LCN_ENOENT, but turns a failed\nretry into an error only for LCN_RL_NOT_MAPPED.  For LCN_ENOENT the\nerror is dropped and the read path maps the range as a hole.\n\nAn LCN_ENOENT below allocated_size comes from a base extent with a\nhighest_vcn of 0, which ntfs_mapping_pairs_decompress() takes to map the\nwhole attribute, so the runlist ends after its last mapping pair.  If\nthe pairs end early, the retry finds the same extent and fails with\n-ENOENT.  On a crafted volume with 4 KiB clusters, a 64-cluster file\nwhose mapping pairs stop after 16 clusters reads 48 clusters of zeros,\nwith no error.\n\nThe same layout gets a crafted $MFT past the check from \"ntfs: fail the\nmount when $MFT needs its own extent records\".  With 512-byte clusters\nand $MFT's mapping pairs ending at vcn 4, an unpatched kernel hangs on\nthe folio lock reading records 0-3.  With the check alone, the -EIO is\ndropped, records 2 and 3 read as zeros and the mount carries on until\ncheck_mft_mirror() finds the zeroed record 2.\n\nFail the lookup whenever the retry leaves @vcn unmapped below\nallocated_size, -ENOENT included.  At or beyond allocated_size the end\nof the runlist is still returned as it is.\n\nA failed expansion in ntfs_non_resident_attr_expand() or\nntfs_attrlist_repack() truncates the runlist under the runlist lock but\nrestores allocated_size only after dropping it.  A lookup in between\nwould now fail, so restore allocated_size before dropping the lock in\nboth, under size_lock, which ntfs_attr_vcn_to_rl() takes to read it.\n\nThe crafted file now fails from vcn 16 on with -EIO, and the crafted\nvolume fails to mount with the check's message.",
+  "datePublished": "Nov 30, 2026, 1:19:00 PM",
+  "dateUpdated": "Nov 30, 2026, 1:19:00 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ce91fe5137a448d6ed0debb7493ff5a32d3bd5eb",
+    "https://git.kernel.org/stable/c/e727ea7fc4e36b3d14b7bb304e82918aa6e2024a"
+  ],
+  "aliases": [
+    "CVE-2026-99997"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "07818910-ba9b-317e-ae79-83a81b09ccda",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "438eeb10-6319-3844-9f52-676a6e96369b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "495e90fa334828d4119061e2726af51d0a0fb4ed <e727ea7fc4e36b3d14b7bb304e82918aa6e2024a"
+    },
+    {
+      "id": "8980144e-1885-3d16-9a8a-aa898d679afb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "a3ab34ac-9842-3b73-a0b8-6b6af9c2be93",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "b618c940-78bb-32fa-a76a-964fb451dc81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "495e90fa334828d4119061e2726af51d0a0fb4ed <ce91fe5137a448d6ed0debb7493ff5a32d3bd5eb"
+    },
+    {
+      "id": "d68a43f0-6d28-3621-a6b0-05233abd94f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "b6af179b-0947-3039-bd4b-b8d26c972e8b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

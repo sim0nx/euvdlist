@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138274",
+  "enisaUuid": "1707b7fd-6c8b-3ea9-83e2-b86db86205bf",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdkfd: fix doorbell allocation race creating duplicate allocations\n\nThe check-and-allocate sequence on pdd->qpd.proc_doorbells is\nlockless at every call site of kfd_alloc_process_doorbells():\nkfd_get_process_doorbells() (mmap of /dev/kfd),\nkfd_ioctl_create_queue() and the CRIU restore path each test the\npointer under different locking (or none), so two racing threads can\nboth observe NULL and each allocate a doorbell BO and bitmap,\norphaning one allocation and handing the two mappings different\nbacking pages.\n\nMove the serialization into kfd_alloc_process_doorbells() itself,\nusing a new per-process-device mutex so all three call sites are\ncovered regardless of their own locking.  The device-global\nkfd->doorbell_mutex is not suitable here: it is acquired under\ndqm->lock on the kernel-doorbell path (start_cpsch() -> pm_init() ->\nkq_initialize() -> kfd_get_kernel_doorbell()), so holding it across\nthe sleeping allocations above would create a lock-ordering\ninversion with dqm->lock via TTM eviction, and it would also\nserialize doorbell setup of unrelated processes behind a\ndevice-wide lock for per-process state.\n\nThis issue was discovered by Tencent CodeBuddy Security.\n\nv3 (Felix Kuehling):\n- Removed unlocked check in kfd_get_process_doorbell flagged as\n  problematic by Sashiko Bot. Fall back to the locked check inside\n  kfd_alloc_process_doorbells\n- Added missing mutex_destroy\nv4 (Felix Kuehling):\n- Removed unlocked checks around other kfd_alloc_process_doorbells calls\n\n(cherry picked from commit 4e27ba5ad5f76932d4f6cbacd25c81c2dd40ec4a)",
+  "datePublished": "Nov 30, 2026, 1:18:54 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:54 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/99dfb16dd7cbe0e0c298b65e099e8d5b93ad8ac5",
+    "https://git.kernel.org/stable/c/f56f23b99d67b523c7b92ee0385851de079bbafe",
+    "https://git.kernel.org/stable/c/8b1cb368bce3a3a670e36b82372aa0033ffe3d85",
+    "https://git.kernel.org/stable/c/2081dc291247066cf174f9ad4b20eaffc5663dc0",
+    "https://git.kernel.org/stable/c/84d62591d343e1aa2c045cf4c5f079eee4500da7",
+    "https://git.kernel.org/stable/c/bebad45050945a3d668d6701fb77ae2571c5d44b"
+  ],
+  "aliases": [
+    "CVE-2026-99986"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "09dbb9f9-82ff-3423-b6bc-284a9696c6d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <99dfb16dd7cbe0e0c298b65e099e8d5b93ad8ac5"
+    },
+    {
+      "id": "173a9eee-28b3-3b20-8903-0aad74441627",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <bebad45050945a3d668d6701fb77ae2571c5d44b"
+    },
+    {
+      "id": "1a33bf4a-db0f-332f-8482-afcd13903b29",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "33273dbc-3d71-3582-bd2e-15a2d587109b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "6b2f5a97-3f56-3689-a40c-e67b77949dbe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <f56f23b99d67b523c7b92ee0385851de079bbafe"
+    },
+    {
+      "id": "7da8d89a-094a-3e57-bb17-0a42e721687c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "90467a46-1035-3b8e-9c7b-21d9524b37e3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <8b1cb368bce3a3a670e36b82372aa0033ffe3d85"
+    },
+    {
+      "id": "9f1f63cf-bdf4-3f77-8ae2-73055bbad270",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "a461ef6e-af42-3fe0-8900-34479f0cd46f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "c01879c3-72ed-36e2-8bd0-9f4fd6cd9371",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "ce77fe08-12b4-342a-bb28-cde5e5b73407",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "d2ba25f1-7b29-37a2-b43b-aecc786d68f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <2081dc291247066cf174f9ad4b20eaffc5663dc0"
+    },
+    {
+      "id": "f1cf8d8c-6b11-3fda-b2a0-d47993ddebf8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "16f0013157bf8c95d10b9360491e3c920f85641e <84d62591d343e1aa2c045cf4c5f079eee4500da7"
+    },
+    {
+      "id": "f4264253-78eb-38cd-a09e-e08df902cb7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "801cf82e-5297-3e94-8734-2fc726a721d9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

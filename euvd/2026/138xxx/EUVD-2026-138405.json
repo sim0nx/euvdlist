@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138405",
+  "enisaUuid": "e25d4716-10fd-3671-8669-7000996f521f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/swap: fix swap_cache_get_folio() returning a folio that left the swap cache\n\nswap_cache_get_folio() reads the folio from the swap table and takes a\nreference with folio_try_get(), without any lock.  If the folio is removed\nfrom the swap cache and freed in between, and its memory gets reused,\nfolio_try_get() still succeeds and we return a page that has nothing to do\nwith the swap entry:\n\n  CPU 0                                  CPU 1\n  do_swap_page()\n    swap_cache_get_folio()\n      swp_tb = swap_table_get()\n      folio = swp_tb_to_folio(swp_tb)\n                                         madvise(MADV_DONTNEED)\n                                           zap_nonpresent_ptes()\n                                             swap_put_entries_direct()\n                                               swap_put_entries_cluster()\n                                                 __try_to_reclaim_swap()\n                                                   swap_cache_del_folio()\n                                                   folio_put()   <- freed\n                                         page reused, e.g. as an anon\n                                         folio of another task\n      folio_try_get(folio)               <- succeeds\n      return folio\n    swap_update_readahead()              <- may clear PG_readahead on it\n    folio_lock_or_retry()                <- locks it\n    folio_matches_swap_entry() fails, unlock and put\n\nfilemap_get_entry() does the same lockless lookup for the page cache, and\nafter folio_try_get() it rechecks the xarray, because the folio may have\nbeen freed and reused in between.  swap_cache_get_folio() lost that\nrecheck when the swap cache moved to the swap table.\n\nSo CPU 0 writes to a folio it doesn't own: it may clear PG_readahead and\ntakes the folio lock of someone else's page, before\nfolio_matches_swap_entry() finds out the folio is not ours.\n\nWhen the race occurs, a swap fault can acquire a reference to a\nphysical page that has been freed and reused for an unrelated purpose,\npotentially by another process.  The fault handler may then clear that\npage's PG_readahead/PG_reclaim flag, wait on or acquire its folio lock,\nand potentially attempt to remove it from an unrelated swap cache.\n\nThese operations can interfere with unrelated workloads and may cause\nunexpected stalls and impaired reclaim.  The subsequent swap-entry\nvalidation normally prevents the wrong folio from being mapped into the\nfaulting process.\n\nIt's documented that caller always double checks the folio so this part\nis harmless from the aspect of data corruption or crash.\n\nRecheck the slot after folio_try_get() and retry if it no longer holds\nthis folio.\n\n[akpm@linux-foundation.org: add LLM-generated description of userspace impact]",
+  "datePublished": "Nov 30, 2026, 1:18:15 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:15 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/98e52d6946a95a28cc59605d97de364bdcd7691f",
+    "https://git.kernel.org/stable/c/5368a82b7c4d0c9ea9486ae7706917589909dd0c",
+    "https://git.kernel.org/stable/c/60f34fedf3a4c91ed631ed2f80713ab993cde5ee"
+  ],
+  "aliases": [
+    "CVE-2026-99917"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2a6fc3c6-be3a-315f-9d32-36fa9c2d8432",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "30d6d0d1-e218-3d7b-9516-a47577108002",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "3429a58c-3754-373a-acb9-7d50d4375320",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8578e0c00dcf0c58fbc32d4904ecaf8e802a6590 <60f34fedf3a4c91ed631ed2f80713ab993cde5ee"
+    },
+    {
+      "id": "98de1bb4-015e-305f-a8c7-5ac3dc6fae6b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "b0c966cf-6d2e-3309-b382-ea2cadf231a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18"
+    },
+    {
+      "id": "d2679028-00e4-3d43-bab2-d06cfdec54f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "ed0460f5-6d18-31ff-9684-cbff66e98c7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8578e0c00dcf0c58fbc32d4904ecaf8e802a6590 <5368a82b7c4d0c9ea9486ae7706917589909dd0c"
+    },
+    {
+      "id": "f48cad31-1785-345d-ac2c-ae49d7b1cecc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8578e0c00dcf0c58fbc32d4904ecaf8e802a6590 <98e52d6946a95a28cc59605d97de364bdcd7691f"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "7f3e389b-1a6f-3e86-869b-d66937923163",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

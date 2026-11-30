@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138465",
+  "enisaUuid": "15142f13-9d28-3ced-b77e-5e75107bb881",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\napparmor: fix query_data() output overlapping the lookup key\n\nIn query_data(), buf and query point into the same multi_transaction\nbuffer: buf at the start, query a few bytes in, and the lookup key\nright after the label string that query points to. Reusing the buffer\nis by design and is safe as long as the query is fully parsed before\nbuf is written to, but the key is not: it is dereferenced on every\niteration of label_for_each_confined(), after output has already been\nwritten. So when the label has more than one profile with a data\ntable, the data of the first matching profile is written to buf while\nthe key is still needed, and overwrites it if the data is large enough.\nThe later lookups then run on a corrupted key. Besides, if the data has\nno NUL byte from the key's position to the end of the allocation,\nstrhash() -> strlen() -> jhash() reads past the 4096-byte slab object,\ntriggering an out-of-bound read:\n\n  BUG: KASAN: slab-out-of-bounds in jhash+0x595/0x5e0\n  Read of size 1 at addr ff1100001159d000 by task exploit/155\n  CPU: 0 UID: 1000 PID: 155 Comm: exploit Not tainted 7.3.0-rc7 #1\n  Call Trace:\n   jhash+0x595/0x5e0\n   aa_write_access+0x880/0x1400\n   vfs_write+0x26f/0xd20\n   ksys_write+0x115/0x210\n\nWriting to the .access file is unprivileged (0666), but triggering this\nrequires loaded profiles that carry a data table, which needs\nCAP_MAC_ADMIN and is not the case on default distribution policies.\n\nFix by copying the key with kstrdup() before writing any output to buf,\nso the key stays valid across all loop iterations regardless of what\ngets written to the overlapping buffer.",
+  "datePublished": "Nov 30, 2026, 1:17:28 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:28 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/decf312cdffb13c2c3b5d5217ae7d85e45150f88",
+    "https://git.kernel.org/stable/c/e4c6ebf03802ee9e6de2be36d231462d30d49fb0",
+    "https://git.kernel.org/stable/c/cddbf0c270b7bb2b21deb7dbcffd9802be23da4f",
+    "https://git.kernel.org/stable/c/54f911b9c19582927c932b809e693db840b97e3e",
+    "https://git.kernel.org/stable/c/f2143b4ecaf6afb81a785b6bf976274e16e58997",
+    "https://git.kernel.org/stable/c/ff9f9a86b5b3e0942a96b6a1f91ed074090203c7",
+    "https://git.kernel.org/stable/c/64d601ac18874892cb96bf81dab1fedfe77f41df",
+    "https://git.kernel.org/stable/c/d30844001360a403a511cf24fc75ecaa6a7a7544"
+  ],
+  "aliases": [
+    "CVE-2026-99833"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0ae4689f-6f08-3a05-b7ac-164a8250594d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <cddbf0c270b7bb2b21deb7dbcffd9802be23da4f"
+    },
+    {
+      "id": "14965fea-0b72-3865-8c74-8e473f168770",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "33f284cc-f36e-3696-abe6-45326803a186",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <54f911b9c19582927c932b809e693db840b97e3e"
+    },
+    {
+      "id": "3cdf00f5-62ef-3be5-b17e-ff89901e7265",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <ff9f9a86b5b3e0942a96b6a1f91ed074090203c7"
+    },
+    {
+      "id": "3fb490fc-bc20-3caa-a484-e7aab5038c81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <d30844001360a403a511cf24fc75ecaa6a7a7544"
+    },
+    {
+      "id": "402f440f-c82f-38f4-8b1f-9841012d3769",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <decf312cdffb13c2c3b5d5217ae7d85e45150f88"
+    },
+    {
+      "id": "5993e701-5e0c-3d6c-a344-91189ff525d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "69767091-0fb3-37d3-972f-18d145ec78ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "81b880c0-9107-3663-ba4b-75ad19b79c40",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "8c6c7f59-549a-343f-9535-47a181cf33b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "92c17974-e9ae-3c89-8b4f-5d7b0355f3ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.13"
+    },
+    {
+      "id": "9c8a5c42-e6b2-3d9e-b5cc-deefeffd0834",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <f2143b4ecaf6afb81a785b6bf976274e16e58997"
+    },
+    {
+      "id": "b7dc54b1-af28-3476-884b-012633996c64",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "ba70fbba-f166-3f45-93a6-2ff0afa401e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "d38eaa16-d996-3397-b4e3-fced84bbbe8b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "d857f4a6-9911-3330-be5f-ccdd482e679a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <64d601ac18874892cb96bf81dab1fedfe77f41df"
+    },
+    {
+      "id": "dc775c7b-0b1b-36ac-afc0-cc116cd7362c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "ea7cbfe8-3f22-3e40-a0b4-c7e558f3a7d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "317d9a054e1c6d5f18b02b99ce09911942f8e603 <e4c6ebf03802ee9e6de2be36d231462d30d49fb0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "fcc01fc9-924e-3dcd-a864-25a02d085fc8",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

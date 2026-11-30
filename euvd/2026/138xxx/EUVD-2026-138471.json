@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138471",
+  "enisaUuid": "33d9652d-d423-3bf0-89f5-f82ca9ce8b40",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npidfs: don't let PIDFD_GET_INFO miss a reaped task\n\nPIDFD_GET_INFO describes the task while there is one, and with\nPIDFD_INFO_EXIT its exit status once it has been reaped.  pidfd_info()\nlooks at the two in the wrong order and can miss both:\n\n  pidfd_info()                          release_task()\n    PIDFS_ATTR_BIT_EXIT is not set\n                                          pidfs_exit()\n                                          __unhash_process()\n    get_pid_task() == NULL\n    goto copy_out\n\nThe ioctl succeeds with neither PIDFD_INFO_PID nor PIDFD_INFO_EXIT in the\nmask.  If the task is unhashed a little later, after get_pid_task(), its\npid reads as 0 and the ioctl fails with -ESRCH, although the caller asked\nfor the exit information and it is available by now.\n\nThe second case does not even need an exit.  When a sub-thread execs,\nde_thread() hands the leader's pid over to it and releases the old leader.\nA caller that got hold of the old leader reports the tid of the sub-thread\nas the pid, or -ESRCH for a process that is alive.\n\nLook up the task first.  pidfs_exit() runs before the task is unhashed, so\na caller that finds no task finds the exit information; this needs a\nbarrier on both sides because taking tasklist_lock does not order the\nstore in pidfs_exit() against the one in detach_pid().  And start over if\nthe task no longer owns the pid when all the fields have been read: then\nthere is either exit information or another task.\n\nGo by the pid for that check and for the pid we report, not by\n->thread_pid of the task.  exchange_tids() moves the pid to the exec'ing\nthread before it updates ->thread_pid of either task.  A caller that\nfinds the new leader in between would read the old tid of the sub-thread\nfrom ->thread_pid, and a check of ->thread_pid would restart until the\nexec'ing thread gets to its store.  On PREEMPT_RT that thread can be\npreempted with tasklist_lock held and can't move to another CPU.  If the\nRT task that preempted it calls PIDFD_GET_INFO, the ioctl spins until\nthe exec'ing thread gets the CPU back, and that never happens if the\nexec'ing thread is an RT task of lower priority.\n\nChristian Brauner <brauner@kernel.org> says:\n\nGo by @pid instead of ->thread_pid of the task for the reported pid and\nfor the restart check.",
+  "datePublished": "Nov 30, 2026, 1:17:31 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:31 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/53d02e55c115dbe5ee455292009132713fbbd6f2",
+    "https://git.kernel.org/stable/c/830ff89b391e561b16e195bb2d92fded2d8c0456",
+    "https://git.kernel.org/stable/c/172658cf600904ff6121e240f69a0ccb36e65d6b"
+  ],
+  "aliases": [
+    "CVE-2026-99839"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "223046e1-025a-3a99-9161-4cde9baddc6e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "33ad85fe-c98f-3282-84cc-0bc5df8a32cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cdda1f26e74bac732eca537a69f19f6a37b641be <172658cf600904ff6121e240f69a0ccb36e65d6b"
+    },
+    {
+      "id": "3866dc4c-33f7-3f4e-933c-b4450973ad03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "7c087730-d63f-3518-a945-ad9699a5875e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "c244b790-9458-3666-9013-4e41481d324d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "db64359d-3686-34fc-a639-5f184691dbdc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cdda1f26e74bac732eca537a69f19f6a37b641be <830ff89b391e561b16e195bb2d92fded2d8c0456"
+    },
+    {
+      "id": "ef440136-9b53-3687-b38a-31cbc4d2618a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f3bc3b4d-cbd8-39df-8e16-9e39942b83d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cdda1f26e74bac732eca537a69f19f6a37b641be <53d02e55c115dbe5ee455292009132713fbbd6f2"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "cb8749b2-aedf-309a-8125-9895d20fc9bd",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

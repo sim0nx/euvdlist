@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138254",
+  "enisaUuid": "423ef025-5d92-3270-8607-ddae53e3a5f2",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2: reserve metadata for a new xattr block and its value tree\n\nPatch series \"ocfs2: fix metadata reservation for xattr value trees\".\n\nocfs2_calc_xattr_set_need() reserves too little metadata for a new xattr\nvalue's extent tree on three paths.  The reservation cannot be topped up\nonce the transaction has started, so ocfs2_add_clusters_in_btree() gives\nup with RESTART_META when the value root fills and nothing is left. \nocfs2_xattr_extend_allocation() turns that into -ENOSPC, after\nocfs2_xa_cleanup_value_truncate() has dropped the entry and leaked the\nclusters already handed out; before commit 0cdc7dde00ec (\"ocfs2: fix\nmissing metadata reservation for large xattrs\") it was a BUG_ON() instead.\nIt takes a fragmented cluster allocator to get there, since the first\nextent always fits in the root.\n\nPatch 1 fixes the create side of meta_guess: commit 3ed2be719eb9 (\"ocfs2:\nallow for more than one data extent when creating xattr\") replaced the\nblock reserved for the new xattr block with the two the value tree needs\ninstead of adding them together.\n\nPatch 2 fixes the arm that moves an xattr back into the inode, which\ncharges credits for a value tree but no metadata for one.\n\nPatch 3 drops a second copy of the same reservation on the path that falls\nthrough to meta_guess.  That one is cleanup rather than a fix and is not\nfor stable, and it must not be backported without patch 1: the duplicate\nit removes is what currently covers the shortfall patch 1 fixes.\n\n\nThis patch (of 3):\n\nThe create side of meta_guess in ocfs2_calc_xattr_set_need() reserves\nmetadata for the new value's extent tree and nothing for the xattr block\nthat will hold it:\n\n        } else {\n                credits += OCFS2_XATTR_BLOCK_CREATE_CREDITS;\n                if (xi->xi_value_len > OCFS2_XATTR_INLINE_SIZE) {\n                        struct ocfs2_extent_list *el = &def_xv.xv.xr_list;\n                        meta_add += ocfs2_extend_meta_needed(el);\n                        ...\n\nCommit 3ed2be719eb9 (\"ocfs2: allow for more than one data extent when\ncreating xattr\") meant to add that tree on top of the meta_add += 1 the\nbranch already had, but it moved the 1 into the else arm instead, so the\nexternal-value case lost it.  The 1 is not optional: it is what\nocfs2_create_xattr_block() takes from meta_ac through\nocfs2_claim_metadata(), and it is spent before the value tree exists.\n\nocfs2_extend_meta_needed() on the empty def_xv list returns 2, so the\nbranch reserves 2 where 3 are needed.  The xattr block consumes one, and\nwhen the cluster allocator is fragmented enough that the value needs more\nthan one extent, ocfs2_add_clusters_in_btree() comes back around with a\nfull value root and ocfs2_alloc_context_bits_left() of 1 against a\nthreshold of 2.  It answers RESTART_META, which\nocfs2_xattr_extend_allocation() turns into a BUG_ON().  Commit\n0cdc7dde00ec (\"ocfs2: fix missing metadata reservation for large xattrs\")\ndowngraded that to -ENOSPC, at the cost of leaking the clusters already\nhanded out: ocfs2_xa_cleanup_value_truncate() takes its !orig_clusters\narm, drops the entry and leaves the clusters for fsck.ocfs2 to reclaim.\n\nReserve for the block and the tree separately.",
+  "datePublished": "Nov 30, 2026, 1:18:42 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:42 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/90ddf54d556b274d336356144947e1cd8f61db00",
+    "https://git.kernel.org/stable/c/bbb1e1d86906734ed94af449ec811775991dab63",
+    "https://git.kernel.org/stable/c/328e653052589b62a86f495e70d68934ebd0e188",
+    "https://git.kernel.org/stable/c/c877e33cc65777f13d78a0132d425bfa5b498d5a",
+    "https://git.kernel.org/stable/c/cdba7a2e76c4a5742b831601d7cfa511ac418426",
+    "https://git.kernel.org/stable/c/16452d2c14525e6da15960afb8feea69a9060f19",
+    "https://git.kernel.org/stable/c/a12657044a3181fa5801ac1f7a55d053594cd0a7",
+    "https://git.kernel.org/stable/c/8ad5fa0c11246d260d7b12c9672e604b1f431b2e"
+  ],
+  "aliases": [
+    "CVE-2026-99966"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "01017bcc-883c-3d20-8fc1-75c104c5e05b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <8ad5fa0c11246d260d7b12c9672e604b1f431b2e"
+    },
+    {
+      "id": "36283108-2e55-3736-9c34-e3fc6a2fc6cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "4145f379-6cdf-32a2-9342-bbbbd87d6699",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "4be56ab1-daaa-3b48-8735-bc05cb0a9a32",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "554c816e-0ea5-3b72-8612-8609ccb3989d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <90ddf54d556b274d336356144947e1cd8f61db00"
+    },
+    {
+      "id": "72f64df5-1d6b-3f4e-90c3-524a500f19b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "7f9c1a22-9938-333a-ae4f-59255ed82d71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <cdba7a2e76c4a5742b831601d7cfa511ac418426"
+    },
+    {
+      "id": "9982a633-35ba-39ae-ae3c-bed02065dd68",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "a385bf78-c4ee-372b-a60a-3e0761dc7c8b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <bbb1e1d86906734ed94af449ec811775991dab63"
+    },
+    {
+      "id": "af4ddfb8-2131-366d-ba4c-44ede6930387",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b59ebdde-de86-363e-ae7d-6de4556b95cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <c877e33cc65777f13d78a0132d425bfa5b498d5a"
+    },
+    {
+      "id": "c8bbbe61-d1aa-308a-8716-a03588ddd5c5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <16452d2c14525e6da15960afb8feea69a9060f19"
+    },
+    {
+      "id": "cef4bf08-79ba-3ae8-b6e8-2137e9f225e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "dbe1f2e3-38dc-3ffd-b44e-1dd2ec28b5ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.15"
+    },
+    {
+      "id": "e9d94551-b18f-3dbf-a57f-e1f62cd27c6c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "fa91eccc-56bd-3cd3-aeec-4917904db437",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "fe5a5554-908a-3ff4-86d8-262240b5ed62",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <a12657044a3181fa5801ac1f7a55d053594cd0a7"
+    },
+    {
+      "id": "fe96fd8d-8666-329f-8dcf-50ef3583eec7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3ed2be719eb9770139da791342b190b20a7a9270 <328e653052589b62a86f495e70d68934ebd0e188"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "58c85b76-4bb2-3c2d-a8a7-db792477a694",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-138243",
+  "enisaUuid": "3b1927c3-6286-328e-96ed-bc5555b3191b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntipc: fix broadcast sender hang on last acker departure\n\nTIPC group broadcast senders are blocked while a replicast still has\noutstanding member acks: tipc_group_bc_cong() returns true as long as\ngrp->bc_ackers is non-zero, and clears *grp->open, which is what\ntipc_poll() uses to report EPOLLOUT (via tsk->group_is_open).\n\nWhen the last outstanding acker departs before acking,\ntipc_group_delete_member() decrements grp->bc_ackers to zero but\nnever restores *grp->open.  As a result poll(EPOLLOUT) never fires\nagain.  A writer blocked in sendmsg() is only released if some other\nwakeup happens after the deletion: with TIPC_GROUP_MEMBER_EVTS the\nleave event delivery calls sk_data_ready() and wakes it, but without\nmember events nothing does and it sleeps indefinitely, since the\ndefault send timeout is MAX_SCHEDULE_TIMEOUT.\n\nCommit 99cc2a62e07a (\"tipc: reject invalid and unexpected\nGRP_ACK_MSG to prevent bc_ackers underflow\") already calls this out\nin its changelog as a pre-existing issue.\n\nRestore the open state exactly on the 1->0 transition in the delete\npath, mirroring the GRP_ACK_MSG completion path, and invoke\nsk->sk_write_space() from tipc_sk_filter_rcv() when the group just\nbecame writable again.\n\nAlso make the ack accounting precise.  The delete path used to test\nless(m->bc_acked, grp->bc_snd_nxt - 1), which also matches members\nthat were never counted for the current replicast (JOINING/LEAVING\nmembers keep a stale bc_acked), and the GRP_ACK_MSG handler accepted\nan ack from any member whose bc_acked differed from the expected\nvalue.  Either could zero bc_ackers on behalf of a member that owes\nnothing and silently void an ack still owed by a real acker.  Track\nwhether a member owes an ack for the current replicast in a new\nper-member bc_pending flag, set when the member is counted and\ncleared when its ack arrives, and use it both to accept an ack and\nto decide on deletion.  bc_acked has no remaining user and is\nremoved.  Suggested by Tung Quang Nguyen.\n\nThis issue was discovered by Tencent CodeBuddy Security.",
+  "datePublished": "Nov 30, 2026, 1:18:36 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:36 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cefacbf3f4e88dd043b91cff678b69383cc81437",
+    "https://git.kernel.org/stable/c/ebbd461bd461d341d0b4869ee5d3aea7f1c83050",
+    "https://git.kernel.org/stable/c/089d6e28f0a9b11abf9d141129b2667908a68261",
+    "https://git.kernel.org/stable/c/8daaf9b4352393f7178f5168e51ea09431ac16ef",
+    "https://git.kernel.org/stable/c/cb524d331c23234679c957de3fdee638b909b9f4",
+    "https://git.kernel.org/stable/c/3402ea1ee81cb2cfa61184d6eaffd1e9743c754c",
+    "https://git.kernel.org/stable/c/3fd5792b3ddc0fe440c2eac1646b86c1eb4b38df",
+    "https://git.kernel.org/stable/c/f4377bf85887f57b59abb5479f7660a81ffe4449"
+  ],
+  "aliases": [
+    "CVE-2026-99955"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "04d89f3f-d7ba-39c7-bc81-ce6f95556a19",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "06e4165c-55a4-39a7-9081-43249ca35434",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <8daaf9b4352393f7178f5168e51ea09431ac16ef"
+    },
+    {
+      "id": "0a1f17e5-0d6d-382d-a04f-500528ba30ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <3fd5792b3ddc0fe440c2eac1646b86c1eb4b38df"
+    },
+    {
+      "id": "0a5f51f2-ce31-32a0-80eb-3492e74e7f10",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <cb524d331c23234679c957de3fdee638b909b9f4"
+    },
+    {
+      "id": "16714c85-943d-3598-bd38-aa260ed161bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "22f42d66-079b-3893-bac6-5deed522e72a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "315a6654-acad-3ea9-860d-ae010cdf6417",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.15"
+    },
+    {
+      "id": "353de660-519f-3faa-a936-fa2a27b4d7b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <cefacbf3f4e88dd043b91cff678b69383cc81437"
+    },
+    {
+      "id": "45e00f0f-cafa-36e0-a28a-10857e80f3b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "6d876492-3a01-35d1-8ec8-64da832623df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <f4377bf85887f57b59abb5479f7660a81ffe4449"
+    },
+    {
+      "id": "7639e786-8fae-3a7f-ac30-e35042b5c826",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "79fbf8f8-e725-33b5-a6a1-1b7fb300ea48",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <ebbd461bd461d341d0b4869ee5d3aea7f1c83050"
+    },
+    {
+      "id": "7c931958-4238-3868-bffa-506c1fd36629",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <089d6e28f0a9b11abf9d141129b2667908a68261"
+    },
+    {
+      "id": "a3bee353-f876-3b9a-8957-8fc9b874abad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "b0ff933e-c890-361d-89c0-d399fcf14a12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2f487712b89376fce267223bbb0db93d393d4b09 <3402ea1ee81cb2cfa61184d6eaffd1e9743c754c"
+    },
+    {
+      "id": "be7d4887-57b3-3788-976a-4d8264196517",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "cd17b641-0c7c-3e32-9b26-ae1f8eff6d01",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "cedab04f-94fa-3656-80aa-7f7328b484c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c9ac4703-035f-362c-992d-27e913f127a8",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

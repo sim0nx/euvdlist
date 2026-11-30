@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-138301",
+  "enisaUuid": "07aef00e-9d5b-37f6-9555-73a7155716cc",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: gro: don't chain linear parts larger than gso_size into frag_list\n\nskb_gro_receive() chains an skb into the frag_list of the held packet\nwhen its payload cannot be attached as page frags: when its head is\nnot a page fragment and still holds payload, or when its head and\nfrags would overflow the frags[] array of the last packet. Since commit\n5eddb24901ee (\"gro: add support of (hw)gro packets to gro stack\"), that\nskb may itself be a GSO packet whose linear part holds several\ngso_size segments. skb_segment() cannot split the linear part of a\nfrag_list member across segments, so segmenting the aggregate in\nsoftware, e.g. when forwarding it to a device without NETIF_F_FRAGLIST,\nhits\n\n  BUG_ON(skb_headlen(list_skb) > len);\n\nFully linear GSO packets come from generic XDP. When the program does\nnot support frags, netif_skb_check_for_xdp() linearizes any nonlinear\nskb with pskb_expand_head() and skb_linearize() and keeps its GSO\nmetadata. GRO on the device runs before generic XDP, so each aggregate\npassed by the program carries all of its payload in a kmalloc'ed head.\nA tunnel that decapsulates these packets and runs GRO again through\ngro_cells then builds the bad frag_list. This was first seen on a\nrouter that forwards TCP received over VXLAN, with a non-frags XDP\nprogram attached in SKB mode to the underlying bond because one slave\nlacks native XDP:\n\n  kernel BUG at net/core/skbuff.c:4917!\n  RIP: 0010:skb_segment+0xbb6/0xf40\n  Call Trace:\n   tcp_gso_segment\n   ipv6_gso_segment\n   skb_mac_gso_segment\n   __skb_gso_segment\n   validate_xmit_skb\n   __dev_queue_xmit\n   ip6_output\n   ip6_sublist_rcv_finish\n   ipv6_list_rcv\n   netif_receive_skb_list_internal\n   gro_complete\n   dev_gro_receive\n   gro_receive_skb\n   gro_cell_poll\n   __napi_poll\n   net_rx_action\n\nIt reproduces with three network namespaces: TCP sent over VXLAN on an\nIPv6 veth link to a router namespace that has an XDP_PASS program\nwithout frags support attached to the underlay veth in generic mode\nand GRO enabled on its VXLAN device, and forwards to a veth with\ntx-scatter-gather-fraglist disabled.\n\nA program with frags support in generic mode gives similar packets.\nskb_pp_cow_data() rebuilds the skb with up to about a page of linear\ndata in a page_pool head_frag and keeps the GSO metadata, so once\nfrags[] is full the next such packet is chained through frag_list\nwith more than gso_size bytes in its head as well.\n\nRefuse the merge when the linear part to be chained exceeds the held\npacket's gso_size. tcp_gro_receive() then flushes the held packet and\nthe skb starts a new GRO packet as its head, whose linear length\nskb_segment() handles.",
+  "datePublished": "Nov 30, 2026, 1:23:06 PM",
+  "dateUpdated": "Nov 30, 2026, 1:23:06 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/2cbbd34e0e56d294f6195915501436bf3ab9ea84",
+    "https://git.kernel.org/stable/c/3d449cd11ddee7bfc0bfa72374bf02d00987530a",
+    "https://git.kernel.org/stable/c/4463a1e19c7f12fde46e5570ed4c016701001565",
+    "https://git.kernel.org/stable/c/d43792f4263a309705d495bec65496b802cb40e7",
+    "https://git.kernel.org/stable/c/15257bdfbdc25cad12674aa3f56cf19e963ecf11",
+    "https://git.kernel.org/stable/c/679f6929a66db9f5a6611dad37545fbd705962d5"
+  ],
+  "aliases": [
+    "CVE-2026-100017"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0129d47e-f126-3295-b9d7-d2c16ae779b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "04dcbafc-742e-3174-85ce-3fe1496ce5c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "279cca6d-3335-322e-8a6f-85bff1f38997",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <3d449cd11ddee7bfc0bfa72374bf02d00987530a"
+    },
+    {
+      "id": "3f88e650-6bab-318f-877f-70a0c8ae7056",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <2cbbd34e0e56d294f6195915501436bf3ab9ea84"
+    },
+    {
+      "id": "4db45d6f-770b-385b-973d-12be52bd9373",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "51974e13-cacd-354a-a62f-c103f9d727bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "55d6d5a7-be9e-3f07-9634-821985c8e6b5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <4463a1e19c7f12fde46e5570ed4c016701001565"
+    },
+    {
+      "id": "6afb8d8d-eaa6-3d22-911f-382aaefb8f37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <d43792f4263a309705d495bec65496b802cb40e7"
+    },
+    {
+      "id": "768b03f5-fc59-3249-9aac-a5e89ddca1d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "878c9257-5056-3daa-9854-66e4e5b7a0b5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <15257bdfbdc25cad12674aa3f56cf19e963ecf11"
+    },
+    {
+      "id": "ae318938-c071-34b6-87ee-c187889dff46",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "b7e30755-02f1-3351-a738-20e8d90a7df1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5eddb24901ee49eee23c0bfce6af2e83fd5679bd <679f6929a66db9f5a6611dad37545fbd705962d5"
+    },
+    {
+      "id": "cb742bd6-3c21-34cf-9486-1a19521258df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f46858de-c1e8-30ba-94fa-20d026479fd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "af3d3e08-b3eb-3d00-b7c2-6ceb0c5d2711",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

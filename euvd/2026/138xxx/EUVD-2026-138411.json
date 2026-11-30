@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-138411",
+  "enisaUuid": "0604f85a-fbc1-33b6-b9cd-7aa71bdde353",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/memfd: fix hugetlb reservation accounting in error paths\n\nIf hugetlb_add_to_page_cache() in memfd_alloc_folio() fails with -EEXIST,\na concurrent fault has already instantiated the folio in the page cache,\nand the reservation now belongs to that folio.  Calling\nhugetlb_unreserve_pages() in that case incorrectly removes the region\nbacking the cached folio and releases one reservation more than it should,\nleaving that folio in the page cache with no region recording it.\n\nThat leaves resv_huge_pages one page short until that folio is removed\nfrom the page cache, so available_huge_pages() reports a page that is not\nactually free and the pool can grant one reservation more than it can\nback.  Applications using hugetlb memfds can then fail to allocate or\nfault in a page they already reserved.  They see -ENOMEM or -ENOSPC from\nthe allocation or fault path even though the reservation and\nHugePages_Free still look healthy.\n\nSo hold the hugetlb fault mutex from hugetlb_reserve_pages() until the\nerror-path unreserve completes to make the reserve, allocate and\ninstantiate steps atomic against concurrent faults.  With the mutex held\nfrom the start, a concurrent fault can no longer consume the reservation\nbetween reserve and allocate/instantiate.  If a fault completed before the\nmutex was taken, it has already added the region for that index, so\nhugetlb_reserve_pages() returns 0 and the error path leaves the region in\nplace.",
+  "datePublished": "Nov 30, 2026, 1:18:19 PM",
+  "dateUpdated": "Nov 30, 2026, 1:18:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ef619ce17a4a0f5f85649ced1ce96fe53737e4f3",
+    "https://git.kernel.org/stable/c/90f2f099e69bfb341c714751369c36cf3a420f6c",
+    "https://git.kernel.org/stable/c/50ee565c1e900e247e439e4139839b060c968343"
+  ],
+  "aliases": [
+    "CVE-2026-99923"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0e2f3668-346a-3139-b11b-fab37626d776",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "717cf9357325055ab6b41c4e0581f4d67601eb58 <ef619ce17a4a0f5f85649ced1ce96fe53737e4f3"
+    },
+    {
+      "id": "31f0e48a-b7be-345f-b750-7f1403f1f0a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.64"
+    },
+    {
+      "id": "78b1f2f7-790c-3363-8938-2c67877f7f9c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "7959abeb-e4fa-3d8f-85de-eae7d2450fcb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.17"
+    },
+    {
+      "id": "93117f31-7280-3597-b08a-a412e2813dd0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a02b35a4-f86d-3407-b60c-c1cdfb0684c7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "717cf9357325055ab6b41c4e0581f4d67601eb58 <50ee565c1e900e247e439e4139839b060c968343"
+    },
+    {
+      "id": "b507cf72-ea46-39eb-911e-65e1d7c3cfc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "e6783b4e-e287-36fd-8eb6-32b158c900fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "717cf9357325055ab6b41c4e0581f4d67601eb58 <90f2f099e69bfb341c714751369c36cf3a420f6c"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "af7960a8-e42a-3344-97a0-72d1ae9ae61c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

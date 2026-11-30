@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-138356",
+  "enisaUuid": "88720f2e-ec16-3be4-990d-1b7330dbc348",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdkfd: split vram_pages of SVM ranges prefetched without a GPU mapping\n\nWhen an SVM range is split, svm_range_split_pages() gives the new range\nthe number of VRAM pages counted in its part of the dma_addr arrays and\nsubtracts it from the old range. Pages migrated to VRAM by a prefetch\nhave no dma_addr entries until the range is mapped on a GPU, e.g. with\nno ACCESS attribute, or with XNACK off before the delayed restore worker\nmapped it, so the new range gets 0 and the old one keeps the count for\nboth.\n\nMigrating the parts back to system memory then gets the accounting\nwrong: the old part keeps a VRAM page count after all its pages are\ngone, so its svm_bo is never freed, and the new part underflows. On\nnavi31, as an unprivileged process: prefetch 4 MiB to the GPU, prefetch\nthe upper 2 MiB and then the lower 2 MiB back to system memory:\n\n  Recorded vram pages(0x0) should not be less than migration pages(0x200).\n  WARNING: ../amdkfd/kfd_migrate.c:922 at svm_migrate_vram_to_ram+0xbdc/0xcd0 [amdgpu]\n\nand /sys/class/kfd/kfd/proc/<pid>/vram_<gpu_id> stays at 4194304 until\nthe process exits.\n\nWithout dma_addr arrays, the split is still exact when the old range is\ncompletely in VRAM, which is what a prefetch of the whole range leaves.\nGive the new range all its pages in that case. The warning is gone and\nthe VRAM usage drops back to 0.\n\nThis doesn't cover a range that is only partly in VRAM without dma_addr\narrays, e.g. after a partial migration, since svm_migrate_ram_to_vram()\nonly counts the pages it actually migrated. That would need VRAM\nresidency to be tracked per page independently of dma_addr.\n\nv2:\n- Rename counted to has_dma_addr and compare against old->npages (Philip)\n- Mention the XNACK off case and the partial migration limitation (Philip)\n\n(cherry picked from commit 7ca6f3359b557a267c7b07a2fd748b1473395e10)",
+  "datePublished": "Nov 30, 2026, 1:17:48 PM",
+  "dateUpdated": "Nov 30, 2026, 1:17:48 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/179bf8516d1276eda573245bbca6dc95f370aacb",
+    "https://git.kernel.org/stable/c/08a3f27f91a91fe105012ce8d910540d6a54b37d",
+    "https://git.kernel.org/stable/c/72360c3c34ef95f4ca0b27574c765d67504516c2",
+    "https://git.kernel.org/stable/c/52957e813f2f025c86e4aa6e86cb4963ef94fd00"
+  ],
+  "aliases": [
+    "CVE-2026-99868"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03d3295c-c49c-3026-8594-4296254671c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "006ad514a50cc49d904fd004b69c842ddfaabf1f <08a3f27f91a91fe105012ce8d910540d6a54b37d"
+    },
+    {
+      "id": "25aff283-f8f5-3fcb-97c5-17ebf86dae55",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "8ccb7dd6-302f-3923-9557-78671bd8071f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "006ad514a50cc49d904fd004b69c842ddfaabf1f <52957e813f2f025c86e4aa6e86cb4963ef94fd00"
+    },
+    {
+      "id": "9247b90f-c168-32fc-ab60-ba3be6c85d7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c37664b4-ee14-31c3-9061-8be7ec34ea63",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "006ad514a50cc49d904fd004b69c842ddfaabf1f <72360c3c34ef95f4ca0b27574c765d67504516c2"
+    },
+    {
+      "id": "c3fd98de-6bb4-3ec9-94c8-15256613be3c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.8"
+    },
+    {
+      "id": "d2d1489f-659a-30d5-aa39-0f243b37f0c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "006ad514a50cc49d904fd004b69c842ddfaabf1f <179bf8516d1276eda573245bbca6dc95f370aacb"
+    },
+    {
+      "id": "dd64e7c6-f5bd-3fca-a22a-bcdeacd7c54a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "ecd260ef-57c9-3ebf-855b-6b8765c68450",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "f7caab86-8c77-3e44-86a2-ea5cbc1b4d9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c0e41e8e-7bbd-3f91-8c91-4051b4d7a59b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
