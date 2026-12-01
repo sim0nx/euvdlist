@@ -1,0 +1,49 @@
+{
+  "id": "EUVD-2026-140216",
+  "enisaUuid": "a54af4e9-c849-36a6-8fd2-1c43981d0b5e",
+  "description": "The ESP32 UART driver (drivers/serial/uart_esp32.c) arms the UART_INTR_RXFIFO_FULL and UART_INTR_RXFIFO_TOUT interrupts with a FIFO threshold of one byte when asynchronous reception is started via uart_rx_enable(). Neither asynchronous stop point masked these interrupts again. These are uart_esp32_dma_rx_done() when a buffer completes with no successor supplied, and uart_esp32_async_rx_disable(). In addition, the RX timeout work could run after the buffer was released and report UART_RX_RDY with a NULL buffer.\n\nOnce the DMA receive channel has stopped, nothing drains the UART RX FIFO. A single byte sent by the remote UART peer keeps the level-triggered RXFIFO-full condition asserted. uart_esp32_isr() clears the status without reading the FIFO and is re-entered continuously. In-tree users such as the async Modbus serial transport (which calls uart_rx_disable() around every transmission), the async shell UART backend (which stops RX when its buffers are exhausted) and the async modem UART backend (on close) all reach this state during normal operation. A peer can also force buffer exhaustion by flooding the line.\n\nThe resulting interrupt storm starves the system timer and all threads, hanging the device until a watchdog or manual reset. A device on the UART link (for example another node on an RS-485 bus or an external modem/sensor) can therefore cause a persistent denial of service. Only ESP32 SoCs using the UART asynchronous (DMA) API are affected; the interrupt-driven and polling APIs are not.",
+  "datePublished": "Dec 1, 2026, 2:23:13 PM",
+  "dateUpdated": "Dec 1, 2026, 2:23:13 PM",
+  "baseScore": 4.2,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+  "references": [
+    "https://github.com/zephyrproject-rtos/zephyr/commit/ad57e7b86f556a780fb88210e0530dbf1e4c245b",
+    "https://github.com/zephyrproject-rtos/zephyr/security/advisories/GHSA-f84r-84g4-c53p"
+  ],
+  "aliases": [
+    "CVE-2026-105416"
+  ],
+  "assigner": "zephyr",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "482b173b-63dd-312b-91fd-06268e59c8bc",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "3.3.0 <4.3.2"
+    },
+    {
+      "id": "6379f2ec-378d-311a-a38f-db62fdfa12e6",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "4.4.0 <4.5.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "430431c5-c830-3620-96a0-8e15a441d547",
+      "vendor": {
+        "name": "zephyrproject"
+      }
+    }
+  ]
+}
