@@ -3,8 +3,10 @@
   "enisaUuid": "32026933-d34a-37c0-8bff-7868651dd30d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nceph: wait for pending fscache write in write_folio_nounlock()\n\nwrite_folio_nounlock() marks the folio with PG_private_2 via\nceph_set_page_fscache() and starts an async write to the cache via\nceph_fscache_write_to_cache(). PG_private_2 is only cleared once that\nwrite completes.\n\nIf the OSD write fails, the error paths return without waiting for the\ncache write. On retry, ceph_find_incompatible() would wait for\nwriteback, but not for PG_private_2, before calling\nwrite_folio_nounlock() again, which would trip the VM_BUG_ON_FOLIO() in\nfolio_start_private_2().\n\nWait for any pending cache write before starting writeback on the\nfolio. Do so before bumping the writeback congestion count and\nallocating the possibly mempool-backed OSD request, so that a thread\nsleeping on the cache I/O does not hold either while it waits.\nAdd ceph_folio_wait_fscache(), a wrapper for folio_wait_private_2(), and\nuse it.",
   "datePublished": "Nov 30, 2026, 1:32:29 PM",
-  "dateUpdated": "Nov 30, 2026, 1:32:29 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:41:45 AM",
+  "baseScore": 7.0,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/50144d879dd560f8159bd2693c27117682831cea",
     "https://git.kernel.org/stable/c/ae64bc161e68feb6b83a331db45af372e02f3470",

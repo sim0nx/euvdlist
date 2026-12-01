@@ -3,8 +3,10 @@
   "enisaUuid": "cc750c78-61c3-3146-ae69-c65350d372d5",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nalpha: invalidate the local context in flush_tlb_mm()\n\nflush_tlb_mm() has the same caller-CPU omission that was fixed in\nflush_tlb_page(): when the target mm is not the calling CPU's active_mm\nnothing happens locally, and smp_call_function() handles only the other\nCPUs, so this CPU may later reuse the old ASN together with the\ntranslations it still holds.\n\nThe active_mm test itself is left alone here. That path calls\nflush_tlb_current(), which loads a fresh context through\n__load_new_mm_context() rather than issuing a targeted tbi() against\nwhatever ASN happens to be loaded, so it does not depend on which context\nis current.\n\nThe uniprocessor implementation in asm/tlbflush.h already has the missing\nbranch. Counted over a fork-heavy run, flush_tlb_mm() was entered with the\nmm not this CPU's active_mm 2934 times, and 632 times while otherwise idle.\n\nThe proposed Alpha hugetlb support routes hugetlb invalidations through\nflush_tlb_range(), which calls this function. Unmapping or migrating a\nhugetlb folio from another context will also need this local invalidate.",
   "datePublished": "Nov 30, 2026, 1:23:15 PM",
-  "dateUpdated": "Nov 30, 2026, 1:23:15 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:39:45 AM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/def2772f486665f1144ec5aa347b26ac1fbdfc90",
     "https://git.kernel.org/stable/c/9941bdb511b7771f51190a10ae141088f8a9af92",

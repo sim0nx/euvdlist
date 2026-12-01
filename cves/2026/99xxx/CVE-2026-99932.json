@@ -3,8 +3,10 @@
   "enisaUuid": "c2c6964b-2174-3cf0-9460-2c6343060117",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nscsi: ufs: core: Remove completed-without-interrupt path in ufshcd_abort()\n\nIn SDB mode, a command that times out right as the controller finishes it\ncan be completed twice:\n\n 1. The command times out and scsi_timeout() schedules ufshcd_abort().\n\n 2. The controller finishes the command and clears its doorbell bit in\n    REG_UTP_TRANSFER_REQ_DOOR_BELL, while the completion handler has not\n    yet cleared BIT(tag) in hba->outstanding_reqs.\n\n 3. ufshcd_abort() sees the doorbell bit clear and calls\n    __ufshcd_transfer_req_compl() without clearing BIT(tag) in\n    hba->outstanding_reqs.\n\n 4. The normal completion handler or the logical unit reset that follows\n    sees BIT(tag) still set in hba->outstanding_reqs and completes the same\n    command a second time.\n\nThis branch only exists for a rare corner case, a completion interrupt that\nis lost or arrives late. Remove it to simplify the abort path and leave\nsuch a command to the SCSI error handler, like any other command that\ncannot be aborted. The cost is a slower recovery in this corner case, which\nis acceptable since it only happens after a timeout.",
   "datePublished": "Nov 30, 2026, 1:18:23 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:23 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:44:20 AM",
+  "baseScore": 7.0,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/7ac52a09bf8902b2a18998c652454227c3d3a9b9",
     "https://git.kernel.org/stable/c/5e208e3883fd79e841bd98d99ae9f3cfef5ad191",

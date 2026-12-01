@@ -3,8 +3,10 @@
   "enisaUuid": "cbd69bde-35ef-396e-83e0-4c000af8aeb6",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nublk: mark the io command cancelable before publishing it\n\nFETCH, COMMIT_AND_FETCH and NEED_GET_DATA publish the command in io->cmd\nbefore marking it cancelable. A cancel from the control path (STOP_DEV,\nQUIESCE_DEV) can complete it in between:\n\n  issue path                       control-path cancel\n  io->cmd = C\n                                   take C, io_uring_cmd_done(C):\n                                     C not marked, nothing to unlink\n  ublk_prep_cancel(C)\n    the completed C is linked on the cancelable list\n  ring exit: the cancel walk hits it \u2192 GPF (KASAN, with a delay added)\n\nMark the command before ublk_fill_io_cmd() publishes it. The handlers\nrun with uring_lock held, as io_uring's cancel walk does, so marking\ntakes no lock and the walk can't see a marked command before it is\npublished. smp_wmb() orders the mark before the io->cmd store; the\ncancel loads cmd with READ_ONCE(io->cmd) before reading cmd->flags.\n\nA marked command has to be completed by io_uring_cmd_done(), so a failed\nFETCH and the inline UBLK_IO_RES_OK of NEED_GET_DATA now do that. The CQE\nis the same.",
   "datePublished": "Nov 30, 2026, 1:23:28 PM",
-  "dateUpdated": "Nov 30, 2026, 1:23:28 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:40:01 AM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/f1de3e25aa13a74c6580cb922be3522c51407885",
     "https://git.kernel.org/stable/c/49e950f877abdf49427c252d328727a4fc9e8625",

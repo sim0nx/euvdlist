@@ -3,8 +3,10 @@
   "enisaUuid": "5961353c-25ac-3f9f-ba67-6e36e5c2fd52",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdgpu: drop the gang leader reference when freeing gang jobs\n\nEvery job of a gang except the leader holds a reference to the\nscheduled fence of the leader in job->gang_submit. Only\namdgpu_job_free(), used for jobs which never ran, drops it, so for every\ngang submission which completes the scheduler fence of the leader, and\nwith it its hardware fence, is leaked. amdgpu_job_free() in turn checks\nfor the leader only after drm_sched_job_cleanup() cleared the scheduler\nfence, so a leader freed there drops a reference it never took.\n\nOn navi31, 100 submissions of a GFX + COMPUTE gang grow the slab cache\ndrm_sched_fence is merged into by 60 to 180 objects each time, while\n100 GFX only submissions don't.\n\nUse amdgpu_job_free() for the jobs the scheduler frees too, and check\nfor the gang leader there before drm_sched_job_cleanup() clears the\nscheduler fence. As the scheduler clears the entity of the jobs it\npicked up, check for the scheduler fence instead to tell whether the job\nneeds cleaning up.\n\nKeep freeing the remaining IBs with amdgpu_job_free_resources() after\ndrm_sched_job_cleanup(), so that it frees them with the hardware fence or\nright away and not with the scheduler fence, which nobody signals for\njobs aborted after drm_sched_job_arm(), like a CS returning -EAGAIN.\n\nv2: unify amdgpu_job_free() and amdgpu_job_free_cb() (Christian), don't\n    free the remaining IBs with the scheduler fence\nv3: drop the comments (Christian)\nv4: free the IBs with amdgpu_job_free_resources() again (Christian)\n\n(cherry picked from commit df4d6d404d44bbc8fc850bc7f9f136a25dabf180)",
   "datePublished": "Nov 30, 2026, 1:17:47 PM",
-  "dateUpdated": "Nov 30, 2026, 1:17:47 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:43:56 AM",
+  "baseScore": 7.0,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/94f67beb15993066c97bd31d9c176b9fe00a9df9",
     "https://git.kernel.org/stable/c/5027839fd02b107d50a8fcbdb75b37c885f68a32",

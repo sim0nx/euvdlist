@@ -3,8 +3,10 @@
   "enisaUuid": "9d11e13d-01ec-310b-95d8-b0c2a85d9d62",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nRDMA/rxe: validate inline sge_offset in finish_packet() before indexing inline_data[]\n\nFor a user QP, rxe_post_send() takes the qp->is_user branch and\nnever runs init_send_wqe(), so\ndma.length/resid/num_sge/cur_sge/sge_offset all come straight from\nthe mmap'd SQ ring. In the inline send path finish_packet() uses\nsge_offset directly as an index:\n\n\tu8 *tmp = &wqe->dma.inline_data[wqe->dma.sge_offset];\n\tmemcpy(payload_addr(pkt), tmp, payload);\n\ninline_data is a flex array whose capacity is qp->sq.max_inline, but\nsge_offset is a u32 from user space, so the source pointer is\ndisplaced arbitrarily past the WQE and the memcpy reads out of\nbounds.\ncommit 126c757e4cd4 (\"RDMA/rxe: Validate num_sge/cur_sge before indexing wqe->dma.sge[]\")\nadded num_sge/cur_sge checks on the send path but not sge_offset, the\nthird attacker-controlled index in the same struct.\n\nRead sge_offset once with READ_ONCE() and bound it (and the payload\nthat follows it) by qp->sq.max_inline before indexing, so the value\nthat is validated is the value that is used.",
   "datePublished": "Nov 30, 2026, 1:34:00 PM",
-  "dateUpdated": "Nov 30, 2026, 1:34:00 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:42:28 AM",
+  "baseScore": 7.1,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H",
   "references": [
     "https://git.kernel.org/stable/c/d7bc85182be87f8a4a5418f12e3378d790cae630",
     "https://git.kernel.org/stable/c/5c231af4a0d14c125d7120f500ab71cd251cab36",

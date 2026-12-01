@@ -3,8 +3,10 @@
   "enisaUuid": "4a679e3c-17c0-3916-a348-cd54cd21649a",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntls: device: protect async RX resync state during device-down\n\ntls_device_rx_resync_new_rec() can run in process context with the\nsocket lock held, but without an RCU read lock: from the strparser work\nitem (tls_strp_work()) and from the receive paths (tls_rx_rec_wait(),\ntls_rx_rec_done()). The resync_async pointer belongs to the driver RX\ncontext, which tls_device_down() tears down from the netdev notifier\nwithout taking the socket lock; only the softirq entry to the parser is\nimplicitly inside an RCU section.\n\nIf the parser passes the TLS_RX_DEV_DEGRADED check before device-down\nsets it, tls_device_down() can complete synchronize_net() and delete the\ndriver context before the parser accesses resync_async->req or its\nrecord log. In the asynchronous stage the parser also writes the record\nlog, so this is a write to freed memory, not only a stale read. The RCU\nsection in tls_device_resync_rx() starts after those accesses and\ntherefore does not prevent the use-after-free.\n\nFound by code inspection; not reproduced. Hitting the window requires\nthe parser to be preempted between the DEGRADED check and the\nresync_async access across the device-down grace period and the\ndriver's teardown.",
   "datePublished": "Nov 30, 2026, 1:33:00 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:00 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:42:00 AM",
+  "baseScore": 7.0,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/13472de079a1ea57cb333c730bca271cc9ee2b4f",
     "https://git.kernel.org/stable/c/580b9f64349f6b9b4219d867cc568dbf5ad30c0a",

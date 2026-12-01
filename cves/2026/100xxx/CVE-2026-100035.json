@@ -3,8 +3,10 @@
   "enisaUuid": "3935dadc-6729-3387-98cb-2aa1340feb27",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nalpha: fix the local TLB invalidate in flush_tlb_page()\n\nflush_tlb_page() invalidates the calling CPU itself before asking the\nothers, and gates that on current->active_mm. For a non-executable vma\nthat means a targeted tbi(2, addr), which acts on the context currently\nloaded and is only guaranteed to invalidate the intended translations\nwhen the target mm's context is the loaded one. A lazy active_mm does\nnot establish that, so as in ipi_flush_tlb_page() the target mm's stale\ntranslations can survive, and nothing forces the old ASN to be retired\nafterwards.\n\nTest current->mm instead. A lazy caller then takes the flush_tlb_other()\nbranch added by the previous patch, retiring its local context. Adding\nthat branch first preserves the local invalidate at every step, including\non EV7 where a targeted tbi() against a foreign ASN appeared to work.\n\nWhich callers reach here with a foreign mm depends on the configuration.\nfolio_mkclean(), from the writeback flusher kworker that has no mm of its\nown, accounted for about half the calls during writeback of a shared\nmapping and none at all on anonymous memory. Those counts were measured\nwith CONFIG_COMPACTION=n: with COMPACTION=y, asm/pgtable.h overrides\nptep_clear_flush() to call migrate_flush_tlb_page(), which rendezvouses\nwith every CPU and handles the context itself, so folio_mkclean() does\nnot reach this function.",
   "datePublished": "Nov 30, 2026, 1:23:17 PM",
-  "dateUpdated": "Nov 30, 2026, 1:23:17 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:39:48 AM",
+  "baseScore": 7.0,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/5e5d66a01e9306419a8ee6a50eae96faef7362bf",
     "https://git.kernel.org/stable/c/f41baa3acba2a7c776b01bc71292e74ef4f159a3",

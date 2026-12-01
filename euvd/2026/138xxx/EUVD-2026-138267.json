@@ -3,8 +3,10 @@
   "enisaUuid": "3f98eb90-410b-34df-9b89-1e24c15f5c8e",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipv6: remove ifaddr from hash during ifdown list cleanup\n\naddrconf_ifdown() clears the address hash before snapshotting the\nper-device address list. A concurrent ipv6_add_addr() can publish an\naddress after the hash scan and before the list snapshot.\n\nThe ifdown path then removes the address from the device list and drops\nthe list-owned reference while it is still linked in the hash. Once the\nremaining references are released, inet6_ifa_finish_destroy() warns, but\na DEAD address continues to kfree_rcu(). The hash therefore points to\nfreed memory that later RCU walkers can dereference.\n\nThis follow-on was found by source review and was not separately\ntriggered at runtime.\n\nRemove each non-kept address from the hash immediately before removing\nit from the per-device list. Keeping it hashed through the delete\nnotification blocks same-address publication until NETDEV_DOWN has been\ndelivered. hlist_del_init_rcu() is safe when the earlier hash scan\nalready removed the address.\n\nThis handles a late publisher captured by the list snapshot. The next\nchange serializes publication with teardown so an add cannot miss both\nobservations. Both changes are required when backporting the complete fix.",
   "datePublished": "Nov 30, 2026, 1:18:50 PM",
-  "dateUpdated": "Nov 30, 2026, 1:18:50 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 1, 2026, 5:44:28 AM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/1bf8fa9aa30be0dece05a53f4a4830920520487d",
     "https://git.kernel.org/stable/c/cbcc4e9a51b55b67e43b3b5e910e3e798d25a37b",
