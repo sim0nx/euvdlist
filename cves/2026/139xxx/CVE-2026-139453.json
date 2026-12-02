@@ -3,7 +3,7 @@
   "enisaUuid": "3878fa2a-f0aa-3520-b551-54ea02450cf6",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: hda: Stop unsol events and jack polling before codec unbind\n\nAt unbinding a codec driver, hda_codec_driver_remove() calls the\ncodec's remove callback that releases the driver resources, followed\nby snd_hda_codec_cleanup_for_unbind().  Meanwhile, the unsolicited\nevents are processed asynchronously in bus->unsol_work, and\nsnd_hdac_bus_process_unsol_events() checks only codec->registered flag\nbefore calling the driver's unsol_event callback without the lock.\nSince codec->registered is cleared only in\nsnd_hda_codec_cleanup_for_unbind(), and there is no flush of the unsol\nwork at unbinding, the unsol event handler may run concurrently during\nthe running remove callback, which may lead to a UAF.  The same\nproblem applies to the jack polling work, which is canceled only after\nthe remove callback.\n\nFor addressing those races, introduce a new flag unsol_disabled to\nhdac_device, to be checked it in the unsol event worker, while a new\nhelper snd_hdac_device_disable_unsol() sets this flag and flushes the\npending unsol work.  The helper is called at hda_codec_driver_remove()\ntogether with the cancel of jackpoll_work to assure that no\nasynchronous jack handling can run.  The flag is cleared again at\nprobing the codec driver, while the events are still blocked by the\nregistered flag until the codec gets registered.",
   "datePublished": "Nov 30, 2026, 1:34:53 PM",
-  "dateUpdated": "Nov 30, 2026, 1:34:53 PM",
+  "dateUpdated": "Dec 2, 2026, 9:21:45 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d4e76b7b6f533462280cdfa9a3e5e2213ea42c42",
@@ -17,6 +17,16 @@
   "assigner": "Linux",
   "epss": 0.2,
   "enisaIdProduct": [
+    {
+      "id": "03a83092-ba48-303a-b64d-33f1a9cca897",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8a766a16ed90c4b3bd7afa6e1417f8d715db507 <f3607b6952ca9a5638eeef4f301daa7933ce24b1"
+    },
     {
       "id": "0e168adf-6b5d-39ae-830f-f867a6030a2c",
       "product": {
@@ -38,44 +48,24 @@
       "product_version": "patch: 7.3.6"
     },
     {
-      "id": "653cae55-92e1-3a34-a9bb-faa3def848c5",
+      "id": "5147138f-b460-311e-80d3-07585fb945c9",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.6"
+      "product_version": "4.1"
     },
     {
-      "id": "72effe81-0629-3653-9e6c-a0cba3fab561",
+      "id": "b3d25dde-d12c-3213-b42a-33d0d436c9fd",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <e651c7dea72ba4b2c90769022eaf9694d784739d"
-    },
-    {
-      "id": "806ceeeb-0dc5-339c-bd02-aa572c9476a7",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.18.65"
-    },
-    {
-      "id": "bcb6b746-63a7-3df1-baec-93f48eae6268",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <f3607b6952ca9a5638eeef4f301daa7933ce24b1"
+      "product_version": "patch: 0"
     },
     {
       "id": "cd4b5b62-ab41-310c-abe0-746ad4d8306c",
@@ -88,14 +78,24 @@
       "product_version": "patch: 7.4-rc1"
     },
     {
-      "id": "f3455e20-f313-3601-9cc0-9a222ebe3077",
+      "id": "ce771237-8edb-3314-b82e-1feb0ede929e",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <d4e76b7b6f533462280cdfa9a3e5e2213ea42c42"
+      "product_version": "d8a766a16ed90c4b3bd7afa6e1417f8d715db507 <d4e76b7b6f533462280cdfa9a3e5e2213ea42c42"
+    },
+    {
+      "id": "f8bbe50f-a451-3bc8-9392-0eb033f92096",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8a766a16ed90c4b3bd7afa6e1417f8d715db507 <e651c7dea72ba4b2c90769022eaf9694d784739d"
     }
   ],
   "enisaIdVendor": [

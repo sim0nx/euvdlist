@@ -3,7 +3,7 @@
   "enisaUuid": "09cb1180-bc88-3d0f-baab-1c07e11bcbb4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs: fix volume flag update races\n\nntfs_set_volume_flags() and ntfs_clear_volume_flags() both read\nvol->vol_flags outside any lock to compute the new value before handing\nit to ntfs_write_volume_flags(), which only takes ni->mrec_lock around\nthe actual write. The read-modify-write is therefore not atomic, and two\nconcurrent callers can lose an update: ntfs_sync_fs() may derive a\n\"clean\" value from vol->vol_flags while a writer concurrently records an\nerror and sets VOLUME_IS_DIRTY; the locked write then silently\noverwrites the freshly-set dirty bit. The on-disk volume looks clean\ndespite the recorded errors, so chkdsk will not run on the next mount\nand corrupted metadata can persist.\n\nFix by moving the read-modify-write inside the mrec_lock: pass the bits\nto set and to clear separately, and combine them with the current flag\nstate under the lock inside ntfs_write_volume_flags(). The set/clear\nhelpers pass only the bits to modify, not the complete flag state. The\nbit manipulation is done on CPU-endian values, and the result is\nconverted back to little-endian before storing it. The wrappers keep\ntheir signatures so callers are unchanged.",
   "datePublished": "Nov 30, 2026, 1:23:03 PM",
-  "dateUpdated": "Nov 30, 2026, 1:23:03 PM",
+  "dateUpdated": "Dec 2, 2026, 9:21:19 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a3f524d243100c952a44fdcd1382916609b49b03",
@@ -17,16 +17,6 @@
   "epss": 0.16,
   "enisaIdProduct": [
     {
-      "id": "5f08f4ef-da66-3c6b-8644-2dac0e7b24fe",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <a3f524d243100c952a44fdcd1382916609b49b03"
-    },
-    {
       "id": "7773649f-dc52-3679-b348-93c51a86f463",
       "product": {
         "name": "Linux",
@@ -37,14 +27,34 @@
       "product_version": "patch: 7.4-rc1"
     },
     {
-      "id": "9e1bcbd2-533c-3760-aa26-5a23aea528c0",
+      "id": "9b7e2bcb-700d-3f3c-912e-1b1033e5efbe",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.4"
+      "product_version": "6251f0b0de7d645e3591931ca4c11d8322c1866f <56a64ee0f99d4ca1756cf743f951c110d39401e5"
+    },
+    {
+      "id": "aca4b406-15ff-30df-aedd-2f14f81bd95b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6251f0b0de7d645e3591931ca4c11d8322c1866f <a3f524d243100c952a44fdcd1382916609b49b03"
+    },
+    {
+      "id": "b2212b25-bf8d-3b2e-9d88-011ccf57a3e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
     },
     {
       "id": "dfaade66-67c1-37da-87b4-bb635d50a4a9",
@@ -57,14 +67,14 @@
       "product_version": "patch: 7.3.4"
     },
     {
-      "id": "f4d699f5-27ff-3abe-b90d-a4612c577f8a",
+      "id": "e2dd246e-634d-3c74-b5a1-40ba9caa6f18",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <56a64ee0f99d4ca1756cf743f951c110d39401e5"
+      "product_version": "7.1"
     }
   ],
   "enisaIdVendor": [
