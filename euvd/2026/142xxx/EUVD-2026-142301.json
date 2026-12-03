@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142301",
   "enisaUuid": "16564bcd-e460-3500-bc2f-87a3081caada",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: control: Fix UAF in snd_ctl_elem_add() on card disconnect\n\nA use-after-free can be triggered via SNDRV_CTL_IOCTL_ELEM_ADD when a\nUSB audio card is disconnected while an ELEM_ADD ioctl is in flight.\n\nThe reproducer parks the ioctl thread inside copy_from_user() using\nuserfaultfd, then tears down the USB device.  Unlike every other\nALSA control _user handler (ELEM_INFO, ELEM_READ, ELEM_WRITE, TLV_*),\nsnd_ctl_elem_add_user() never calls snd_power_ref_and_wait(), so the\nparked thread holds no power reference.  snd_card_disconnect() therefore\ncannot observe it via snd_power_sync_ref() and proceeds unimpeded:\n\n  1. card->shutdown is set to 1\n  2. device_del(&card->card_dev) drops the kobject reference on the\n     parent USB interface device (card->dev = &intf->dev)\n  3. The USB core drops its own reference and calls device_release(),\n     freeing the struct usb_interface, including the embedded struct\n     device that card->dev points to\n\nWhen the userfaultfd is resolved and the thread resumes,\nsnd_ctl_elem_add() acquires controls_rwsem without checking\ncard->shutdown and calls __snd_ctl_add_replace().  Because the\nreproducer pre-registered the same control, the CTL_ADD_EXCLUSIVE\npath calls dev_err(card->dev, ...) on the freed USB interface:\n\n  KASAN: slab-use-after-free Read in __dev_printk\n\nAdd a card->shutdown guard immediately after acquiring controls_rwsem\nin snd_ctl_elem_add().  At that point card->shutdown is guaranteed to\nbe stable: snd_card_disconnect() sets it before freeing the parent\ndevice, and it never transitions back to 0.  A thread that acquired\nthe lock before disconnect sees shutdown=0 and holds the write lock\nthrough the rest of the operation, preventing concurrent disconnect\nfrom proceeding past its own controls_rwsem-less shutdown=1 store\n(which happened earlier, outside the lock) from racing with dev_err().",
-  "datePublished": "Dec 3, 2026, 6:30:34 AM",
-  "dateUpdated": "Dec 3, 2026, 6:30:34 AM",
+  "datePublished": "Dec 3, 2026, 3:11:30 AM",
+  "dateUpdated": "Dec 3, 2026, 3:11:30 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/67c618c90679b03ff615a003852ca43752fd3ee4",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/d93d8307024eb141c8d1b127c01c6c33f1a2d6c4",
     "https://git.kernel.org/stable/c/04d11c4db269e76ded488e650af9b70d523c6cee",
     "https://git.kernel.org/stable/c/aa7e5d71f90cb0048c0143ccdb6199acc2a6f66d",
-    "https://git.kernel.org/stable/c/d4febca239be3c91498762dd0535a87d4af1eabc",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-142800"
+    "https://git.kernel.org/stable/c/d4febca239be3c91498762dd0535a87d4af1eabc"
   ],
   "aliases": [
     "CVE-2026-142800",

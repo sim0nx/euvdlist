@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142140",
   "enisaUuid": "7319bab6-dc7c-3e13-bae3-0d5edc39025b",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nNFSD: Complete a cld upcall when the daemon closes the pipe\n\nOnce nfsdcld has read a whole upcall, rpc_pipe_read() unlinks the\nmessage from every pipe list, so the purges in rpc_pipe_release()\nand rpc_close_pipes() no longer reach it. cld_upcall_ops supplies no\n.release_pipe callback, and cld_pipe_destroy_msg() returns without\ncompleting the upcall because a downcall is expected to follow. A\ndaemon that exits between the read and the write therefore strands\nits waiter: the nfsd thread sleeps in TASK_UNINTERRUPTIBLE in\n__cld_pipe_upcall() and never returns, hung task warnings follow,\nand the server cannot be shut down.\n\nAdd a .release_pipe that completes every upcall the daemon has\nconsumed. cu_inflight distinguishes those from upcalls still queued\non the pipe, which the framework purges before it calls this\ncallback; cld_pipe_downcall() removes an upcall it accepts from\ncn_list under the same lock. Neither can be completed twice.\n\nFail the stranded upcall with -EPIPE rather than the -EAGAIN that\nmakes cld_pipe_upcall() retry. The daemon consumed the request, so\nwhether it acted on it before exiting is unknown.",
-  "datePublished": "Dec 3, 2026, 6:30:37 AM",
-  "dateUpdated": "Dec 3, 2026, 6:30:37 AM",
+  "datePublished": "Dec 3, 2026, 3:23:38 AM",
+  "dateUpdated": "Dec 3, 2026, 3:23:38 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/80833ea9970a7f05ea2dcb69b66930aad3acf4cf",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/5be823bedc67f9babb856d24c3370b23bc9b1f6b",
     "https://git.kernel.org/stable/c/51ad0a04107f509cbc640564e0075cbed4ff9f71",
     "https://git.kernel.org/stable/c/5c9944dc69356a8fa4dcad0254fa62e488e950b3",
-    "https://git.kernel.org/stable/c/2a83fcb50f3c25c493cc4389619340fefe9d6ac4",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-142884"
+    "https://git.kernel.org/stable/c/2a83fcb50f3c25c493cc4389619340fefe9d6ac4"
   ],
   "aliases": [
     "CVE-2026-142884",

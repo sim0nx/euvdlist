@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142070",
   "enisaUuid": "b812dcc7-215d-371b-8e43-eb10b085c429",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nkgdb: Fix buffer overflow in the 'm' packet handler\n\ngdb_cmd_memread() passes the length of the 'm' packet straight to\nkgdb_mem2hex(), which hex-encodes the reply into\nremcom_out_buffer[BUFMAX] without checking that the reply fits. A\nclient on the KGDB I/O console can ask for a read of any size, and\nthe hex encoding runs off the end of the buffer. kgdb_mem2hex() takes\nthat length as an int count, so 2^31 truncates to a negative value\nand copy_from_kernel_nofault() is handed buf + count as its\ndestination.\n\nOn x86 BUFMAX is 1024, so a read of 512 bytes overruns by the single\nbyte that terminates the hex string:\n\n  BUG: KASAN: global-out-of-bounds in kgdb_mem2hex+0x1dd/0x230\n  Write of size 1 at addr ffffffff87651780 by task sh/1\n  ...\n  The buggy address belongs to the variable:\n   remcom_out_buffer+0x400/0x420\n\nBounds check the length before the hex encoding:\n\n\t\tif (length > (BUFMAX - 1) / 2) {\n\t\t\terror_packet(remcom_out_buffer, -EINVAL);\n\t\t\treturn;\n\t\t}\n\ngdbstub_msg_write() already bounds the count it hex-encodes\nagainst BUFMAX. Reads over the limit never returned valid data,\nso an error reply loses nothing.",
-  "datePublished": "Dec 3, 2026, 6:30:34 AM",
-  "dateUpdated": "Dec 3, 2026, 6:30:34 AM",
+  "datePublished": "Dec 3, 2026, 3:20:39 AM",
+  "dateUpdated": "Dec 3, 2026, 3:20:39 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/45713e6218a0ae6e64a098593abaeab330ed476a",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/1397005178f69365f94457f1a402835f5e498008",
     "https://git.kernel.org/stable/c/129119bb1c3dba3c47bc620a831355dbd1451c7b",
     "https://git.kernel.org/stable/c/61485a6e004eaf84d5ee4d7eb27501247ce77524",
-    "https://git.kernel.org/stable/c/ac0159129e2cb99a70c4b80cfbf58d03e092dc7b",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-142820"
+    "https://git.kernel.org/stable/c/ac0159129e2cb99a70c4b80cfbf58d03e092dc7b"
   ],
   "aliases": [
     "CVE-2026-142820",
