@@ -2,15 +2,17 @@
   "id": "EUVD-2026-142351",
   "enisaUuid": "6f665030-666b-38a2-b91f-477cfc25afbb",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Destroy callee-local dynptrs on subprog return\n\nA data slice is valid only while the specific dynptr that produced it\nremains valid. prepare_func_exit() copies a subprogram return value into\nthe caller and then frees the callee state without applying the normal\ndestruction semantics to dynptrs in the callee stack.\n\nA callee can therefore derive a slice from a local dynptr, return or spill\nthe slice into its caller, and then let the dynptr disappear with the\ncallee frame. The slice retains the id of a dynptr that is no longer in the\nverifier state, so the verifier continues to accept accesses through it.\n\nBefore the object relationship refactor, bpf_dynptr_data() slices from\nreferenced dynptrs also carried the shared reference id, allowing a later\nrelease to catch some of these escaped slices. The refactor made those\nslices precise children of their source dynptr and exposed the missing\nteardown as an accepted stale access even after the shared resource is\nreleased.\n\nAdd destroy_dynptrs_in_stack_slots() to apply the existing dynptr teardown\nto an inclusive range of stack slots. Reuse it for dynptr initialization,\nvariable-offset stack writes, and the entire callee stack before freeing\nthe frame. The teardown rejects losing the last dynptr for a referenced\nresource and invalidates the dynptr and all its descendants, including\nslices held in the caller. Propagate errors through prepare_func_exit().\n\nReuse the existing teardown API and diagnostic. Update the affected\ncallback test expectation in this change so the commit remains test-clean.",
-  "datePublished": "Dec 3, 2026, 3:26:11 AM",
-  "dateUpdated": "Dec 3, 2026, 3:26:11 AM",
+  "datePublished": "Dec 3, 2026, 6:30:39 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:39 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/abf9f320f9d615358a768aa7b238dbedb79f566c",
-    "https://git.kernel.org/stable/c/b65cc81792eb07436879d9f0be8ebd18a78fffb4"
+    "https://git.kernel.org/stable/c/b65cc81792eb07436879d9f0be8ebd18a78fffb4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142942"
   ],
   "aliases": [
-    "CVE-2026-142942"
+    "CVE-2026-142942",
+    "GHSA-8r4q-f5wx-jwh5"
   ],
   "assigner": "Linux",
   "epss": 0.0,

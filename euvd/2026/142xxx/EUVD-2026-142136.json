@@ -2,16 +2,18 @@
   "id": "EUVD-2026-142136",
   "enisaUuid": "02a39853-40c6-35e9-b9e5-79c09a316eaf",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_alloc: mark pages freed by __free_pages_core() as not tagged\n\nOnlining hotplugged memory (e.g., a dev_dax device bound to kmem) with\nCONFIG_MEM_ALLOC_PROFILING_DEBUG triggers:\n\n  alloc_tag was not set\n  WARNING: ./include/linux/alloc_tag.h:166 at __pgalloc_tag_sub+0x1fc/0x254\n  Call trace:\n   __pgalloc_tag_sub+0x1fc/0x254 (P)\n   __free_pages_ok+0x14c/0x6ac\n   __free_pages_core+0xa8/0x188\n   generic_online_page+0x14/0x20\n   online_pages+0x220/0x3b0\n   memory_subsys_online+0xfc/0x198\n   device_online+0x58/0xe0\n   state_store+0xf0/0xf8\n\nPages entering the buddy through __free_pages_core() have never been\nallocated, so their allocation tag references are NULL.  The free path,\n__free_pages_prepare() -> pgalloc_tag_sub(), expects a valid tag or a\nCODETAG_EMPTY mark and warns otherwise.  Paths feeding never-allocated\npages into the buddy are therefore expected to mark them with\nclear_page_tag_ref() first, like init_cma_reserved_pageblock() and\nfree_reserved_pages() do; of __free_pages_core()'s callers only\nmemblock_free_pages() clears the tag ref itself, and the hotplug\nonlining path was missed.\n\nSince all __free_pages_core() callers free never-allocated pages, mark the\nhead page as not tagged in __free_pages_core() itself instead of relying on\neach caller, and drop the now-redundant clearing from\nmemblock_free_pages().",
-  "datePublished": "Dec 3, 2026, 3:23:36 AM",
-  "dateUpdated": "Dec 3, 2026, 3:23:36 AM",
+  "datePublished": "Dec 3, 2026, 6:30:37 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:37 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d7f18d77ba2af6180279a44bea23f95616814ddf",
     "https://git.kernel.org/stable/c/c9f177a1e17e546fc144f4da4699a8eb78fb717e",
     "https://git.kernel.org/stable/c/1193e0a0ccd9bb3f32cae12b6ffa1f817985d28d",
-    "https://git.kernel.org/stable/c/b6732c6d43139ea56de8bc62e87ace8543ef784f"
+    "https://git.kernel.org/stable/c/b6732c6d43139ea56de8bc62e87ace8543ef784f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142880"
   ],
   "aliases": [
+    "GHSA-c48g-x6j2-xqpm",
     "CVE-2026-142880"
   ],
   "assigner": "Linux",

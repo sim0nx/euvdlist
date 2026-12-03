@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142079",
   "enisaUuid": "44b7572e-4f77-32b1-b4dd-2e48ecb1ce34",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amd/display: don't WARN when removing an unallocated MST payload\n\n[Why]\nOn an MST teardown that runs through the reset path\n(dcn31_reset_hw_ctx_wrap -> link_set_dpms_off -> deallocate_mst_payload),\nfill_dc_mst_payload_table_from_drm() is asked to remove a payload whose\nvcpi is not present in link->mst_stream_alloc_table and trips:\n\n  WARNING: .../amdgpu_dm_helpers.c:275 fill_dc_mst_payload_table_from_drm\n\nThis is a legitimate case, not an error: deallocate_mst_payload() can be\ncalled for a stream whose MST payload was never programmed into DC's\nHW-maintained table (a new stream created for a modeset whose enable\nnever completed, as already documented in deallocate_mst_payload()).\nThere is simply nothing to remove.\n\n[How]\nDrop the ASSERT and fall through to the fill loop, which rebuilds the\nallocation table from the remaining entries. The table ends up unchanged,\nwhich is correct: the payload being removed was never in it.\n\nNote the loop must not early-return here - the caller passes a zeroed\nproposed_table, so returning early would zero the whole link's table and\ndrop the other MST streams sharing the link.\n\n(cherry picked from commit 88a27f624dc0ebc14a7ab274a84d977ce8513cb6)",
-  "datePublished": "Dec 3, 2026, 3:20:46 AM",
-  "dateUpdated": "Dec 3, 2026, 3:20:46 AM",
+  "datePublished": "Dec 3, 2026, 6:30:35 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:35 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/fa4dbb65d5fafa60566860e2475cc4a67c428380",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/df504bf02c92d3cdaee88aeac6d7c0eb0c0d6b15",
     "https://git.kernel.org/stable/c/87a531b56f2b8992e6082c2e57ec034548bd11d4",
     "https://git.kernel.org/stable/c/bbfdf51b12908be615287a7fab5bead8cade346a",
-    "https://git.kernel.org/stable/c/b18a7c6d75bcc883b39497863cc88c9ef4c6c85f"
+    "https://git.kernel.org/stable/c/b18a7c6d75bcc883b39497863cc88c9ef4c6c85f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142829"
   ],
   "aliases": [
+    "GHSA-wghg-p2qj-c9hh",
     "CVE-2026-142829"
   ],
   "assigner": "Linux",

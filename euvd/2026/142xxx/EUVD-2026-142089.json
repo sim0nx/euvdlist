@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142089",
   "enisaUuid": "72add7c7-c939-32aa-953a-2ac43ce6fcf5",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nplatform/x86: hp-wmi: fix heap OOB read and memory corruption in hp_wmi_perform_query()\n\nhp_wmi_perform_query() evaluates an ACPI WMI method and expects a\nstruct bios_return header in the returned buffer. However, it only\nchecks that the ACPI object type is ACPI_TYPE_BUFFER without verifying\nthat obj->buffer.length is at least sizeof(*bios_return) (8 bytes).\n\nIf the firmware or ACPI method returns a buffer shorter than 8 bytes:\n\n1. bios_return->return_code at offset 4 reads out of bounds from the\n   allocated ACPI buffer slab.\n\n2. If return_code evaluates to 0 and outsize is non-zero,\n   (int)(obj->buffer.length - sizeof(*bios_return)) evaluates to a\n   negative integer (e.g. -8 for a 0-length buffer). actual_outsize is\n   set to this negative value and passed to memcpy(buffer, ...,\n   actual_outsize), where the signed negative value is cast to\n   size_t (e.g. 0xfffffffffffffff8), attempting to copy ~18 Exabytes\n   and triggering an immediate kernel crash. Additionally,\n   memset(buffer + actual_outsize, ...) performs an out-of-bounds\n   write before buffer.\n\nFix this by ensuring obj->buffer.length is at least sizeof(*bios_return)\nbefore accessing the return code, and compute actual_outsize safely\nusing min_t(u32, ...), which is sound specifically because the guard\nabove already rules out obj->buffer.length being smaller than\nsizeof(*bios_return) by the time that subtraction runs.",
-  "datePublished": "Dec 3, 2026, 3:20:51 AM",
-  "dateUpdated": "Dec 3, 2026, 3:20:51 AM",
+  "datePublished": "Dec 3, 2026, 6:30:35 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:35 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a61a396669a052b6484057cc7425aa65d3fe7f24",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/56b4fa4d435e1ec52257692289cef9bff1bc79ce",
     "https://git.kernel.org/stable/c/d904db0a4d32bd49cff2476bf11cf0715c444804",
     "https://git.kernel.org/stable/c/d2f87a7eb3de026deb7ddc859758a0ca27cc88ed",
-    "https://git.kernel.org/stable/c/6dea092b261f04d632411c2be52d13190f5f67b1"
+    "https://git.kernel.org/stable/c/6dea092b261f04d632411c2be52d13190f5f67b1",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142839"
   ],
   "aliases": [
+    "GHSA-w27v-jwmc-m6qm",
     "CVE-2026-142839"
   ],
   "assigner": "Linux",

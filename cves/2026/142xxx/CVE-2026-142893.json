@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142302",
   "enisaUuid": "b20b3dc7-9207-3cc2-b11e-6445600ec851",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Fix out-of-bounds btf->types write for split BTF\n\nbtf_add_type() stores the types of a BTF in btf->types[], which can hold at\nmost BTF_MAX_TYPE entries.  The types of a split BTF get IDs start_id ..\nstart_id + nr_types - 1, so only BTF_MAX_TYPE - start_id of them fit, but\nneither the limit check nor the size used to grow the array accounts for\nstart_id: the check is an equality test against BTF_MAX_TYPE\n('start_id + btf->types_size == BTF_MAX_TYPE') and the new size is clamped\nto BTF_MAX_TYPE.\n\nThe check therefore only fires if the array happens to grow to exactly\nBTF_MAX_TYPE - start_id entries.  Otherwise, if the module has more than\nBTF_MAX_TYPE types, the array is filled up to BTF_MAX_TYPE entries.  The\nnext type that needs to be added reallocates the array to the same size,\nafter which btf->types_size no longer equals btf->nr_types and the growth\npath is not taken anymore, so every following type is written past the end\nof the array:\n\n  BUG: unable to handle page fault for address: ffffc90006200000\n  RIP: 0010:btf_add_type+0x74/0x270\n  Call Trace:\n   btf_check_all_metas\n   btf_parse_module\n\nBound both the array size and the limit check by BTF_MAX_TYPE - start_id.\nBase BTF (start_id == 0) is unaffected.",
-  "datePublished": "Dec 3, 2026, 3:25:44 AM",
-  "dateUpdated": "Dec 3, 2026, 3:25:44 AM",
+  "datePublished": "Dec 3, 2026, 6:30:37 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:37 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0c94c0a9ee19a3a1ca46e5c9a2e9a4900278c0ff",
@@ -12,9 +12,11 @@
     "https://git.kernel.org/stable/c/e6583935e3bf07e2a75af622d675afc20e3ddb59",
     "https://git.kernel.org/stable/c/2752532f5f9a292457a31090a62334f5ef40e0b4",
     "https://git.kernel.org/stable/c/edf4ae4ba4e7fabc1003c66aacaad2529769573f",
-    "https://git.kernel.org/stable/c/6c476d2b73056ed151c3f8b884c627c75999ed7c"
+    "https://git.kernel.org/stable/c/6c476d2b73056ed151c3f8b884c627c75999ed7c",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142893"
   ],
   "aliases": [
+    "GHSA-c6mx-535v-9336",
     "CVE-2026-142893"
   ],
   "assigner": "Linux",

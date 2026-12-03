@@ -2,16 +2,18 @@
   "id": "EUVD-2026-142352",
   "enisaUuid": "e66ea100-70b9-34c6-90c3-9a3c2c166790",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nASoC: amd: acp3x-es83xx: Keep an owned codec device reference\n\nacpi_get_first_physical_node() returns a borrowed device pointer. The\nprivate data allocation failure path in acp3x_es83xx_probe() puts that\npointer despite not owning a reference. The successful path also saves the\nborrowed pointer for later card operations.\n\nThis was reproduced on current mainline with failslab restricted to the\nreal static callback. The rejected devm_kzalloc() returned -ENOMEM, and\nnormal codec platform-device unregister then produced a KASAN\nslab-use-after-free in device_del(), with allocation in\nacpi_create_platform_device() and release in acpi_unbind_one().\n\nUse acpi_bus_get_primary_device() to acquire the reference while the\nphysical-node lock is held. After allocating private data, register a\ndevres put action before publishing the pointer. This balances action\nallocation and later probe failures, keeps the saved pointer alive during\ncard use, and drops the reference after ASoC card unregister during\nsuccessful teardown. The existing OOM put now correctly balances the owned\nlookup.\n\nThe same filtered KASAN guest with this change reached the same -ENOMEM and\nunregister path without KASAN, WARNING, Oops or panic. The test directly\ninvoked the production callback and did not emulate a complete ACP/ASoC\ncard or physical Huawei hardware.",
-  "datePublished": "Dec 3, 2026, 3:26:12 AM",
-  "dateUpdated": "Dec 3, 2026, 3:26:12 AM",
+  "datePublished": "Dec 3, 2026, 6:30:39 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:39 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/107a5028b008c937e6347b1682691c180579beb3",
     "https://git.kernel.org/stable/c/60263bba81e08d7b4c9d7d8f10699d0fec0cfec5",
     "https://git.kernel.org/stable/c/cba4fbc02480f6ab797b45119bb1a05012bbe80e",
-    "https://git.kernel.org/stable/c/095025078dc3a1b4f0fcdc8b8d9dcb4d192a2a14"
+    "https://git.kernel.org/stable/c/095025078dc3a1b4f0fcdc8b8d9dcb4d192a2a14",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142943"
   ],
   "aliases": [
+    "GHSA-4926-8q59-4x9h",
     "CVE-2026-142943"
   ],
   "assigner": "Linux",

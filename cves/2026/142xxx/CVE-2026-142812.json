@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142062",
   "enisaUuid": "786f3322-53ad-304f-8ab9-0d0ecb2e6f8a",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: rc: fintek-cir: process a full RX buffer instead of overflowing it\n\nfintek_get_rx_ir_data() drains the CIR RX FIFO into fintek->buf[], which\nholds RX_BUF_LEN (32) bytes, for as long as CIR_STATUS reports pending\nRX data:\n\n\tdo {\n\t\tsample = fintek_cir_reg_read(fintek, CIR_RX_DATA);\n\t\t...\n\t\tfintek->buf[fintek->pkts] = sample;\n\t\tfintek->pkts++;\n\t\t...\n\t} while (status & rx_irqs);\n\nNothing bounds fintek->pkts. If the hardware reports data for more than\nRX_BUF_LEN reads in one interrupt, the loop writes past the end of\nbuf[], starting with the pkts counter that follows it in struct\nfintek_dev.\n\nHand a full buffer to fintek_process_rx_ir_data(), which parses the\nsamples and resets fintek->pkts, before storing the next sample. This\nkeeps the parser state consistent and drops no samples. The loop still\nrelies on the status register to terminate.\n\nThe driver does not document the hardware FIFO depth, so it is not\nknown whether a working device can trigger this.\n\nFound by static analysis tool CodeQL.",
-  "datePublished": "Dec 3, 2026, 3:17:43 AM",
-  "dateUpdated": "Dec 3, 2026, 3:17:43 AM",
+  "datePublished": "Dec 3, 2026, 6:30:34 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:34 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/acee0a8e501ec3ba1687e67e62c797745262757c",
@@ -13,10 +13,12 @@
     "https://git.kernel.org/stable/c/114c870480277554bf8242a14fa136347da81aef",
     "https://git.kernel.org/stable/c/d5e446e0a0541bf76e6e157a310f370699731cfd",
     "https://git.kernel.org/stable/c/0b7c968ec9b9d53734cc102260cc211b55ae0d8c",
-    "https://git.kernel.org/stable/c/d1febef1bcfa7bbc401729f994c375b91a833911"
+    "https://git.kernel.org/stable/c/d1febef1bcfa7bbc401729f994c375b91a833911",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142812"
   ],
   "aliases": [
-    "CVE-2026-142812"
+    "CVE-2026-142812",
+    "GHSA-jpwj-fq29-cx58"
   ],
   "assigner": "Linux",
   "epss": 0.0,

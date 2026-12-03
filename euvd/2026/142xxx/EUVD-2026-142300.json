@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142300",
   "enisaUuid": "e3caf207-4afb-39fe-9af2-c9d3c76a489c",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngenirq: Move interrupt thread exit_work object to irqaction\n\nirq_thread() registers irq_thread_dtor() as exit task_work using a\nstack-allocated callback_head.  On normal interrupt thread exit, this work\ngets cancelled and never runs.\n\nOn x86, an abnormal interrupt thread exit (e.g. handler oops) discards the\nstack, including the callback_head, while that callback_head is still\npending. By the time exit_task_work() runs, the stack memory formerly\nbacking callback_head is already clobbered.\n\n  irq_thread()                      <-- on_exit_work allocated\n    ** IRQ handler faults **\n    oops_end()\n      rewind_stack_and_make_dead()  <-- on_exit_work freed\n  make_task_dead()\n    do_exit(SIGSEGV)\n      ...\n      exit_shm()                    <-- on_exit_work clobbered\n      ...\n      exit_task_work()              <-- stack use-after-free\n        exit_shm()+0x30             <-- wild jump to return addr\n\nThus, a benign threaded IRQ oops (e.g. a NULL pointer deref) is\nturned into a wild jump. This is caught by kernel IBT:\n\n  ** first fault **\n  Oops: general protection fault, kernel NULL pointer dereference 0x3c0: 0000 [#1] SMP NOPTI\n  ...\n  ** second fault **\n  Missing ENDBR: exit_shm+0x30/0x1c0\n  kernel BUG at arch/x86/kernel/cet.c:133!\n  ...\n   ? task_work_run+0x5c/0x90\n   ? do_exit+0x209/0x460\n   ? rewind_stack_and_make_dead+0x16/0x20\n  ...\n  note: irq/165-AudioDS[1427] exited with irqs disabled\n  Fixing recursive fault but reboot is needed!\n\nFix this by storing the callback_head in struct irqaction.  The irqaction\nis only freed once irq_thread_dtor() finishes.",
-  "datePublished": "Dec 3, 2026, 3:11:29 AM",
-  "dateUpdated": "Dec 3, 2026, 3:11:29 AM",
+  "datePublished": "Dec 3, 2026, 6:30:34 AM",
+  "dateUpdated": "Dec 3, 2026, 6:30:34 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/48341a13911defd7575b03fac312642151ce0367",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/18d9bba2ae291657a87c85eb3a4f82b73147e55e",
     "https://git.kernel.org/stable/c/e1b124226d55bc62b24b8f825b220d9b48b324bc",
     "https://git.kernel.org/stable/c/62fa0acd3bd87d6d9a59bbbef101c6fbf3db297d",
-    "https://git.kernel.org/stable/c/89a9e003a2ef73f67dff03dfd59e0a5474b56b0b"
+    "https://git.kernel.org/stable/c/89a9e003a2ef73f67dff03dfd59e0a5474b56b0b",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142799"
   ],
   "aliases": [
+    "GHSA-wwqr-6pqc-978m",
     "CVE-2026-142799"
   ],
   "assigner": "Linux",
