@@ -3,7 +3,7 @@
   "enisaUuid": "d71175bf-0549-3fe1-8ad9-89cd0abbc7c3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nALSA: pcm: Remove channel-map controls before freeing substreams\n\nA late HDA codec bind on an already registered card builds new PCMs\nbefore registering them. add_std_chmaps() publishes generic channel-map\ncontrols during this BUILD stage. If an earlier chmap succeeds and a\nlater allocation fails, probe cleanup frees the BUILD PCM while the\ncard's control device remains accessible.\n\nThese generic controls are added directly by snd_pcm_add_chmap_ctls();\nsnd_hda_ctls_clear() only removes codec-tracked mixer controls. BUILD\ndevices also skip dev_disconnect. snd_pcm_free_stream() then frees the\nsubstreams before free_chmap() withdraws their generic control:\n\n  Late HDA codec bind / rollback        Control GET on the live card\n  ------------------------------       ----------------------------\n  hda_codec_driver_probe()\n    snd_hda_codec_build_pcms()\n      PCM is BUILD\n    snd_hda_codec_build_controls()\n      add_std_chmaps()\n        publish an earlier chmap\n        later allocation: -ENOMEM\n    snd_hda_codec_cleanup_for_unbind()\n      snd_hda_ctls_clear()\n        generic chmap remains\n      codec_release_pcms()\n        snd_device_free()\n          BUILD: skip dev_disconnect\n          snd_pcm_free_stream()\n            kfree(substream)\n                                       snd_ctl_elem_read()\n                                         down_read(controls_rwsem)\n                                         pcm_chmap_ctl_get()\n                                           walk freed substream\n            free_chmap()\n              snd_ctl_remove()\n                wait for GET\n                                         up_read(controls_rwsem)\n\nThe control read lock cannot protect a substream already freed before\ncontrol removal starts. The failure above occurs before\nsnd_card_register(), so the PCM has not transitioned out of BUILD.\n\nMove free_chmap() before the substream free loop. Its snd_ctl_remove()\nwithdraws the control and drains readers under controls_rwsem before any\nsubstream is released. Normal registered-device disconnect already\nremoves the control, so the later call remains harmless on that path.",
   "datePublished": "Nov 30, 2026, 1:33:16 PM",
-  "dateUpdated": "Nov 30, 2026, 1:33:16 PM",
+  "dateUpdated": "Dec 3, 2026, 3:33:05 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/736881539d313a92fd5b67cc80ed0e0906d1f9d3",
@@ -43,16 +43,6 @@
       "product_version": "patch: 7.3.6"
     },
     {
-      "id": "18fa0c19-b121-3aa7-9ca9-7a3b10175aac",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <d7245e5c7b6c4419f811494298215b07657e30e2"
-    },
-    {
       "id": "3499212a-6e39-3d5b-9b9a-f30159ad7599",
       "product": {
         "name": "Linux",
@@ -63,14 +53,34 @@
       "product_version": "patch: 6.1.193"
     },
     {
-      "id": "35bdf44b-78ff-34cb-b852-3eec86b51cba",
+      "id": "381d05db-6857-3c68-bb8c-f8d0fa41f9ac",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <7c445a41b80be76d4474baef3e65ae5c815fae8f"
+      "product_version": "43506e749d3f8d7e012a1bc4cb57b18a03ecfee6"
+    },
+    {
+      "id": "3b20d1bd-765e-3709-bfbe-e473c0fcb3bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "180cb74b64ec9ef6e5d637a2c1479e3dfb55a1d3"
+    },
+    {
+      "id": "469dcfcb-9931-33f1-8619-f26a901a5e7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <7c445a41b80be76d4474baef3e65ae5c815fae8f"
     },
     {
       "id": "51cb2b4e-982c-3e98-86c7-7a7dd9a2d502",
@@ -83,14 +93,24 @@
       "product_version": "patch: 5.15.226"
     },
     {
-      "id": "6df56352-2738-31e8-a8c3-81f4a3454bce",
+      "id": "6baadd81-0d60-3b45-b385-a571da0643a8",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <476a4e4dbd11635a4e00f0c2a9ef2e5a370f3d26"
+      "product_version": "4.7"
+    },
+    {
+      "id": "70f1173d-ce6b-3850-b48a-169b14ea05c7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <d5dd05c1f72a95d8ab06828d7272a185ad2b9185"
     },
     {
       "id": "7afc0789-81d5-3cf2-bb14-46db9deb14cb",
@@ -103,16 +123,6 @@
       "product_version": "patch: 6.18.65"
     },
     {
-      "id": "7d5d766e-14bd-3cd1-86e7-e2b3a5671bdc",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <d80f03e41802c0605be48e6759659e10cf3117bd"
-    },
-    {
       "id": "7ea35d26-8d00-35a1-9e17-28c16c0e1185",
       "product": {
         "name": "Linux",
@@ -121,16 +131,6 @@
         }
       },
       "product_version": "patch: 5.10.275"
-    },
-    {
-      "id": "82565772-c7dd-3816-960a-5709e38df368",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <df6fe78536c7ffd33381a789563495f757cd521c"
     },
     {
       "id": "8dacd10b-8588-3b68-a5d2-9bb690441730",
@@ -143,34 +143,44 @@
       "product_version": "patch: 7.4-rc1"
     },
     {
-      "id": "ae58ae38-3dc4-3dd5-82da-cd778d827a79",
+      "id": "a18d0211-0a36-3bc1-a789-65fdee8c9964",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <736881539d313a92fd5b67cc80ed0e0906d1f9d3"
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <476a4e4dbd11635a4e00f0c2a9ef2e5a370f3d26"
     },
     {
-      "id": "c2783725-1eae-32b8-a62e-fb928d66ac60",
+      "id": "b55b16a3-2fed-3407-b067-ab841c82de33",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <da3978f32236816cdaed20079c9c7d9d088eeed8"
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <736881539d313a92fd5b67cc80ed0e0906d1f9d3"
     },
     {
-      "id": "d07bd1fc-eab7-3391-8a80-5aab9eb78e9b",
+      "id": "b9cfd18e-efca-3c6c-be9e-91b6124834cd",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "3.7"
+      "product_version": "4.6.5 <4.7"
+    },
+    {
+      "id": "c6887270-945b-30fa-af25-87298d5d7d65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c88e9adfdb62bf9728dd853c5144d7a7bc0d81a9"
     },
     {
       "id": "d1eeed88-ba29-36e9-aeb2-8f97125b3879",
@@ -183,6 +193,36 @@
       "product_version": "patch: 6.6.163"
     },
     {
+      "id": "db569640-19c8-3af3-afed-dbed4c451f57",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <d80f03e41802c0605be48e6759659e10cf3117bd"
+    },
+    {
+      "id": "e345811a-c796-389b-af76-0e35a9b41291",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <da3978f32236816cdaed20079c9c7d9d088eeed8"
+    },
+    {
+      "id": "e5ddc456-9713-34ae-8f73-309dcf0b97e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.4.16 <4.5"
+    },
+    {
       "id": "e677a1e3-dda4-3ef4-9054-8ffecf9da544",
       "product": {
         "name": "Linux",
@@ -193,14 +233,54 @@
       "product_version": "patch: 6.12.119"
     },
     {
-      "id": "fd3f1093-ba3a-366c-9959-caa1b745fac5",
+      "id": "e686136e-237f-346b-abde-68bcadcb60ed",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "2d3391ec0ecca37efb6bc995906292f47522b471 <d5dd05c1f72a95d8ab06828d7272a185ad2b9185"
+      "product_version": "4.1.30 <4.2"
+    },
+    {
+      "id": "ec64a789-2091-30c9-a045-c34810e9feff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.16.39 <3.17"
+    },
+    {
+      "id": "ef000923-baf5-373b-b98a-2fcd8810d2dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <d7245e5c7b6c4419f811494298215b07657e30e2"
+    },
+    {
+      "id": "fb6c3a31-2f70-3602-9436-fc47670e3e83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a8ff48cb70835f48de5703052760312019afea55 <df6fe78536c7ffd33381a789563495f757cd521c"
+    },
+    {
+      "id": "ff7c2720-c26c-39f4-aa6b-b8f1ee2b9c58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c09ac6e799b8661f871ff50be7bf13fdce94180"
     }
   ],
   "enisaIdVendor": [

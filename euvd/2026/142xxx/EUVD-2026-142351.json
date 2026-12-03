@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142351",
+  "enisaUuid": "6f665030-666b-38a2-b91f-477cfc25afbb",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Destroy callee-local dynptrs on subprog return\n\nA data slice is valid only while the specific dynptr that produced it\nremains valid. prepare_func_exit() copies a subprogram return value into\nthe caller and then frees the callee state without applying the normal\ndestruction semantics to dynptrs in the callee stack.\n\nA callee can therefore derive a slice from a local dynptr, return or spill\nthe slice into its caller, and then let the dynptr disappear with the\ncallee frame. The slice retains the id of a dynptr that is no longer in the\nverifier state, so the verifier continues to accept accesses through it.\n\nBefore the object relationship refactor, bpf_dynptr_data() slices from\nreferenced dynptrs also carried the shared reference id, allowing a later\nrelease to catch some of these escaped slices. The refactor made those\nslices precise children of their source dynptr and exposed the missing\nteardown as an accepted stale access even after the shared resource is\nreleased.\n\nAdd destroy_dynptrs_in_stack_slots() to apply the existing dynptr teardown\nto an inclusive range of stack slots. Reuse it for dynptr initialization,\nvariable-offset stack writes, and the entire callee stack before freeing\nthe frame. The teardown rejects losing the last dynptr for a referenced\nresource and invalidates the dynptr and all its descendants, including\nslices held in the caller. Propagate errors through prepare_func_exit().\n\nReuse the existing teardown API and diagnostic. Update the affected\ncallback test expectation in this change so the commit remains test-clean.",
+  "datePublished": "Dec 3, 2026, 3:26:11 AM",
+  "dateUpdated": "Dec 3, 2026, 3:26:11 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/abf9f320f9d615358a768aa7b238dbedb79f566c",
+    "https://git.kernel.org/stable/c/b65cc81792eb07436879d9f0be8ebd18a78fffb4"
+  ],
+  "aliases": [
+    "CVE-2026-142942"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3550a83f-fa82-32ab-93c3-e797918b59ac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "53179519-32d6-31dd-8850-13e0ec402c09",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "b6db7fd9-7c43-3320-b376-89a8477703c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b8713b27-647b-3b82-80f3-d81ad5b5a99c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "308c7a0ae8859b34d9d90a3dff953b2d14242145 <abf9f320f9d615358a768aa7b238dbedb79f566c"
+    },
+    {
+      "id": "dddc45e4-f31f-35d0-8cdb-f075bb132618",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "308c7a0ae8859b34d9d90a3dff953b2d14242145 <b65cc81792eb07436879d9f0be8ebd18a78fffb4"
+    },
+    {
+      "id": "deada432-7a49-3260-ab11-66110b6a58ab",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5cc2abdc-193d-3112-8e7a-11ed2a1ed5f9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142335",
+  "enisaUuid": "a804890f-a6cf-3337-87b0-e8f5dd7726ec",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmd/raid5: give the io_unit slab caches per-array names\n\nBoth raid5 log backends create their io_unit slab cache per array but\nname it after the struct:\n\n\tppl_conf->io_kc = KMEM_CACHE(ppl_io_unit, 0);\n\tlog->io_kc      = KMEM_CACHE(r5l_io_unit, 0);\n\nKMEM_CACHE() passes the stringified type as the cache name, so every\narray that enables PPL or attaches a journal asks for a cache called\n\"ppl_io_unit\" or \"r5l_io_unit\".  With two such arrays live at the same\ntime the second one trips kmem_cache_sanity_check():\n\n  kmem_cache of name 'ppl_io_unit' already exists\n  WARNING: mm/slab_common.c:112 at __kmem_cache_create_args+0xae/0x460\n   ppl_init_log+0x285/0x1310 drivers/md/raid5-ppl.c:1363\n   log_init drivers/md/raid5-log.h:138 [inline]\n   raid5_change_consistency_policy+0x255/0x740 drivers/md/raid5.c:9141\n   consistency_policy_store+0x7f/0x230 drivers/md/md.c:5883\n   md_attr_store+0x3b7/0x640 drivers/md/md.c:6158\n\nwhich is reachable by any user that can write \"ppl\" to\nmd/consistency_policy on two arrays, and equally by assembling two\njournalled arrays.  The cache is created and destroyed correctly on\nevery path, so this is a name collision only - duplicate names confuse\nslabtop and /proc/slabinfo, which is what the check is there to catch.\n\nBuild the name from the array instead, the way grow_stripes() already\ndoes for the stripe_head cache in this driver, and fall back to the\nmddev pointer for dm-raid where mdname() is the constant \"mdX\".  The\nbuffer is sized like conf->cache_name[] because mdname() can return up\nto DISK_NAME_LEN bytes.\n\nThe explicit size/align arguments keep what KMEM_CACHE() expanded to,\nso object layout does not change.",
+  "datePublished": "Dec 3, 2026, 3:26:02 AM",
+  "dateUpdated": "Dec 3, 2026, 3:26:02 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f3a61fafd0f785a98796fdc3af652a8b1f4432d5",
+    "https://git.kernel.org/stable/c/22144451431b8f8e507b66d4ddbd183ae0658620",
+    "https://git.kernel.org/stable/c/e1e94f812edfdd0fe05b21ce1737763d6e005b3e",
+    "https://git.kernel.org/stable/c/96858e2308431ff5678e0e6fab1a06e19f3d95da"
+  ],
+  "aliases": [
+    "CVE-2026-142926"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "05834498-9836-3db6-9fa3-c6a0a5582c0f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6bed0ef0a808164f51197de062e0450ce6c1f96 <e1e94f812edfdd0fe05b21ce1737763d6e005b3e"
+    },
+    {
+      "id": "261e5a21-b08f-321b-bfd6-1c5e5d159882",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6bed0ef0a808164f51197de062e0450ce6c1f96 <f3a61fafd0f785a98796fdc3af652a8b1f4432d5"
+    },
+    {
+      "id": "2629d073-d85e-3959-ac6a-f82bc4696ac2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6bed0ef0a808164f51197de062e0450ce6c1f96 <96858e2308431ff5678e0e6fab1a06e19f3d95da"
+    },
+    {
+      "id": "26efe53e-6c65-34c7-8fb6-7a04ca1ac1d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.4"
+    },
+    {
+      "id": "823dec02-9bd0-3c3f-9619-2324854717d7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "867a77ca-8099-372d-9322-42fb0ecfb850",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6bed0ef0a808164f51197de062e0450ce6c1f96 <22144451431b8f8e507b66d4ddbd183ae0658620"
+    },
+    {
+      "id": "8f09df11-19f8-3484-9e26-d4ca0e2b96d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a5dbbc85-ea3b-3d3b-b62a-b748f039576f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "c082fd5e-253f-36b4-9710-7e45b466f3bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "fe15184a-29f5-396f-8330-9c34fe8f0e93",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "525398fc-7ea4-3799-9e59-e554277a6f03",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

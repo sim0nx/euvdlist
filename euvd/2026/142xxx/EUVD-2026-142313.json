@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142313",
+  "enisaUuid": "ce4efb43-152a-3414-8d73-9c693f4e1702",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nveth: clear rx queue hint in veth_xmit\n\nWith more tx queues on one end of a veth pair than rx queues on the\nother, and RPS or generic XDP enabled on the receiving end, we get:\n\n    veth1 received packet on queue 2, but number of RX queues is 2\n    WARNING: net/core/dev.c:5212 at get_rps_cpu+0x560/0x1360\n    Call Trace:\n     <TASK>\n     netif_rx_internal+0x1af/0x4c0\n     __netif_rx+0x99/0x350\n     veth_xmit+0x713/0xca0\n     dev_hard_start_xmit+0x166/0x5f0\n     __dev_queue_xmit+0x1797/0x42d0\n     ip_finish_output2+0xa34/0x1f40\n     __ip_finish_output+0x510/0x7e0\n     ip_finish_output+0x2f/0x320\n     ip_output+0x17a/0x3f0\n     ip_send_skb+0x1bc/0x220\n     ......\n\nEasy to hit with \"ethtool -L veth0 tx 4\", \"ethtool -L veth1 rx 2\",\nrps_cpus set on veth1 and a few flows sent over the pair [1].\n\nveth_xmit() uses skb->queue_mapping to pick the peer rq, but never\nclears it before veth_forward_skb(), so the rx side still sees the tx\nqueue index. Everything on the rx side that goes through\nskb_get_rx_queue(), like get_rps_cpu() and netif_get_rxqueue() for\ngeneric XDP, takes it as a recorded rx queue and warns once it is out\nof range.\n\nClear it before handing the skb to the peer:\n\n- It is the tx queue index of this device, it says nothing about the\n  rx queue of the peer.\n\n- The two sides don't even agree on the encoding. The tx side stores\n  the index as is, the rx side stores index + 1 so that 0 can mean\n  \"not recorded\". So tx queue k is read back as rx queue k - 1, and\n  tx queue 0 as \"not recorded\".\n\n- Commit 710ad98c363a (\"veth: Do not record rx queue hint in\n  veth_xmit\") already decided that veth should not pass any queue\n  hint to the peer. There is no tx->rx queue mapping to preserve, so\n  nothing is lost by clearing it.\n\nOn NETDEV_TX_BUSY the skb goes back to the qdisc, which looks up the\ntxq from skb->queue_mapping to decide when to retry, so restore it\nthere, next to the existing __skb_push().\n\n[1]: https://lore.kernel.org/netdev/156834bb-8e40-496e-9443-9d515fa18eab@linux.dev/",
+  "datePublished": "Dec 3, 2026, 3:25:50 AM",
+  "dateUpdated": "Dec 3, 2026, 3:25:50 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/539bf961c11392022fc581357a965d9b1330687e",
+    "https://git.kernel.org/stable/c/bdd3535781fb0508b3715fa04c930e5224d20407",
+    "https://git.kernel.org/stable/c/8277f6db255e1d4f51225d3e517902a80fe6727a",
+    "https://git.kernel.org/stable/c/1b1c0e87cfe78d731bbab99c9c018655980b6790"
+  ],
+  "aliases": [
+    "CVE-2026-142904"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "22853867-bb12-3ce9-9832-3d64cd11ca58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "48ac6bd3-037b-3c7b-87b6-546d82942b5f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "689384ee-995c-327c-a640-17812d9ddb8c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "7c2ffbfc-ed5d-3bd3-9cec-1c025f43c61d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76ff5cc91935c51fcf1a6a99ffa28b97a6e7a884 <539bf961c11392022fc581357a965d9b1330687e"
+    },
+    {
+      "id": "8a5b057a-08c9-397b-9fba-e778f72c2362",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "9a20166e-3605-3c50-ac32-ce74132c0a23",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.6"
+    },
+    {
+      "id": "9cb5d3cb-a997-37b1-ab1e-5958533cfc84",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76ff5cc91935c51fcf1a6a99ffa28b97a6e7a884 <1b1c0e87cfe78d731bbab99c9c018655980b6790"
+    },
+    {
+      "id": "afb25b3b-3b01-3683-9d37-29f62bf15409",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "caa480f2-afd8-3fe1-91c6-7e71d44b3298",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76ff5cc91935c51fcf1a6a99ffa28b97a6e7a884 <8277f6db255e1d4f51225d3e517902a80fe6727a"
+    },
+    {
+      "id": "e3cbdda5-2561-3e60-a442-a7d4b8552fc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76ff5cc91935c51fcf1a6a99ffa28b97a6e7a884 <bdd3535781fb0508b3715fa04c930e5224d20407"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "47714c7a-2b64-3520-a3d7-96de515aa82d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
