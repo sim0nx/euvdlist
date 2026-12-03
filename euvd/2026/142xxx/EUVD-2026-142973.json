@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142973",
+  "enisaUuid": "677cd7a7-71bb-3a86-aae0-cf3ee37972a4",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsched_ext: Reject scx_bpf_destroy_dsq() in tracing programs\n\nscx_bpf_destroy_dsq() takes the target user DSQ's raw spinlock. However,\nit is in scx_kfunc_ids_any, which is also registered for\nBPF_PROG_TYPE_TRACING.\n\nFor an active root scheduler without ops.sub_attach, the compatibility\npath in scx_prog_sched() lets an unassociated tracing program resolve to\nthat scheduler. The tracing program can then call\nscx_bpf_destroy_dsq() while the target DSQ lock is already held.\n\nFor example, a scheduler which mixes FIFO and priority-queue insertions\ninto a user DSQ triggers scx_error() from scx_dispatch_enqueue() while\nholding that DSQ's lock. scx_claim_exit() emits sched_ext_exit before\nthe lock is released:\n\n  scx_dispatch_enqueue()\n    raw_spin_lock(&dsq->lock)\n    scx_error()\n      scx_claim_exit()\n        trace_sched_ext_exit()\n          tracing BPF program\n            scx_bpf_destroy_dsq(dsq_id)\n              destroy_dsq()\n                raw_spin_lock_irqsave(&dsq->lock)\n\nThe tracing program recursively acquires the same raw spinlock and locks\nup the CPU. Because the tracepoint runs before scx_finish_exit(),\ndisable_irq_work is not queued and the scheduler cannot enter its normal\ndisable path.\n\nReject scx_bpf_destroy_dsq() from tracing programs at verification time.\nThe kfunc remains available to SCX struct_ops and syscall programs.",
+  "datePublished": "Dec 3, 2026, 9:21:50 AM",
+  "dateUpdated": "Dec 3, 2026, 9:21:50 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d4d807353bf3760122340065bad5a2d0a86c06a9",
+    "https://git.kernel.org/stable/c/4c2e0751d5e6d181a5b9b2a8ada869b5bee66a83"
+  ],
+  "aliases": [
+    "CVE-2026-143323"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1231d949-99fd-3d72-bb6c-893de1676afe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f0e1a0643a59bf1f922fa209cec86a170b784f3f <4c2e0751d5e6d181a5b9b2a8ada869b5bee66a83"
+    },
+    {
+      "id": "3ba3f1d6-a346-3057-8abd-f9686b3587eb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "abfef416-dd58-393e-a25e-b72363b324f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12"
+    },
+    {
+      "id": "c51f67b0-912c-3998-92fc-336765352ff7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f0e1a0643a59bf1f922fa209cec86a170b784f3f <d4d807353bf3760122340065bad5a2d0a86c06a9"
+    },
+    {
+      "id": "d6e091a3-acaf-3246-9fb1-4f5945edfdc6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "e4669c31-4a0f-3ea1-93b6-803491c10432",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "05c6495f-8a07-3e01-ac8a-f6f9417b8b65",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

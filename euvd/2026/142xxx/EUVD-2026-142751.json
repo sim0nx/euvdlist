@@ -1,0 +1,191 @@
+{
+  "id": "EUVD-2026-142751",
+  "enisaUuid": "fc851ecf-ddd7-3348-a7ce-a08bda64efce",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnetfilter: xt_recent: do not call remove_proc_entry() under recent_lock\n\nrecent_proc_net_exit() removes the /proc/net/xt_recent/<name> entries of\na dying network namespace while holding spin_lock_bh(&recent_lock).\nremove_proc_entry() may sleep: proc_entry_rundown() waits until every\ntask that is still inside the entry's file operations has left. A reader\nof such an entry is counted in by proc_reg_read() before\nrecent_seq_start() takes recent_lock. So if a read is in flight when the\nnamespace is torn down, cleanup_net() sleeps in atomic context holding\nthe spinlock that the reader is spinning on, and neither side can ever\nmake progress.\n\nAn unprivileged user can trigger this from a user namespace by adding a\nrule with the \"recent\" match and reading its proc file while the\nnamespace is being destroyed. As recent_lock is global, every later\nattempt to take it spins forever too: the spinning can spread to all\nCPUs, and network namespace teardown stops system-wide.\n\n  BUG: sleeping function called from invalid context at\n    kernel/sched/completion.c:116\n   #3: (recent_lock){+...}-{3:3}, at: recent_net_exit+0x2b/0x140\n  Workqueue: netns cleanup_net\n  Call Trace:\n   proc_entry_rundown+0x185/0x1b0\n   remove_proc_entry+0x21a/0x520\n   recent_net_exit+0x7f/0x140\n   cleanup_net+0x414/0x8f0\n  ...\n  rcu: INFO: rcu_preempt self-detected stall on CPU\n  Call Trace:\n   queued_spin_lock_slowpath+0x313/0xc20\n   recent_seq_start+0x87/0x1b0\n   seq_read_iter+0x265/0x11e0\n   proc_reg_read+0x1ab/0x270\n\nFix by taking recent_mutex instead of recent_lock. According to\ncommit a0e889bb1bdc (\"[NETFILTER]: recent match: fix \"sleeping function\ncalled from invalid context\"\"), recent_mutex is the lock to use here: it\nprotects recent_net->tables and was introduced so that proc entries are\ncreated and removed without recent_lock held, because those calls may\nsleep. hashlimit_proc_net_exit() does the same for xt_hashlimit.",
+  "datePublished": "Dec 3, 2026, 9:19:41 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:41 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/dc506b04fae57d3ed5e5f33948f244a75f9162ec",
+    "https://git.kernel.org/stable/c/99af6f583b94de3c0a6a0ba2d4e09d67d91f32a7",
+    "https://git.kernel.org/stable/c/c76b5331ff0e4cf7e7fd174d705ae6b70d03daa8",
+    "https://git.kernel.org/stable/c/520977f1606b8de1d62ed0cf13e5195d13864b3e",
+    "https://git.kernel.org/stable/c/de330c35537af8c94398c0b2a0e835fc7b628eb8",
+    "https://git.kernel.org/stable/c/17c2e41736b62cfe444c64d67860b1fbc1e886ac"
+  ],
+  "aliases": [
+    "CVE-2026-143134"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "028eb997-2392-3a87-badc-d43f0822f72f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <520977f1606b8de1d62ed0cf13e5195d13864b3e"
+    },
+    {
+      "id": "05ba5ae5-22f7-3e9e-aada-84a5fee017f9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <c76b5331ff0e4cf7e7fd174d705ae6b70d03daa8"
+    },
+    {
+      "id": "21b056a7-591a-3928-bfc2-3e811d365555",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "341da77a-5e7f-3566-a274-bedfb205803b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <17c2e41736b62cfe444c64d67860b1fbc1e886ac"
+    },
+    {
+      "id": "44c7234c-39ec-3e68-a150-3040fccb49a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "66588508-7fb2-3972-a687-948bfe1d4ebb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "71658933-aa47-365d-ba50-5f7536757278",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "98dbbfa183f5abbbe582c1ba53b8bfac9e7ed37e"
+    },
+    {
+      "id": "7652b744-6db4-3c80-a8ab-04ab8fb5483f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "9531f927-39b1-33fa-b145-a0e8a2ce690a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <de330c35537af8c94398c0b2a0e835fc7b628eb8"
+    },
+    {
+      "id": "a0e70e93-73c4-3855-981c-701949436c02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "a55f334f-985c-35d1-bb0c-a12a62a7be16",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "a5e0ae55-5801-3361-8400-f0127c9e3c8c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <dc506b04fae57d3ed5e5f33948f244a75f9162ec"
+    },
+    {
+      "id": "ac11c793-599a-349d-9e3b-09378acca4ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "d7e169e7-550a-3341-b775-cc8f8332e70d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "665e205c16c1f902ac6763b8ce8a0a3a1dcefe59 <99af6f583b94de3c0a6a0ba2d4e09d67d91f32a7"
+    },
+    {
+      "id": "eaf74970-3b3d-39c5-a641-76801ae86556",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.8"
+    },
+    {
+      "id": "ef297639-e960-3c5b-8d54-26d875aff6f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.7.6 <3.8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4011c83d-384a-3e2c-8c3a-8dfe1cf201eb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

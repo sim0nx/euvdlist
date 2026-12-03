@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142770",
+  "enisaUuid": "457012bf-f4ab-3b3a-afb5-dfd75b40bcc7",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: free saved_syn after an RCU grace period\n\ntcp_reqsk_record_syn() allocates saved_syn separately from its request\nsocket. bpf_sock_ops_get_syn() can load that pointer while processing a\nretransmitted SYN under RCU.\n\nThere are two ownership transfers which can let another CPU reclaim the\nallocation while such a reader is still using it.\n\nFirst, tcp_move_syn() transfers req->saved_syn to a newly created child\nsocket. The child can be closed and tcp_saved_syn_free() can reclaim the\nallocation before a reader of the old request finishes.\n\nSecond, inet_reqsk_clone() shallow-copies request_sock during request\nmigration. After reqsk_migrate_reset() clears the old request pointer, the\nmigrated clone owns it. However, a reader which already loaded the pointer\nfrom the old request can still be using it when the clone is released.\n\nI found this through LLM-assisted concurrency fuzzing.\n\nMark the request-socket saved_syn pointer as RCU protected and use RCU\naccessors for its reads and updates. Keep the full-socket pointer plain\nbecause all of its accesses hold the socket lock. Embed an rcu_head in\nstruct saved_syn and use kfree_rcu() in both teardown paths. This lets a\nrequest-side reader which loaded the object before an ownership transfer\nfinish.\n\nThis follows commit e3f33b0a1d89 (\"ipv4: free inet_opt and ireq_opt\nafter an RCU grace period\"), which fixed the same ownership-transfer\npattern for IPv4 options.\n\nThe issue was confirmed with KASAN on v7.3-16007-g36aad21d50d1 using\ntemporary kernel instrumentation to widen the reader and request-migration\nwindow. KASAN reported a slab-use-after-free read in\nbpf_sock_ops_get_syn(), with the allocation freed by __reqsk_free() from\nreqsk_timer_handler(). The same explicit migration test completed without\na report with deferred reclamation. A patched kernel without the delay\ninstrumentation also completed a successful migration and seven saved-SYN\nreads without a KASAN report.",
+  "datePublished": "Dec 3, 2026, 9:19:55 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:55 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d5e87d39681a48250e40fcd24e780a981a32adbc",
+    "https://git.kernel.org/stable/c/2b9fd1a0abf0c1c7200be7a33cfeeca1c68089b6"
+  ],
+  "aliases": [
+    "CVE-2026-143153"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "098f9f56-4734-3dcb-9c42-8cb54e988906",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <2b9fd1a0abf0c1c7200be7a33cfeeca1c68089b6"
+    },
+    {
+      "id": "5fbb1495-db7b-3510-9ee8-0c9a5017de70",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "70a7acfd-dc25-32aa-8f34-c6a62ed4c184",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "93b7a5f9-840b-3811-85a9-045a757b6a44",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10"
+    },
+    {
+      "id": "99bb1e1d-f5e4-3539-82de-fbbfb8d2a604",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <d5e87d39681a48250e40fcd24e780a981a32adbc"
+    },
+    {
+      "id": "9d2cb686-efa3-3b9c-989b-3bc778a4c3c5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "25a8655d-cfc2-33ae-ba6a-fe416bd03c37",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

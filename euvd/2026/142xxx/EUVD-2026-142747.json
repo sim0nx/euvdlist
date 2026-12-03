@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142747",
+  "enisaUuid": "7a60a187-f54e-3874-9cae-5f7624262033",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/sched: act_ife: encode configured zero metadata values\n\nReported by shaos <shawnq1@163.com> with a reproducer for the 32-bit\ncase, which was reproduced and verified in our test environment.\n\nThe issue:\nife_check_meta_u32() and ife_check_meta_u16() both reserve eight bytes\nof metadata for a configured value even when that value is zero, but the\nmatching encoder returns without calling ife_tlv_meta_encode(). The\nencoder therefore writes neither the TLV header nor its value, while the\nenclosing IFE length still includes the reserved bytes, exposing stale\nskb headroom contents to the peer.\n\nThe 32-bit helper has been present since the IFE action was introduced\n(v4.6); the 16-bit helper was added with the 16-bit metadata helpers used\nby the skbtcindex callback (v4.9). Both defects predate the oldest\nsupported stable kernel (5.10), so they are fixed together in this patch.\nEach hunk keeps its own Fixes: tag for provenance.\n\nThe fix:\nEncode any configured value, including zero; skip the TLV only when\nthere is neither a configured nor a runtime value. The runtime fallback\nis unchanged.\n\nA raw TCA_IFE_METALST netlink request is needed to express the\nconfigured zero: the IFE_META_SKBMARK attribute carries four zero\npayload bytes for the u32 helper, and IFE_META_TCINDEX two zero payload\nbytes for the 16-bit helper (not an absent or zero-length attribute).\nStock tc cannot build these requests; \"use mark 0x0\" emits no mark\nattribute and \"allow mark\" emits a zero-length one.\n\nConditions to recreate the bug:\nCONFIG_NET_ACT_IFE=y, CONFIG_NET_IFE_SKBMARK=y,\nCONFIG_NET_IFE_SKBTCINDEX=y, CONFIG_NET_CLS_MATCHALL=y,\nCONFIG_NET_SCH_INGRESS=y, CONFIG_USER_NS=y, CONFIG_NET_NS=y,\nCONFIG_VETH=y. In a fresh user and network namespace create a veth pair\nand attach clsact to the egress side. Install a matchall filter whose\nife encode action carries a zero skb mark (or a zero tcindex) in\nTCA_IFE_METALST. Send a frame through the veth and inspect the IFE\nmetadata in the received frame. The metadata region is eight bytes but\nholds neither a valid TLV header nor a value; it exposes prior headroom\ncontents. Setting the value to a nonzero one does not trigger the leak.\nThe namespace needs CAP_NET_ADMIN; no additional privilege is required.\nWith the fix the zero TLVs are 0001000800000000 (u32) and\n0005000600000000 (u16).",
+  "datePublished": "Dec 3, 2026, 9:19:38 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:38 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/be110f7d7c4a8cf978ff720f2d759d47aa64d8c7",
+    "https://git.kernel.org/stable/c/0c0b0215b8879806210234052f9790a0531fda69",
+    "https://git.kernel.org/stable/c/289268b8ac0fc8b7a443b0a69c109533761de286",
+    "https://git.kernel.org/stable/c/b0f2e314b55d84c2f775843bcc3e625e6c5ba1bc",
+    "https://git.kernel.org/stable/c/fbecb50e6e7ada17bf3896c541b36054e7e5302f",
+    "https://git.kernel.org/stable/c/7d02c07c738bf5c4b9a7d7ef498fbf465c446853"
+  ],
+  "aliases": [
+    "CVE-2026-143130"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03e09162-3793-3cd9-981f-a4b97b3d5905",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.6"
+    },
+    {
+      "id": "12c380ad-893d-3a64-a132-22f8bba9cb9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <289268b8ac0fc8b7a443b0a69c109533761de286"
+    },
+    {
+      "id": "135fa755-6866-3e9f-899c-b2390e16cc14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5c7e07ef-baa9-3561-a334-951739e451d7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <be110f7d7c4a8cf978ff720f2d759d47aa64d8c7"
+    },
+    {
+      "id": "6c894390-73c2-30f7-8708-a91b72e7975f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <0c0b0215b8879806210234052f9790a0531fda69"
+    },
+    {
+      "id": "795b74f9-9af4-3190-b505-a5064d74156d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "9aa7cf17-1235-3126-843c-ca2164c2f5bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "a0f2d32a-4bfe-37bf-9ad1-58e9b10f92bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "b53d0481-c4e4-35b7-8d5c-2ce9e5e8e6f9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <b0f2e314b55d84c2f775843bcc3e625e6c5ba1bc"
+    },
+    {
+      "id": "bcf00c36-2671-3093-8e4a-a2a070941274",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <7d02c07c738bf5c4b9a7d7ef498fbf465c446853"
+    },
+    {
+      "id": "d22b1680-00e5-3d1c-9120-ea24cc738ee5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "ef3f252f-1530-392a-8f65-4623ca858cf3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef6980b6becb1afd9d82a4f043749a10ae81bf14 <fbecb50e6e7ada17bf3896c541b36054e7e5302f"
+    },
+    {
+      "id": "f9a4e440-2985-38bb-a3d2-877428d3cb25",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "ff52dac1-10cf-3d4d-98d1-e1d0acd0a837",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "3906185b-5e83-34d7-90c8-c7d4819a5b7b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

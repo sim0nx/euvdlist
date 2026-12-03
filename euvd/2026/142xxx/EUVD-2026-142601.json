@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142601",
+  "enisaUuid": "b0f5f5ee-070e-3ac8-ae36-9d7e81a5415c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: gadget: u_serial: fix NULL deref in gs_close() after failed open\n\ngs_close() opens with\n\n\tstruct gs_port *port = tty->driver_data;\n\t...\n\tspin_lock_irq(&port->port_lock);\n\nand never checks port.  gs_open() assigns tty->driver_data only on the\nport.count 0 -> 1 edge, so any failure earlier in gs_open() leaves it NULL,\nand tty_open() calls tty_release(), and hence ->close(), when ->open()\nfails.\n\nsyzbot hit exactly this on arm64.  Fault injection failed the kfifo_alloc()\nof the write buffer in gs_open():\n\n   __kfifo_alloc_node+0x10c/0x208 lib/kfifo.c:44\n   gs_open+0x144/0x514 drivers/usb/gadget/function/u_serial.c:636\n   tty_open+0x404/0x89c drivers/tty/tty_io.c:2137\n\nand the tty core's close of the failed open then took port_lock through\nthe NULL port:\n\n  BUG: unable to handle kernel paging request in gs_close\n  KASAN: null-ptr-deref in range [0x00000000000003a0-0x00000000000003a7]\n  Call trace:\n   spin_lock_irq include/linux/spinlock.h:372 [inline]\n   gs_close+0xac/0x65c drivers/usb/gadget/function/u_serial.c:698\n   tty_release+0x2c4/0xffc drivers/tty/tty_io.c:1745\n   tty_open+0x46c/0x89c drivers/tty/tty_io.c:2146\n\nReturn early instead.  There is nothing to release when the open never got\nfar enough to claim the port.\n\nUnlike the check reverted by commit f6c7bc4a6823 (\"Revert \"usb: gadget:\nu_serial: Add null pointer check in gs_start_io\"\"), this is not hiding a\nrace: the tty core calls ->close() for an ->open() that failed by design,\nso driver_data is legitimately unset on that path.",
+  "datePublished": "Dec 3, 2026, 9:17:16 AM",
+  "dateUpdated": "Dec 3, 2026, 9:17:16 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ece1756e054ffcb38a8aab7d0ab7d0e02e65dd99",
+    "https://git.kernel.org/stable/c/ce8c7b4b562aa7c3847145dc2e3a2d0953a054b2",
+    "https://git.kernel.org/stable/c/63b69946c0de838af7324a504766fa13ad947d3d",
+    "https://git.kernel.org/stable/c/ea6e4e3a7c8453674337c7773cf3b101f328c876",
+    "https://git.kernel.org/stable/c/d010585071193e268c4152df2b3281255280529b",
+    "https://git.kernel.org/stable/c/ea6cf69ad03c8d85138830c0d2c3b946b5ae231d"
+  ],
+  "aliases": [
+    "CVE-2026-142985"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0d67ee54-0a6e-3890-bc1d-80677f87ade0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "1f3e6fa3-629d-3de1-a0bc-c4c0280752b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <63b69946c0de838af7324a504766fa13ad947d3d"
+    },
+    {
+      "id": "230225f1-dd3a-3374-b15f-fb238e6b66e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "60128485-f8e4-35c8-8e69-1d0c62021aa8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "8d9fad9e-e11b-3241-a54a-1fbb4e38a956",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "9abac8e6-7bfd-3648-8a99-c47c17fddbf7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <ce8c7b4b562aa7c3847145dc2e3a2d0953a054b2"
+    },
+    {
+      "id": "b972beaa-4d12-3c84-9727-58dbea55cc88",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "c018351f-c103-3cd6-ba96-207899a27da6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <ea6cf69ad03c8d85138830c0d2c3b946b5ae231d"
+    },
+    {
+      "id": "d8dd213c-13c6-36ad-9a80-99fe2d3ea93e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <ece1756e054ffcb38a8aab7d0ab7d0e02e65dd99"
+    },
+    {
+      "id": "e668d8a7-9dd4-3161-a3a5-7c6d7e09acdc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "ebd7a7b0-522b-3515-9476-41e7893b193e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <d010585071193e268c4152df2b3281255280529b"
+    },
+    {
+      "id": "ed0a7745-606c-3b05-8cf8-7653a729a7df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.27"
+    },
+    {
+      "id": "eea05cbe-83b6-3392-9fe7-d1045afd119a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c1dca562be8ada614ef193aa246c6f8705bcd6b9 <ea6e4e3a7c8453674337c7773cf3b101f328c876"
+    },
+    {
+      "id": "f24fff5f-3acb-301c-90d0-95b5d283d669",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "16e6564f-6f0f-3011-b2e1-b90ef2019dda",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

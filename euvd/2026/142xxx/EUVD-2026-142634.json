@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142634",
+  "enisaUuid": "dd15c70c-ea14-3924-b8d5-36cdcae08032",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndm zoned: back off when reclaim cannot make progress\n\nWhen a reclaim pass cannot make progress, dmz_reclaim_work() still ends\nwith dmz_schedule_reclaim(). If the target is idle, dmz_should_reclaim()\nkeeps returning true, the work is queued again with no delay and the\nworker spins on the same failing pass. This patch handles two such\ncases:\n\n  - dmz_do_reclaim() fails with -ENOSPC because no free zone is\n    available to copy the data into, for example on a target without\n    cache zones that has no free sequential zone left. The next patch\n    also makes this the expected result when an idle target with cache\n    zones has random zones but no free sequential zone.\n  - dmz_do_reclaim() finds no zone it can lock for reclaim and returns\n    -EBUSY. Since commit 90a9b8693f1b (\"dm zoned: reclaim random zones\n    when idle\"), dmz_should_reclaim() returns true on an idle target\n    whenever the total number of random (and cache) zones is non-zero,\n    whether or not any of them holds data. Each pass then also runs\n    dmz_check_dev(), which checks every device for media events (a TEST\n    UNIT READY on SCSI disks).\n\nThe -EBUSY loop lasts as long as the target stays idle; it ends when a\npass finishes while the target is busy and has enough free zones. On\nthree 27 TB host-managed SATA drives used as md RAID5 members (7.2.10\nwith the module built out of tree, all random zones free, target idle\nfor 300 seconds, kprobes attached, two other drives on the controller\nbeing zero-filled), each member's SCSI device counted about 108,000\nrequests per second with the stock module and the system used about\n915 s of CPU time, against about 46 s with this series. libata completes\nTEST UNIT READY in software, so these counters do not measure commands\nsent to the drives; the cost is CPU time.\n\nWhen a pass fails with -ENOSPC or -EBUSY, retrying at once is unlikely\nto make progress: re-arm the idle poll instead, so that reclaim is\nretried after DMZ_IDLE_PERIOD unless a zone allocation or a \"reclaim\"\nmessage queues it earlier. On a busy target, zone allocations can\nrestart reclaim immediately when free space is low enough to require\nreclaim. Re-arming also keeps the poll running after a complete idle\ndrain. The poll can still stop after a pass that ends while reclaim is\nnot needed; that is unchanged.\n\nSkip the device check for these two results: they normally mean that\nthere is no zone to copy into or no zone to reclaim, not that a device\nfailed, and the I/O paths check the devices themselves. Use\nqueue_delayed_work() so that work an allocation has already queued is\nnot postponed.\n\nA pass that fails with an I/O error, for example on an unreadable block\nof a device that stays online, is still retried at once while the\ntarget is idle; this patch does not change that.\n\nTested on 7.4-rc1 with this patch and the next one, on three emulated\nhost-managed drives (scsi_debug, 1 GiB, 32 MiB zones) each under\ndm-zoned as md RAID5 members, all random zones free and the target idle\nfor 300 seconds. With the stock module each member's SCSI device counted\nabout 70.2 million requests and the reclaim workers used 726 s of CPU.\nWith this series: 75 requests per member, 30 passes per worker (one per\nDMZ_IDLE_PERIOD) and 0.08 s of CPU. Data written during the tests read\nback with matching checksums, and no kernel warnings were logged.",
+  "datePublished": "Dec 3, 2026, 9:17:52 AM",
+  "dateUpdated": "Dec 3, 2026, 9:17:52 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/91802eeca77a5b7b765e9214a435e972f87aa1a2",
+    "https://git.kernel.org/stable/c/40118c02300b4fff9a264530eb6684a43ff068e9",
+    "https://git.kernel.org/stable/c/f5f03db60648c5fcede3f280e6b108b47c049622",
+    "https://git.kernel.org/stable/c/39d3c5531e7bb3f59fbd658715d410b3d9c80fd6",
+    "https://git.kernel.org/stable/c/98fbb24bd625127dfc9a4476bd0b3577d202c4f5",
+    "https://git.kernel.org/stable/c/9bb1d14877f4929be17f7fdbeb4cfdf5025d464b"
+  ],
+  "aliases": [
+    "CVE-2026-143018"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "11f5c838-d988-3fd3-a92e-775144e700f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "1e950104-fea1-3194-bb9d-7e145d76ce1e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "1f7fee55-2083-347a-a74f-48d67badbf3a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "1fafcfac-5d6f-332a-a7bf-88b08c74c8ab",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "2f703b11-8420-39f4-8b69-d4583c06d340",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <9bb1d14877f4929be17f7fdbeb4cfdf5025d464b"
+    },
+    {
+      "id": "4cddedaf-b967-3dcd-bbe5-6fd1535082de",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <98fbb24bd625127dfc9a4476bd0b3577d202c4f5"
+    },
+    {
+      "id": "6d8ac0a9-a4ed-3fcc-b2d0-d315502e9309",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <91802eeca77a5b7b765e9214a435e972f87aa1a2"
+    },
+    {
+      "id": "7e61e70b-ebca-3ef2-95bc-e680091111fe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <f5f03db60648c5fcede3f280e6b108b47c049622"
+    },
+    {
+      "id": "7fa1928d-7c3f-310f-a412-85615b6f2816",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "81793f6e-ef68-3100-b9b2-c2be1b7e1093",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <39d3c5531e7bb3f59fbd658715d410b3d9c80fd6"
+    },
+    {
+      "id": "bee8658d-d4fd-3f0c-90a7-17f6bd6f0d1b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c12adcab-2dbd-32fb-a0c6-45cfeef6ec35",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "c12b480a-44d3-33d4-8277-8d72c87aad44",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.13"
+    },
+    {
+      "id": "e612283e-3af0-3148-8d66-fc09099ac92a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b1a94c88b798d4f3bd1a5b61f5c8fb9d987c242 <40118c02300b4fff9a264530eb6684a43ff068e9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "fb95adc7-a994-30f9-811f-b7bdc834678d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

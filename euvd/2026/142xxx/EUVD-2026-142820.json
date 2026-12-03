@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142820",
+  "enisaUuid": "cf7ff255-0bfd-3e00-88f6-a52affa3e0fe",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_alloc: don't undo another isolation in alloc_contig_range\n\nAn alloc_contig_range() that overlaps a block going offline can leave\nthe offline spinning until it gets a signal, holding the device hotplug\nlock.  When isolation fails, alloc_contig_frozen_range() undoes it over\nthe whole range, clearing the offline's MIGRATE_ISOLATE too:\n\n  CPU 1 (offline_pages)               CPU 2 (alloc_contig_range)\n  start_isolate_page_range()\n    blocks are MIGRATE_ISOLATE\n                                      start_isolate_page_range()\n                                        -EBUSY on CPU 1's blocks\n                                      undo_isolate_page_range()\n                                        blocks are MIGRATE_MOVABLE\n  test_pages_isolated()\n    never succeeds again\n\nstart_isolate_page_range() fails only on a block someone else isolated,\nafter undoing its own, so this undo only ever clears another caller's.\nReturn directly, as before alloc_contig_range() went pageblock granular.\n\nWith offline_pages() parked after isolating a DIMM block and a 1G\nhugetlb allocation made over it, the offline on base still loops 30s\nlater in 4 of 4 runs:\n\n  offline_pages+0x5b2/0x1570\n  memory_subsys_offline+0x17e/0x470\n  device_offline+0x250/0x340\n  state_store+0x88/0x110\n\nWith this patch the allocation still fails, and the offline completes in\n3 of 3 runs.",
+  "datePublished": "Dec 3, 2026, 9:20:06 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:06 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/74ac6e544d5e967ca8ab7d92e707310e57745f36",
+    "https://git.kernel.org/stable/c/535d63d7595bf2d85f7730026392881bd9b2014c",
+    "https://git.kernel.org/stable/c/7d9c29ed8feec8bfbe5e5f673ba2b5926da11375"
+  ],
+  "aliases": [
+    "CVE-2026-143170"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "27d9c3d3-80cd-35ec-8f1a-87e1fe5220b6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "4677e5cc-8c3f-3176-9b37-473fd4eaa077",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "5812f28f-2d40-3e75-b59c-3a104e469549",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <7d9c29ed8feec8bfbe5e5f673ba2b5926da11375"
+    },
+    {
+      "id": "7644993f-b0cc-377f-885a-931469a6e700",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <74ac6e544d5e967ca8ab7d92e707310e57745f36"
+    },
+    {
+      "id": "9c09b4b3-d1d4-3a02-9c22-9bc7cb37db69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "d4f6b110-b874-3a25-b4c7-08c47a8f6a5a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <535d63d7595bf2d85f7730026392881bd9b2014c"
+    },
+    {
+      "id": "fc4581a3-b4e9-3877-99a6-f4bc10deadc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "fee2bd18-6854-380b-9c44-16265f18e7a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "25d3af92-5113-32cb-bf6e-666584995b5e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

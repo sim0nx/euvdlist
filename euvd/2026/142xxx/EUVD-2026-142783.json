@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142783",
+  "enisaUuid": "898ec973-3b02-3c7b-b20b-f778c7427526",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: fix bio counter and bioc leak when async checksumming fails\n\nA single failed checksum allocation can make a later device replace\nhang forever.  btrfs_submit_chunk() takes a dev-replace bio counter\nreference and a bioc before it hands a write to the checksum worker.\nIf the checksum fails there (e.g., its allocation fails),\nrun_one_async_done() ends the bio but drops neither.  The counter then\nnever gets back to zero and the next replace waits for it:\n\n  [ 8.369] BTRFS info (device ram0): dev_replace from /dev/ram0 (devid 1) to /dev/ram1 finished\n  [41.534] INFO: task btrfscsum:80 blocked for more than 20 seconds.\n  [41.534]  btrfs_rm_dev_replace_blocked+0x135/0x180\n  [41.534]  btrfs_dev_replace_finishing+0xefe/0x13b0\n\nThe worker is only used when CONFIG_BTRFS_EXPERIMENTAL is off and the\nchecksum isn't a fast one, e.g., sha256.  We hit it on a sha256\nfilesystem.\n\nWe put the bioc and drop the counter in that error branch.  We also\nput the bioc on the synchronous error path and on the btrfs_split_bio()\nerror path, which both only drop the counter.  With the fix, the\nreplace doesn't hang anymore.\n\nThis bug was identified and confirmed with the help of fault-injection\ntesting on a deterministic hypervisor currently under development.  Our\nC reproducer however hits it within about 35s.",
+  "datePublished": "Dec 3, 2026, 9:20:03 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:03 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b252abcdaf20a365a03a360356c9fe336116c228",
+    "https://git.kernel.org/stable/c/d72253b60d43901c873f0ada101ff4474774eecc",
+    "https://git.kernel.org/stable/c/d27d0039bc1334be8a72c769e14c0b0c3efc317d"
+  ],
+  "aliases": [
+    "CVE-2026-143166"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2b521bc5-f4c8-3614-a987-435b1870eeae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f8a53bb58ec7e2150f9b03f210675ba3e6d8b919 <d27d0039bc1334be8a72c769e14c0b0c3efc317d"
+    },
+    {
+      "id": "a729fdb1-e36b-37eb-8947-c5dc003bde58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f8a53bb58ec7e2150f9b03f210675ba3e6d8b919 <b252abcdaf20a365a03a360356c9fe336116c228"
+    },
+    {
+      "id": "b3c7b5f9-fab2-3d3e-a380-86218e506edb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "caf9183f-8283-3922-a7ed-2d45322ee684",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.3"
+    },
+    {
+      "id": "e3f3c094-0a23-3321-badf-86ea95426096",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f8a53bb58ec7e2150f9b03f210675ba3e6d8b919 <d72253b60d43901c873f0ada101ff4474774eecc"
+    },
+    {
+      "id": "e7d83161-741a-3d46-bf7e-49938b67b374",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "ebf14bf3-c227-3751-b4e6-0d8aef522da3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f8d0e093-bbfe-3130-b612-2a25b1c89f94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ee5ed841-9b24-3f73-942c-66dbe5cfb9f6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

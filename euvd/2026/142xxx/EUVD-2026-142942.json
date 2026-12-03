@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142942",
+  "enisaUuid": "b0f55bb3-ea21-3c73-bd96-bf10816a20e1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: wait for TIME_WAIT teardown before freeing per-netns ehash\n\ninet_twsk_kill() removes a TIME_WAIT socket from the established hash\nbefore it finishes using the ehash lock, hashinfo and bind tables, and\nbefore it drops the death-row reference. A running timer can therefore\nunhash its socket before inet_twsk_purge() reaches it. The purge cannot\nsynchronize with that timer, and tcp_sk_exit_batch() can free the\nprivate ehash and hashinfo while inet_twsk_kill() is still using them.\n\nAn unprivileged reproducer using user and network namespaces, a private\nTCP ehash and a FIN_WAIT2 timer triggers a KASAN slab-use-after-free in\ninet_twsk_kill(). The allocation and free stacks point to\ninet_pernet_hashinfo_alloc() and inet_pernet_hashinfo_free().\n\nWait for an RCU grace period after purging the whole batch, if one\nnetns in the batch uses a private ehash. TIME_WAIT removal runs with\nbottom halves disabled, so this also waits for removers that were\nalready invisible to the purge. Keep the wait under\ntcp_exit_batch_mutex, before freeing any private hashinfo.\n\nThe same window exists with the shared tcp_hashinfo. There, the\nhashinfo memory stays valid, but tcp_sk_exit_batch() can decrement\ntcp_death_row.tw_refcount from 2 to 1 before inet_twsk_kill() drops its\nown reference. This triggers the WARN_ON_ONCE() in tcp_sk_exit_batch(),\nthen a refcount_t \"decrement hit 0\" warning from inet_twsk_kill().\n\nAdding a grace period for the shared case would be costly on busy\nhosts. It is not needed: struct net is freed by a later cleanup_net(),\nafter the synchronize_rcu() in ops_undo_list(), so inet_twsk_kill()\ncan safely drop the last tw_refcount reference itself.\nUse refcount_dec_if_one() and only warn if tw_refcount is not 1\nafter a grace period.\n\n[edumazet: only call synchronize_net() if one netns in the batch uses a private ehash,\n use refcount_dec_if_one() to avoid a false WARN with the shared ehash]",
+  "datePublished": "Dec 3, 2026, 9:21:26 AM",
+  "dateUpdated": "Dec 3, 2026, 9:21:26 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/068877fbd13041f01b9c20687a82c0773158b200",
+    "https://git.kernel.org/stable/c/3f4e42618b5c2cbeb4e36a7b7fb1047cced39bce",
+    "https://git.kernel.org/stable/c/0a987038ea68d3c14ea905c817855b2e58ace158",
+    "https://git.kernel.org/stable/c/647b81ddefc6364290e67bf33c89d54971f8995e"
+  ],
+  "aliases": [
+    "CVE-2026-143292"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1cbac672-8b25-3c14-aed7-11eba80a57e5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "3a740d7d-d5e9-3d77-a8d2-8282ef4c5528",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <3f4e42618b5c2cbeb4e36a7b7fb1047cced39bce"
+    },
+    {
+      "id": "5cbc9282-0163-3149-a28b-10e4e2513446",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "6d4feec6-9f89-32e3-ad25-38be946d2c74",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "82abf113-b956-3ca5-8afe-1c6a5f64f75e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <647b81ddefc6364290e67bf33c89d54971f8995e"
+    },
+    {
+      "id": "8ca8cfea-6fe3-3b9d-87ff-96c48ed4ea23",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <0a987038ea68d3c14ea905c817855b2e58ace158"
+    },
+    {
+      "id": "9153aa3d-b3fc-38ee-866a-bbe55885c0f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "92b7db0f-e579-301e-b44b-a4f876ddcd65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc2"
+    },
+    {
+      "id": "97535eb3-d929-3b0f-bcaa-9c288379713f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <068877fbd13041f01b9c20687a82c0773158b200"
+    },
+    {
+      "id": "be7fb16f-cbfa-3ca0-b6e0-1326738405cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "46ff65e6-7fb3-3bf2-9d4b-1479608187bb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

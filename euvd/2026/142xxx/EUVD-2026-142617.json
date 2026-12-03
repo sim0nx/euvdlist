@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142617",
+  "enisaUuid": "20b21681-0e0e-3835-8282-4009f509348f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nserial: 8250_exar: check priv->gpio properly\n\npriv->gpio is set by platform_device_register_full(), which returns\nerror-encoded pointers on failure, not NULL. Sashiko reported:\n\n> Does __xr17v35x_register_gpio() return an ERR_PTR if\n> platform_device_register_full() fails?\n>\n> If it does, we might be storing an error pointer directly into\n> priv->gpio in xr17v35x_register_gpio() without validating it with\n> IS_ERR(). Because the error is ignored, the device probe\n> successfully continues.\n\nBefore commit 1145d1a0703f (\"serial: 8250_exar: use\nplatform_device_register_full()\"), __xr17v35x_register_gpio()\nreturned NULL on any failure (platform_device_alloc(),\ndevice_add_software_node() or platform_device_add() failing were all\nturned into a NULL return). The plain truthy check in\nxr17v35x_unregister_gpio() matched that convention. That commit\nswitched registration to platform_device_register_full(), which\nreports failure as an ERR_PTR() instead of NULL, but the unregister\ncheck was never updated to match. As a result, a failed registration\nleft an error pointer in priv->gpio, and unbind would tear it down as\nif it were a real platform_device, dereferencing the encoded error\nvalue in device_remove_software_node() and\nplatform_device_unregister().\n\nUse IS_ERR_OR_NULL() instead, so both the unset (non-EXAR vendor,\npriv->gpio never assigned) and failed-registration (ERR_PTR) cases\nare skipped.",
+  "datePublished": "Dec 3, 2026, 9:17:33 AM",
+  "dateUpdated": "Dec 3, 2026, 9:17:33 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/07de184d9bf160efeb183e219172c39b99678c16",
+    "https://git.kernel.org/stable/c/0353b51965883cf70dad162908e07395f242000f"
+  ],
+  "aliases": [
+    "CVE-2026-143001"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "04c355e9-043b-3748-ba49-a96930babdc1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "3499e029-0491-312f-b7b9-c6b52d9143f8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1145d1a0703f44687e599f8608c035cea95e6ae3 <07de184d9bf160efeb183e219172c39b99678c16"
+    },
+    {
+      "id": "3d5252a9-206b-35b4-8479-e9194c8a40d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "4ddcd6b3-9c78-3431-ae80-5b1ac4a5e0be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "5f2cdc84-b773-309c-aa51-48b5229d2bde",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1145d1a0703f44687e599f8608c035cea95e6ae3 <0353b51965883cf70dad162908e07395f242000f"
+    },
+    {
+      "id": "7c34e21d-8e66-3845-b62f-dfee8bc5de71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "63ae49c2-9abe-3c7e-84e7-70943b1554a6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142760",
+  "enisaUuid": "d6a4452d-d64f-399f-bae5-f4fea3575fb6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipvs: Defer application parent freeing until after RCU readers\n\nunregister_ip_vs_app() removes each incarnation from its protocol list and\nuses call_rcu() to defer freeing it, but frees the parent application\nimmediately. An RCU reader that already found an incarnation can still\naccess the parent through inc->app in ip_vs_app_inc_get().\n\nDuring FTP helper module unload, the following interleaving is possible:\n\n  CPU 0 (RCU reader)                 CPU 1 (module unload)\n  tcp_app_conn_bind()\n    find inc in protocol list\n                                     unregister_ip_vs_app()\n                                       ip_vs_app_inc_release(inc)\n                                         list_del_rcu(&inc->p_list)\n                                         call_rcu(&inc->rcu_head, ...)\n                                       kfree(a)\n    ip_vs_app_inc_get(inc)\n      try_module_get(inc->app->module)\n\nThe helper module is already going away, so try_module_get() would fail,\nbut evaluating its argument first reads the freed parent. The subsequent\nrcu_barrier() in pernet unregistration cannot protect this earlier free.\nKASAN reported:\n\n  BUG: KASAN: slab-use-after-free in ip_vs_app_inc_get+0x7c/0x90\n  Call Trace:\n   ip_vs_app_inc_get+0x7c/0x90\n   tcp_app_conn_bind+0x1bc/0x290\n   ip_vs_conn_new+0x1915/0x20d0\n   ip_vs_schedule+0x697/0xea0\n   tcp_conn_schedule+0x489/0x820\n   ip_vs_in_hook+0x7bf/0x1f40\n  Allocated by task 88:\n   kmemdup_noprof+0x20/0x50\n   register_ip_vs_app+0x12d/0x2c0\n   __ip_vs_ftp_init+0x56/0x160 [ip_vs_ftp]\n  Freed by task 104:\n   kfree+0x131/0x3c0\n   unregister_ip_vs_app+0x2f4/0x5b0\n   unregister_pernet_operations+0x232/0x490\n   unregister_pernet_subsys+0x1c/0x30\n   __do_sys_delete_module+0x346/0x510\n\nUse kfree_rcu() with the existing rcu_head to keep the parent alive until\nthese readers finish. Successful helper references already prevent normal\nmodule unload, and incarnation RCU callbacks do not access the parent.",
+  "datePublished": "Dec 3, 2026, 9:19:48 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:48 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/28834700b95caa11dd14e376a17e0fab6c9d18a2",
+    "https://git.kernel.org/stable/c/d5419b842f6a5a6430b5770f89f2d5c06d943b54",
+    "https://git.kernel.org/stable/c/3c1283ffdbe1260a9b38434f665240e6c3dfcd88",
+    "https://git.kernel.org/stable/c/2d9837560e0eba4601a96751e8e3908ef0e17d83",
+    "https://git.kernel.org/stable/c/570ffcdb76a134f5f977ccf9f12a5db04f99fb32",
+    "https://git.kernel.org/stable/c/1e0808008e44d736e57a897a51d14fa995099010"
+  ],
+  "aliases": [
+    "CVE-2026-143143"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00cada9d-9e2c-36d0-9941-7d0097462fe7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <3c1283ffdbe1260a9b38434f665240e6c3dfcd88"
+    },
+    {
+      "id": "09ea4cea-85c4-3e25-be17-e1183643a7de",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "0dcabcec-11a3-35b3-aa97-195bfaa036c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "0e614659-9662-31a6-a70f-462a40c87adc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.10"
+    },
+    {
+      "id": "1716dfda-1ea2-3462-91ec-3c6a97d5afd7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <2d9837560e0eba4601a96751e8e3908ef0e17d83"
+    },
+    {
+      "id": "1f05fa31-06f4-3a43-9c94-1d0d0800ab3a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "29233bd3-b5fa-30f5-a8f0-5ee533483ce9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "2e37583e-d318-34aa-bd65-b02a0c9ab2d1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <570ffcdb76a134f5f977ccf9f12a5db04f99fb32"
+    },
+    {
+      "id": "6d22afc6-7d13-361d-93d6-4c7d4c803e92",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <1e0808008e44d736e57a897a51d14fa995099010"
+    },
+    {
+      "id": "7105c32a-370d-3d05-ab6c-67a8a67d93c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "b83bdedd-a278-3ea2-85fb-c946f089da88",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "bf05bb28-d964-364f-9b38-76232e7959b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <28834700b95caa11dd14e376a17e0fab6c9d18a2"
+    },
+    {
+      "id": "bf3dbc99-a386-36ab-a8e6-c4a4a6f9f843",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "cf4a31ab-ac90-35e0-9299-652e8838afc5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "363c97d7435ebba8a040f86e29bdec79ee182f0c <d5419b842f6a5a6430b5770f89f2d5c06d943b54"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "cdfc813b-2448-36cd-8242-b913c4ae654e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

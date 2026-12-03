@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142745",
+  "enisaUuid": "70015257-0b75-3f19-8e40-86a5163f3412",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: wait for in-flight device unregistrations before netns dismantle\n\nA device can be unregistered by a context other than the cleanup_net()\nof its own netns, for instance a veth whose peer in another netns is\ndeleted. If references on it are still held, it stays in\nnetdev_wait_allrefs_any(), which rebroadcasts NETDEV_UNREGISTER every\nsecond.\n\nMeanwhile its netns can be dismantled: default_device_exit_batch()\nonly takes care of devices still listed in the netns, then pernet exit\nhandlers free their state, and finally struct net is freed while the\ndevice still points to it.\n\nThe rebroadcasts then run notifiers against torn down pernet state, or\nfreed memory. Three instances were reported so far:\n\n - netdev_genl_netdevice_event(): net->genl_sock is NULL [1]\n - nh_netdev_event(): net->nexthop.devhash is NULL [2]\n - nf_tables netdevice notifiers: use-after-free of the nftables\n   pernet storage [3]\n\nbut any notifier using dev_net(dev) is affected, as is\nnetdev_wait_allrefs_any() itself (__rtnl_net_lock(dev_net(dev)) with\nCONFIG_DEBUG_NET_SMALL_RTNL=y).\n\nThis was prevented by rtnl_lock_unregistering() until I removed it\nin commit 8a4fc54b07d7 (\"net: get rid of rtnl_lock_unregistering()\"),\nconsidering only the loopback dependency, and missing the notifiers one.\n\nRestore a per-netns counter of devices sitting in netdev_run_todo(),\nand make default_device_exit_batch() wait for it to reach zero, after\nit has unregistered all devices of the dying netns(es). At this point\nno new unregistration can be started for these netns.\n\nUnlike the old barrier, this only waits for devices of the netns being\ndismantled and runs after their own devices are gone.\n\nTested on a KASAN kernel with a debug-only hack holding a reference\non a veth device for 5 seconds after its unregistration: a nexthop\non the veth in netns X, delete its peer from init_net, then delete X.\nWithout this patch, the nexthop_flush_dev() null-ptr-deref from [2]\ntriggers. With it, no splat; netns churn and dismantle of a netns\nwhose own device is held still work.\n\n[1] https://lore.kernel.org/netdev/6adf9f64.6200f071.51519.0ed1.GAE@google.com/\n[2] https://lore.kernel.org/netdev/20261105114707.3030737-1-bsdhenrymartin@gmail.com/\n[3] https://lore.kernel.org/netdev/20261105114817.3033625-1-bsdhenrymartin@gmail.com/",
+  "datePublished": "Dec 3, 2026, 9:19:37 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:37 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a9535834de431aa37bb7fdc436ec570562226da5",
+    "https://git.kernel.org/stable/c/c164a431a646983275d0076ff5b0e4c326fbc10b"
+  ],
+  "aliases": [
+    "CVE-2026-143128"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "4714c459-fc7f-38cc-8d04-69bd451b652a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a4fc54b07d756f1884af6c47ec84dfa3da663df <a9535834de431aa37bb7fdc436ec570562226da5"
+    },
+    {
+      "id": "75e32bfc-82b6-37ff-9d17-a56c750c1022",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "7b33dc43-43ad-3ab4-a1dc-bbb6ae4a8be4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.18"
+    },
+    {
+      "id": "8c50871c-26e1-3d9a-9bfa-4c7cab6564bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e766efd9-0447-3595-9017-10039ed47032",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "fc754d15-1b0c-3a35-b4e2-b7c13ba068f8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a4fc54b07d756f1884af6c47ec84dfa3da663df <c164a431a646983275d0076ff5b0e4c326fbc10b"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "65040c03-96a0-3855-adaf-b821dae873d9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

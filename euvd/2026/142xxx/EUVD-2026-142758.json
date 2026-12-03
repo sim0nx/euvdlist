@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142758",
+  "enisaUuid": "5805b486-e88e-37bf-b010-21903fc8d52d",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngtp: free the skb after handling an echo response\n\ngtp0_handle_echo_resp() and gtp1u_handle_echo_resp() return the result\nof genlmsg_multicast_netns() to gtp_encap_recv().  When the netlink\nnotification is delivered that result is 0, and gtp_encap_recv() treats\n0 as \"the skb has been consumed\":\n\n\tswitch (ret) {\n\tcase 1:\n\t\tnetdev_dbg(gtp->dev, \"pass up to the process\\n\");\n\t\tbreak;\n\tcase 0:\n\t\tbreak;\n\tcase -1:\n\t\tnetdev_dbg(gtp->dev, \"GTP packet has been dropped\\n\");\n\t\tkfree_skb(skb);\n\t\tret = 0;\n\t\tbreak;\n\t}\n\nThe echo response handlers only read from the skb and never free it or\npass it on, so every echo response that is reported to a listener on the\ngtp multicast group leaks the skb.  Echo responses are handled for any\npeer when the UDP sockets were created by the kernel, so a remote host\ncan leak memory on the receiver by sending GTP echo responses while a\nprocess with CAP_NET_ADMIN is subscribed to the gtp multicast group, for\nexample a daemon that monitors echo responses.\n\nThe error paths do not leak but have a related problem.  -ENOMEM and the error from\ngenlmsg_multicast_netns() (-ESRCH when nobody listens) are not -1, so\nthey are returned unchanged to the UDP stack, which takes a negative\nvalue from encap_rcv() as a request to resubmit the packet to the\nprotocol with that number.\n\nReturn -1 when the notification cannot be built, so that\ngtp_encap_recv() drops the skb, and consume the skb once the\nnotification has been handed to netlink, whether or not anybody is\nlistening.\n\nFound by LLM-assisted source review, untested.",
+  "datePublished": "Dec 3, 2026, 9:19:47 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:47 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/b4674692b3affeb91975f171cc1373d4f19d590d",
+    "https://git.kernel.org/stable/c/d9f6e5e6a41fcdd984db5564743db0ca9328780c",
+    "https://git.kernel.org/stable/c/2f3f3fd9e922b84a8801c39b1597a2a6986b9ef5",
+    "https://git.kernel.org/stable/c/f17b293d155f377e4cff582b8113991d2ad346d6"
+  ],
+  "aliases": [
+    "CVE-2026-143141"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "12de8fa7-a2fd-3c80-a8b8-b14a1cd3e0b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "5b942424-0ae7-3812-950b-69a7da4d4b2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <f17b293d155f377e4cff582b8113991d2ad346d6"
+    },
+    {
+      "id": "69a057c3-2f56-3193-bcd8-3e89fc81333d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9983e754-cf40-3480-a503-f2f75ff09c9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "b093749a-1582-35c6-ab02-73bcd757db92",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "c91c5d49-6a60-358b-9155-61f65399260b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.18"
+    },
+    {
+      "id": "d1479228-0cbb-3f00-8f53-82f383290b04",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <d9f6e5e6a41fcdd984db5564743db0ca9328780c"
+    },
+    {
+      "id": "d18332e7-625f-3be7-88b3-4cb8b0cebee2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <b4674692b3affeb91975f171cc1373d4f19d590d"
+    },
+    {
+      "id": "d2b4a374-7cdb-3472-a515-5fee9a4aade5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "d67c92a2-f67b-3141-97f2-aef7f057ba34",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <2f3f3fd9e922b84a8801c39b1597a2a6986b9ef5"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4a3db709-fa1f-3700-8b0a-df382b45db60",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

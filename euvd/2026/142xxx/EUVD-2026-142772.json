@@ -1,0 +1,149 @@
+{
+  "id": "EUVD-2026-142772",
+  "enisaUuid": "071b4c07-e1ad-37d0-b58e-7974557d9782",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvsock/virtio: clear vqs[] to avoid a UAF on a failed PM restore\n\nvirtio_vsock_vqs_del() frees the virtqueues but leaves vsock->vqs[]\npointing at them. If virtio_vsock_restore() then fails, the driver\nstays bound with a dangling vqs[], and the next freeze or unbind\npasses a freed virtqueue to virtqueue_detach_unused_buf():\n\n  BUG: KASAN: slab-use-after-free in virtqueue_detach_unused_buf\n   virtio_vsock_vqs_del (net/vmw_vsock/virtio_transport.c:785)\n   virtio_vsock_remove\n  Freed by task ...:\n   vp_del_vqs\n   virtio_vsock_freeze\n\nClear vqs[] after del_vqs() and when virtio_find_vqs() fails. Return\nearly from virtio_vsock_vqs_del() when vqs[] is empty: the detach\nloops would pass NULL to virtqueue_detach_unused_buf(), and a second\ndel_vqs() would free virtio-mmio's IRQ again, which only WARNs in\nfree_irq() (\"Trying to free already-free IRQ\").\n\nFound with the help of Anthropic's Claude and reproduced on virtio-pci\nand virtio-mmio by failing the restore with failslab, without other\nkernel changes; the virtio-mmio WARN was found by the netdev Sashiko\nreview and reproduced with v1 of this patch. With this patch neither\nreport appears on virtio-pci or virtio-mmio guests, and the vsock\nvmtest.sh single-VM tests pass. A find_vqs() failure after some\nvirtqueues were set up was not exercised.",
+  "datePublished": "Dec 3, 2026, 9:19:56 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:56 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d2d266c25e302678417d87e06d4dccb9b7694d68",
+    "https://git.kernel.org/stable/c/4e37ef5254588f0263e980da944da106c178a969",
+    "https://git.kernel.org/stable/c/6c0f02fb47cc5c6471d99623f625e3fa146b07ad",
+    "https://git.kernel.org/stable/c/2a24ba1694f14299fbde3fa107e5d56629f2f8b6"
+  ],
+  "aliases": [
+    "CVE-2026-143155"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1f5733f1-bae4-367d-8dd3-2206bf2a82c5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "3920a238-6a41-3c9f-92b4-e30749a90f89",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd50c5dc182b0a52599f87b429f9a5a9cbfc9b1c <6c0f02fb47cc5c6471d99623f625e3fa146b07ad"
+    },
+    {
+      "id": "70278bdf-3a63-339c-b9f9-3fca2a21ec13",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "88ff3637-b651-3454-b1a7-e9d5416f7ee9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "a3050b23-166f-3e71-9d5b-c8077a80091f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.138 <5.16"
+    },
+    {
+      "id": "ac1ff9d1-1f1e-3904-88fd-8443fb4112e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "762c251c7f5c4ee5bef71460c6e822ed293fd69f"
+    },
+    {
+      "id": "b58e8bdd-1d84-3aba-9b85-2105aa948358",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b60a011c-9b90-32fe-b7f0-e52752bc8414",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd50c5dc182b0a52599f87b429f9a5a9cbfc9b1c <d2d266c25e302678417d87e06d4dccb9b7694d68"
+    },
+    {
+      "id": "c55c9cc4-e09f-372b-91b4-f9f7362f4b69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd50c5dc182b0a52599f87b429f9a5a9cbfc9b1c <2a24ba1694f14299fbde3fa107e5d56629f2f8b6"
+    },
+    {
+      "id": "d505be69-0612-3979-a15e-cf047902dee9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    },
+    {
+      "id": "d5900d8d-0aa1-3bf7-b769-f69f8f236997",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "de71fb8b-b366-377b-9d35-da301cc21a31",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd50c5dc182b0a52599f87b429f9a5a9cbfc9b1c <4e37ef5254588f0263e980da944da106c178a969"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5306adcd-4ada-3648-8d2e-b0d51649e16e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

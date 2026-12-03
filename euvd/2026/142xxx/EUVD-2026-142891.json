@@ -1,0 +1,169 @@
+{
+  "id": "EUVD-2026-142891",
+  "enisaUuid": "b60c0ca2-b407-34ee-9674-38a000dbfbcd",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: zoned: don't wait for ordered extents in do_zone_finish()\n\ndo_zone_finish() calls btrfs_wait_ordered_roots(), which holds\nfs_info->ordered_operations_mutex while waiting for writeback. It can be\nreached from writeback itself:\n\n  cow_file_range()\n  `-> btrfs_reserve_extent()\n    `-> find_free_extent()\n      `-> btrfs_zone_finish_one_bg()\n        `-> do_zone_finish()\n\nIf another task holds the mutex and waits for that writeback, this\ndeadlocks.\n\nIn general, we want to ensure all writes in the block group to\ncomplete before finishing the zone, as relocation does. However, the\ncurrent callers do not need the wait (or cannot wait) in do_zone_finish():\n\n- Relocation already waits for reservations and ordered extents itself\n  before calling btrfs_zone_finish().\n- btrfs_delete_unused_bgs() checks that ->reserved is zero and sets the\n  block group read-only while holding groups_sem, so there can be no\n  in-flight data write.\n- btrfs_zone_finish_one_bg() is called from the allocation path and\n  cannot wait.\n\nDropping the wait is still safe. Once the block group is read-only,\n->reserved can only drop, and for data it only drops after the ordered\nextent's I/O has completed. So if ->reserved is zero, no data write is\nleft in flight. If it is non-zero, do_zone_finish() returns -EAGAIN,\nwhich all callers handle.\n\nThis makes btrfs_zone_finish_one_bg() fail with -EAGAIN when it races\nwith an allocation in the selected block group.",
+  "datePublished": "Dec 3, 2026, 9:20:53 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:53 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d87f8bd1c92559fbd945ba7a202d0013c6436372",
+    "https://git.kernel.org/stable/c/b9d98dbc30312db7eeb77f4ed46af9573f17bc93",
+    "https://git.kernel.org/stable/c/bd1e6c8aacf49c9198ebe0664cc292052e597a43",
+    "https://git.kernel.org/stable/c/bcad7df05237382237ad1517411721d839174009"
+  ],
+  "aliases": [
+    "CVE-2026-143241"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03e822f5-73f4-300e-b9fb-020c273b09b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "0ed3f65e-d080-3059-b91e-5b47d87784f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.0"
+    },
+    {
+      "id": "1fac236f-38b7-3f87-bbf4-39538add3683",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "393f646e34c18b85d0f41272bfcbd475ae3a0d34 <bcad7df05237382237ad1517411721d839174009"
+    },
+    {
+      "id": "617b0ec4-006e-374a-8d9c-7bf3876a88d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "393f646e34c18b85d0f41272bfcbd475ae3a0d34 <bd1e6c8aacf49c9198ebe0664cc292052e597a43"
+    },
+    {
+      "id": "6c34a8c6-9438-3821-95f4-94c26d35a60b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "393f646e34c18b85d0f41272bfcbd475ae3a0d34 <b9d98dbc30312db7eeb77f4ed46af9573f17bc93"
+    },
+    {
+      "id": "6f3aa7d8-43b8-3792-abaf-438aeddba62e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "6f93331c-89be-3ac5-a597-b833a413dc2c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6ad412c647ac32e3ed2750b99c87c119daea9bb"
+    },
+    {
+      "id": "8422cc60-cb43-3333-b46e-317f21bb040d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.18.18 <5.19"
+    },
+    {
+      "id": "871cbbd6-da5c-3f73-b276-7d902147347b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8be240190e01934b2f2009a73b2967cc7f0c6344"
+    },
+    {
+      "id": "92b3f218-2fdd-39d1-a7ad-fed895c023da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "ad76769c-824f-33a4-8d93-8d5a60d9e107",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "c5709584-eed5-3eb9-9412-9d34145dbec9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19.2 <5.20"
+    },
+    {
+      "id": "ec647753-90d1-390c-b0de-4816165d7f90",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "393f646e34c18b85d0f41272bfcbd475ae3a0d34 <d87f8bd1c92559fbd945ba7a202d0013c6436372"
+    },
+    {
+      "id": "fd6a70fd-24f4-349f-998d-ec0f80545a35",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "fd92feac-be14-33c0-8785-34b718b448d6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

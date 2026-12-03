@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-143027",
+  "enisaUuid": "4d4c10be-6ebc-3312-98bb-0bc706daf503",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Drop percpu_counter from the htab element count\n\nThe element count of a large non-preallocated hash map is a\npercpu_counter, whose slow path takes fbc->lock with\nraw_spin_lock_irqsave(). That is not safe against BPF programs that run\nwhile the lock is held or contended: NMI programs and, as\nqueued_spin_lock_slowpath() calls trace_contention_end() with the lock\nalready held, programs attached to the contention_end tracepoint. If such\na program updates the same map it spins on the lock its own CPU holds:\n\n  WARNING: possible recursive locking detected\n  cend/250 is trying to acquire lock:\n  (key#5){....}-{2:2}, at: _raw_spin_lock_irqsave+0x18/0x30\n  but task is already holding lock:\n  (key#5){....}-{2:2}, at: _raw_spin_lock_irqsave+0x18/0x30\n    percpu_counter_add_batch+0xd8/0x160\n    alloc_htab_elem+0x408/0x480\n    htab_map_update_elem+0x1e8/0x6a0\n    bpf_prog_7a29a1ae68aedf07_cend+0x14c/0x1f8\n    __bpf_trace_contention_end+0x14/0x20\n    queued_spin_lock_slowpath+0x2e8/0x468\n    percpu_counter_add_batch+0xd8/0x160\n    alloc_htab_elem+0x408/0x480\n    htab_map_update_elem+0x1e8/0x6a0\n\nis_map_full() is affected too, as __percpu_counter_compare() falls back\nto percpu_counter_sum(), which takes the same lock.\n\nmap.elem_count already is a lockless per-cpu count of the same elements.\nMake htab->count follow it in steps of PERCPU_COUNTER_BATCH and let\nis_map_full() sum elem_count once count is within nr_cpu_ids * batch of\nmax_entries. Each cpu's elem_count is ahead of count by less than the\nbatch, so that is exact, in NMI as well.",
+  "datePublished": "Dec 3, 2026, 9:22:25 AM",
+  "dateUpdated": "Dec 3, 2026, 9:22:25 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6ddc16d58b40bc3276dcd3f4027df5e9e846d26a",
+    "https://git.kernel.org/stable/c/d7c38cf0acd70e1d6fe99a59b0b2afc235a9f7de",
+    "https://git.kernel.org/stable/c/1cd28b5354ab77c727ed87255bf289a87178b415"
+  ],
+  "aliases": [
+    "CVE-2026-143377"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "06f06a53-6696-3823-a4f8-dbb2ceb73bb1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc2"
+    },
+    {
+      "id": "16954baf-6a58-31f8-8446-6c1513399caa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86fe28f7692d96d20232af0fc6d7632d5cc89a01 <1cd28b5354ab77c727ed87255bf289a87178b415"
+    },
+    {
+      "id": "18a38090-eda1-3b32-9d16-3ce52c032c87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "1bcf7f98-ed59-3896-b865-67ed6cd4e348",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86fe28f7692d96d20232af0fc6d7632d5cc89a01 <6ddc16d58b40bc3276dcd3f4027df5e9e846d26a"
+    },
+    {
+      "id": "4348c3df-087c-3284-b10a-20fff6870ed6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86fe28f7692d96d20232af0fc6d7632d5cc89a01 <d7c38cf0acd70e1d6fe99a59b0b2afc235a9f7de"
+    },
+    {
+      "id": "59bff4b7-78f8-3576-9604-a91a7ea86302",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "6a67700f-3a60-3d13-b891-f3ac552a14cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "97ca1308-0958-34a8-9961-0fbf89d7490a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "d0fcce4b-fb02-31d0-8f28-dbd49f407e1d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

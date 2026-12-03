@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142776",
+  "enisaUuid": "563c28b4-2804-3f84-8ad9-46dc5e6d7d40",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/smc: fix link group ownership in handshake abort\n\nAn aborted first-contact handshake can hang the handshake worker on the\nsocket lock it already holds, reset the clcsock of a socket that has\nfallen back to TCP, or corrupt the alert-node lookup when the handshake\nretries with the same connection.\n\nThe abort leaves a connection registered in a link group that another\ncontext has already unlinked for termination: smc_conn_free() skips the\nunregister when lgr->list is empty, so the alert token and alert node\nstay in lgr->conns_all. If the handshake retries another device or SMC\nversion, smc_conn_create() creates a second link group and\nsmc_lgr_register_conn() inserts the same alert node into it: the token\nloop is skipped, rb_link_node() links a node that is still in the old\ntree into the new one, and a second sock_hold() is taken where only one\nsock_put() will follow. The old group's terminator then keeps returning\nthat node from rb_first() and can kill a connection that now belongs to\nthe new group.\n\nsmc_lgr_cleanup_early() also starts a second termination of the link\ngroup that is already being terminated, which takes lock_sock() on the\nsocket the handshake worker holds; if the termination work wins the race\ninstead, it later kills the freed connection and aborts the clcsock of a\nsocket that has fallen back to TCP. Making the unregister unconditional\nalso lets smc_conn_free() reach the delayed free work on a claimed link\ngroup, where the lockless freeing check can arm it after the owner has\ncancelled it.\n\nAlways unregister the connection, claim a link group for termination\nonce under lgr_lock, keep the link group alive across the abort, and arm\nthe delayed free work only under the same lock and cancel it\nsynchronously before the teardown. Drop an already freed connection in\nsmc_conn_kill() without running the connection and socket teardown.",
+  "datePublished": "Dec 3, 2026, 9:19:59 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:59 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/420319c0f4236686cc5e1541636f03535d18146d",
+    "https://git.kernel.org/stable/c/1e1ccba5ecef761de3138d485563b06f57b32011",
+    "https://git.kernel.org/stable/c/e227b511582828c5a6513f70fc6a71211e5efbf0"
+  ],
+  "aliases": [
+    "CVE-2026-143159"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "58de4a28-2f55-3708-81b1-ce129f3248d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2a0674fffb6bc1a7c0f46bb2e0b1bcf1d49c2232 <e227b511582828c5a6513f70fc6a71211e5efbf0"
+    },
+    {
+      "id": "5c64f660-1a02-3e39-8f7a-634231c0c42d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "719bc733-99c5-322e-bc71-9cd26729f4cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "8aac7149-a9d0-310d-b2df-1afda510cd2d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.5"
+    },
+    {
+      "id": "a557303d-f9e7-32fd-a03b-a62259e46fdd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2a0674fffb6bc1a7c0f46bb2e0b1bcf1d49c2232 <1e1ccba5ecef761de3138d485563b06f57b32011"
+    },
+    {
+      "id": "b52ee10d-04b2-3a35-9dd9-ecb4bfa8caa6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "eb59c35c-0630-3f3c-903b-9862ca6373ac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2a0674fffb6bc1a7c0f46bb2e0b1bcf1d49c2232 <420319c0f4236686cc5e1541636f03535d18146d"
+    },
+    {
+      "id": "f9462109-4c9b-34c4-87f8-58feb3b709d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "dbc7e245-c734-306a-8ab1-4b34a566b9f6",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

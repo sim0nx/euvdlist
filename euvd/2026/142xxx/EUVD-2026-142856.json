@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-142856",
+  "enisaUuid": "94b548bf-6de6-316b-870c-0445103c35d3",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/mlx5e: Block E-Switch mode changes during IPsec state creation\n\nmlx5e_xfrm_add_state() reads priv->ipsec before blocking eswitch mode\nchanges. A concurrent profile change can free the saved IPsec context\nand cause use-after-free.\n\nThe temporary mode reservation was added in commit 22239eb258bc\n(\"net/mlx5e: Prevent tunnel reformat when tunnel mode not allowed\")\nafter saving priv->ipsec but the race was actually enabled by the\n\"Fixes\" commit.\nExtend the reservation to cover obtaining the context as well.\n\nUse mlx5_eswitch_block_mode(mdev, false) for the temporary reservation,\nas policy creation does, to check operation ownership under mode_lock\nwithout rejecting existing eswitch users. This allows reusing existing\nIPsec tables while TC rules exist on VF representors.\n\nCheck the context only after taking the mode reservation, so a\nconcurrent mode change consistently returns -EBUSY and a missing context\nreturns -EOPNOTSUPP, preserving software fallback for crypto offload.\nKeep the atomic acquire-placeholder path exempt, since it creates no\nhardware state and cannot take sleeping locks.\n\nThis was found by Sashiko, during review of the last patch in the\nseries. No reproduction attempted, as it seems quite a tricky race to\nsuccessfully trigger.",
+  "datePublished": "Dec 3, 2026, 9:20:29 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:29 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/fc72f3fd9d15a083330c626562201ab9a504c470",
+    "https://git.kernel.org/stable/c/0d09de8e4f11391e8468219dbbc7af027e39e9b8"
+  ],
+  "aliases": [
+    "CVE-2026-143206"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "329636fa-2035-3697-8b1f-4402139e5261",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7a9fb35e8c3a67145fca262c304de65cb2f83abf <fc72f3fd9d15a083330c626562201ab9a504c470"
+    },
+    {
+      "id": "9b2cac3a-e3f8-3578-85ef-647b1f6c483e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "c67acb93-6301-386c-bb87-d12f9280066d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "d1a73f09-6ff7-3502-bedf-6604b8b3cd39",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.13"
+    },
+    {
+      "id": "d82f3d66-9376-36d1-917e-283d38cfbb1c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "eb0b6531-7223-3bc9-bf86-cf70bf8eac48",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7a9fb35e8c3a67145fca262c304de65cb2f83abf <0d09de8e4f11391e8468219dbbc7af027e39e9b8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "2f063a22-3038-3c30-9f17-df68f5035118",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

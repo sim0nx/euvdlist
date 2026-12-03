@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142734",
+  "enisaUuid": "58b02da3-2e1d-3774-8ba0-600eb42bd0db",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncgroup/cpuset: Don't revive invalid partition without active CPU on hotplug\n\nWhen a CPU hotplug leaves no CPU outside of the partitions for the top\ncpuset, cpuset_handle_hotplug() clears subpartitions_cpus and gives all\nthe active CPUs back to the top cpuset. cpuset_hotplug_update_tasks()\nthen walks the hierarchy and invalidates the partitions, as\nsubpartitions_cpus is empty.\n\nHowever, an invalid partition visited in the same walk may be revived\nif its effective_xcpus is not empty. tasks_nocpu_error() doesn't catch\nit when its CPUs are all offline but it has no task. Its CPUs are put\nback into subpartitions_cpus, and the valid partitions visited after it\nare no longer invalidated, as subpartitions_cpus is not empty any more.\nThe top cpuset is left with CPUs overlapping with these partitions.\n\nIt can be reproduced on a system with 8 CPUs:\n\n  # cd /sys/fs/cgroup\n  # echo +cpuset > cgroup.subtree_control\n  # mkdir A1 B1\n  # echo 1 > A1/cpuset.cpus\n  # echo 1 > A1/cpuset.cpus.exclusive\n  # echo 0,2-7 > B1/cpuset.cpus\n  # echo root > B1/cpuset.cpus.partition\n  # echo root > A1/cpuset.cpus.partition\n  # cat A1/cpuset.cpus.partition\n  root invalid (Parent unable to distribute cpu downstream)\n  # echo 0 > /sys/devices/system/cpu/cpu1/online\n  # cat A1/cpuset.cpus.partition B1/cpuset.cpus.partition\n  root\n  root\n  # cat cpuset.cpus.effective\n  0,2-7\n\nA1 can't take CPU 1, the last CPU of the root cgroup which has tasks.\nWhen CPU 1 is offlined, A1 is revived without any active CPU, and B1\nstays valid while its CPUs are also in the effective CPUs of the root\ncgroup, which triggers\n\n  WARNING: kernel/cgroup/cpuset.c:919 at rebuild_sched_domains_locked\n\nOnly revive an invalid partition in hotplug if its effective_xcpus has\nan active CPU, the same as what is required to create a partition with\ntasks. With that, A1 and B1 are both invalidated in the above case.",
+  "datePublished": "Dec 3, 2026, 9:19:30 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:30 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/7b24edc4296a0e0d26405b1bdafeb0ed8c566d2f",
+    "https://git.kernel.org/stable/c/ddca901b47d020e8cfa0029c841708d3ad8ebaab",
+    "https://git.kernel.org/stable/c/d51357affc3cfd485c14eb7f03cbe68366a51226",
+    "https://git.kernel.org/stable/c/acec9637e03ca54bd3c3a0c1a6ad5c6dfa07c0df"
+  ],
+  "aliases": [
+    "CVE-2026-143117"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "14b7e992-5d57-309b-af3a-fe03b0c26b29",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.7"
+    },
+    {
+      "id": "1c486c66-aae8-35c5-bba2-a7b009f0f745",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "336f9d86-27fc-3e0b-a439-4896e8b5adeb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c7f293efc87a06b51db9aa65256f8cb0a5a0a21 <7b24edc4296a0e0d26405b1bdafeb0ed8c566d2f"
+    },
+    {
+      "id": "3896e4f2-d045-3c43-9244-4d1ab2e5a848",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "59f69a03-1722-3069-a98f-a41002159935",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c7f293efc87a06b51db9aa65256f8cb0a5a0a21 <d51357affc3cfd485c14eb7f03cbe68366a51226"
+    },
+    {
+      "id": "6e6ff5de-cf16-332f-9dab-4fc85b7483f7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "7c8d9d53-1f14-3ed5-9689-3af4084dcfb2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c7f293efc87a06b51db9aa65256f8cb0a5a0a21 <ddca901b47d020e8cfa0029c841708d3ad8ebaab"
+    },
+    {
+      "id": "8c8116e9-d1b2-3c52-8b40-0b3a52cf0eb1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "b3b82ce1-02a2-3f83-bf2a-0645450e3f6d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c7f293efc87a06b51db9aa65256f8cb0a5a0a21 <acec9637e03ca54bd3c3a0c1a6ad5c6dfa07c0df"
+    },
+    {
+      "id": "f3d5eea8-1e30-3985-9eaf-02dea48ba121",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a171e970-1e80-3b36-ae7e-0528063e7ece",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

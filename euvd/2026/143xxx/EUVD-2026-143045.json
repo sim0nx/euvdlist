@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-143045",
+  "enisaUuid": "b2d6f512-af6e-3208-986d-df2daa981a95",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/9p/usbg: Fix use-after-free on usb9pfs_clear_tx\n\nWhen p9_usbg_close() is called, it invokes usb9pfs_clear_tx() but does\nnot clear usb9pfs->client nor usb9pfs->in_req->context afterwards.\nThe 9p client core (p9_client_destroy) calls close() and then\nkfree(clnt), so after p9_usbg_close returns the client struct is freed.\n\nIf the USB gadget is later disabled (e.g., host disconnect),\nusb9pfs_disable calls usb9pfs_clear_tx again, which passes the dangling\nusb9pfs->client pointer to p9_client_cb. Inside p9_client_cb,\np9_req_put(c, req) dereferences the freed client to access its reqs IDR,\ncausing a use-after-free.\n\nAdditionally, usb9pfs_clear_tx does not clear usb9pfs->in_req->context\nafter calling p9_client_cb, so a second invocation finds a stale request\npointer and attempts double-completion, further compounding the UAF risk.\n\nFix by:\n1. Clearing usb9pfs->in_req->context to NULL in usb9pfs_clear_tx()\n   before checking usb9pfs->client, so that even if the client is gone\n   the stale request pointer is consumed and cannot cause\n   double-completion.\n2. Adding a NULL check on usb9pfs->client in usb9pfs_clear_tx() to skip\n   p9_client_cb() when the client has already been destroyed.\n3. Setting usb9pfs->client = NULL in p9_usbg_close() after calling\n   usb9pfs_clear_tx(), to prevent any subsequent call from dereferencing\n   the freed client pointer.",
+  "datePublished": "Dec 3, 2026, 9:22:36 AM",
+  "dateUpdated": "Dec 3, 2026, 9:22:36 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e9c79d83affb05663925d81c83e334bf8d230191",
+    "https://git.kernel.org/stable/c/6c7901b8667af551f5efe90d67a6f3f6add0c27b",
+    "https://git.kernel.org/stable/c/840ae53432e569266879dddcaf06993ec2276ec8",
+    "https://git.kernel.org/stable/c/5c69297356bf6d04d8222f52717c6c4aa73e5d2c"
+  ],
+  "aliases": [
+    "CVE-2026-143395"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "07181cf9-a9c4-374b-93e8-0c04c6afcc26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a3be076dc174d9022a71a12554feb4c97b5c4d5c <5c69297356bf6d04d8222f52717c6c4aa73e5d2c"
+    },
+    {
+      "id": "0bd73aa3-b252-3b20-9f5e-d21a2ecb8a7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "4396e76c-7238-3a55-9b50-2f92a462b233",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12"
+    },
+    {
+      "id": "4455408d-fb8b-34db-9879-1a8b0b33482d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a3be076dc174d9022a71a12554feb4c97b5c4d5c <6c7901b8667af551f5efe90d67a6f3f6add0c27b"
+    },
+    {
+      "id": "555e1050-04a3-3126-9fa0-6ba13f12541d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "77e2730c-c445-3c8a-9692-d0bf6442c363",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "97094ece-12c2-3f8e-a02f-cd5aed81ddc3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a3be076dc174d9022a71a12554feb4c97b5c4d5c <840ae53432e569266879dddcaf06993ec2276ec8"
+    },
+    {
+      "id": "ac8bf738-9832-310c-a0ba-af5626b1e64b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc2"
+    },
+    {
+      "id": "c82ef181-a947-35ea-8665-c8da5e8259bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a3be076dc174d9022a71a12554feb4c97b5c4d5c <e9c79d83affb05663925d81c83e334bf8d230191"
+    },
+    {
+      "id": "d8becfbd-6326-3ff5-93aa-8d93e665b571",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "60f4103a-5bfc-3659-a796-a2c7ae7983e2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

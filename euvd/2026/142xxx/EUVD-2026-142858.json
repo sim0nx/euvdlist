@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142858",
+  "enisaUuid": "fde3da80-33d5-3fc1-a7e6-aacc1fb90f2c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/mlx5e: Fix ipsec core device access during profile changes\n\nDevlink E-Switch mode changes replace the netdev profile without\nunregistering the netdev. XFRM state and policy creation can therefore\nrun while mlx5e_priv_cleanup() clears priv with memset() or\nmlx5e_priv_init() initializes it again. Accesses to priv->mdev can\nobserve NULL or a torn pointer, and repeated loads may return different\nvalues.\n\nRead priv->mdev once in each add callback and use the saved pointer\nthroughout the callback, including error unwinding. The core device\nsurvives the in-place profile change, so a saved non-NULL pointer\nremains valid even if priv is cleared in the meantime.\n\nA NULL priv->mdev means a profile change is in progress, which only\nhappens during an eswitch mode change. Return -EBUSY in that case, as\nmlx5_eswitch_block_mode() does for the same mode change. -EOPNOTSUPP\nwould make xfrm_dev_state_add() silently fall back to software for a\ncrypto offload SA for its whole lifetime.\n\nUse WRITE_ONCE() when initializing priv->mdev and when clearing it\nbefore memset(). This makes the transition to NULL atomic; the\nsubsequent bulk clear only writes zero bytes over an already NULL\npointer. Annotate the READ_ONCE() snapshots with data_race() to allow\nthat harmless overlap with the unmarked memset() without suppressing\nchecks for the rest of priv.\n\nThis fixes the core-device pointer accesses. Protecting the IPsec\ncontext itself during state and policy creation is handled separately.\n\nThis was found by Sashiko, during review of the next patches in the\nseries. No attempt was made at reproducing this race, the chances seem\nvanishingly small.",
+  "datePublished": "Dec 3, 2026, 9:20:30 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:30 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/09dfaacbb50f4d11a547ea49c49e934bfe90de5c",
+    "https://git.kernel.org/stable/c/6e7d7afe3bed503f92d6f0ed87ce1fe0ae63a38b",
+    "https://git.kernel.org/stable/c/5b310ae1eff7531030b123bfcb192b0176d73075"
+  ],
+  "aliases": [
+    "CVE-2026-143208"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0a55a3c4-8261-3e07-9d32-9ee1c405bd57",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7a9fb35e8c3a67145fca262c304de65cb2f83abf <6e7d7afe3bed503f92d6f0ed87ce1fe0ae63a38b"
+    },
+    {
+      "id": "0d23b215-9c98-33aa-97e7-f72f21e803e1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7a9fb35e8c3a67145fca262c304de65cb2f83abf <09dfaacbb50f4d11a547ea49c49e934bfe90de5c"
+    },
+    {
+      "id": "2ac471c2-457d-3c96-a15a-9325ed2ebc6d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "369a9601-b566-3c2b-a010-dc582d51f730",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "53ee8444-edb0-3e45-bbf3-5f0ddf03275e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.13"
+    },
+    {
+      "id": "6dfaaa0e-0045-32b7-b1e4-19a5a840780f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7a9fb35e8c3a67145fca262c304de65cb2f83abf <5b310ae1eff7531030b123bfcb192b0176d73075"
+    },
+    {
+      "id": "c3c19ec1-4560-3b88-ad8b-3f003e5ae451",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "ca4a72d7-ede5-3eb3-9882-516d588af04a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "670fbc6b-2c5f-34fc-9192-af8f8b2ab123",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

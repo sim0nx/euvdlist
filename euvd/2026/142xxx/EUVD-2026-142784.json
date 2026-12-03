@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142784",
+  "enisaUuid": "500d090c-2151-30f2-9cf9-1b39e00782ab",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_alloc: clear ->private of deferred free pages\n\nfree_pages_nolock() and free_frozen_pages_nolock() put the page on\nzone->trylock_free_pages if they get neither the pcp lock nor zone->lock.\nadd_page_to_zone_llist() keeps the order of the page in page->private.\nThe next free_one_page() which does get zone->lock passes these pages to\nsplit_large_buddy() with ->private still set.\n\n__free_one_page() writes ->private of the head of the resulting free page\nonly. If the deferred page is merged with its lower buddy, it becomes a\ntail of that free page and keeps the order in ->private.\n\nAll other free pages which are not the head of a buddy have a ->private\nof zero, and since commit 819bfbd47e49 (\"mm/page_alloc: remove\nset_page_private() in prep_compound_tail()\") the allocator relies on it.\nWhen the stale page is allocated again as a tail of a larger page:\n\n - prep_compound_tail() hits VM_WARN_ON_ONCE(tail->private);\n - with the page checks enabled, __free_pages_prepare() reports\n   \"BUG: Bad page state\", \"nonzero private\", and leaks the whole page;\n - without them the value is seen by whoever uses that page next, e.g. as\n   folio->private of a folio which is split off a large folio.\n\nOnly pages of an order above zero are affected. Those can be freed\nthrough _nolock() by the stack depot (order 2) and by SLUB (a new slab\nwhich cannot be added to the partial list by kmalloc_nolock()).\n\nClear ->private when the page is taken off the list.",
+  "datePublished": "Dec 3, 2026, 9:20:04 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:04 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/39feec0f1dd6132652755debecf3087be212aa87",
+    "https://git.kernel.org/stable/c/04f8feced6059c267c35cce715921beb4cc07021",
+    "https://git.kernel.org/stable/c/aae6b83fe47ed8bff9195efbe1d191ec52e5436e"
+  ],
+  "aliases": [
+    "CVE-2026-143167"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1f7b22b2-f5fa-339e-8804-79cc265f33e0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8c57b687e8331eb80e302a2c528b18b966a9ac7a <04f8feced6059c267c35cce715921beb4cc07021"
+    },
+    {
+      "id": "46099c50-f02a-383f-8f41-026571cc612c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8c57b687e8331eb80e302a2c528b18b966a9ac7a <39feec0f1dd6132652755debecf3087be212aa87"
+    },
+    {
+      "id": "541b2c77-f648-32c6-a48a-b184bcfc7602",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8c57b687e8331eb80e302a2c528b18b966a9ac7a <aae6b83fe47ed8bff9195efbe1d191ec52e5436e"
+    },
+    {
+      "id": "5b1e6e36-61b3-3798-b91a-dd758d646a0b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "5d54b917-2e58-3473-acb1-b71d2fe65676",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.15"
+    },
+    {
+      "id": "665feefa-2981-3625-bfec-a36e3b4de15b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b6006737-de7a-3206-802d-a60a417e7b84",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "eead50b0-1b58-37d3-9dda-1291193cd102",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "794e72d6-003c-3f43-a1ff-5be41497ef4d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "id": "EUVD-2026-142921",
+  "enisaUuid": "e68375b2-d668-3016-802b-ce2a107e3601",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbonding: fix missing down path on speed/duplex failure after FAIL->UP\n\nIn bond_miimon_commit(), when a slave is proposed as BOND_LINK_UP but\nbond_update_speed_duplex() fails in bonding mode that needs speed/duplex\n(802.3ad, tlb, alb), the slave is set to BOND_LINK_DOWN directly. This\nbypasses bond_set_slave_link_state(), bond_miimon_link_change() and\nfailover.\n\nThis is fine for slave that coming from BOND_LINK_BACK, which was never\nbrought up and is not in use. But since commit 1899bb325149 (\"bonding:\nfix state transition issue in link monitoring\") the commit phase also\nhandles BOND_LINK_FAIL -> BOND_LINK_UP which means a slave that is still\nin use and may be curr_active_slave.\n\nIf the link recovers within downdelay and goes down again before the\ncommit phase reads speed/duplex, the slave is silently marked down while\nremaining the active slave in worst cases. In alb/tlb the bond MAC stays\non the dead port, no failover happens and TLB/RLB state is not cleaned,\nso the bond stops passing traffic until that link comes back even though\nother slaves are up. A non-active slave is affected too, in alb, RLB\nclients assigned to it are not reassigned and become unreachable.\n\nReproduced in tlb and alb mode with miimon=100 and downdelay=10000 by\nflapping a slave within downdelay and dropping it again before commit\n(a longer delay was added between inspect and commit to make window\nwider and easier to test):\n  bond0: (slave enp0s3): link status down for interface, disabling it in 10000 ms\n  bond0: (slave enp0s3): link status up again after 3400 ms\n  bond0: (slave enp0s3): failed to get link speed/duplex\n\nprocfs then shows the active slave with \"MII Status: down\" and \"Link\nFailure Count: 0\", and all traffic is lost.\n\nFix this by dropping the loop in bond_mii_monitor() that applied all\nproposed link states before bond_miimon_commit(). bond_miimon_commit()\nnow applies each state itself: UP after the speed/duplex check, as it\nalready did, DOWN in the down path, and FAIL/BACK directly. So when the\nspeed/duplex check runs, slave->link still holds the previous state. If\nthe check fails for a slave that is FAIL or UP, take it through the\nregular down path, including failover. DOWN and BACK slaves were\nnever brought up and are still just reverted to DOWN. The down path is\nmoved into bond_miimon_slave_down() so both callers share it.\n\nAfter the fix:\n  bond0: (slave enp0s3): failed to get link speed/duplex\n  bond0: (slave enp0s3): link status definitely down, disabling slave\n  bond0: (slave enp0s4): making interface the new active one",
+  "datePublished": "Dec 3, 2026, 9:21:13 AM",
+  "dateUpdated": "Dec 3, 2026, 9:21:13 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/8d18da495c8ba945e774327bacbb33aef12bbd7f",
+    "https://git.kernel.org/stable/c/9852b6b0e681277c47dfd18ed0dc65c1ccb7d0db",
+    "https://git.kernel.org/stable/c/a76ab5e733b41dede6f238a691eefb4374f99f79"
+  ],
+  "aliases": [
+    "CVE-2026-143271"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1124dc8b-04e7-3bf8-8b1a-5310fdefacf2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6a3a22757204466af7960226d2c26e42f7d219e"
+    },
+    {
+      "id": "34e0c77e-5b27-30aa-ab64-f6401dd635c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1899bb325149e481de31a4f32b59ea6f24e176ea <a76ab5e733b41dede6f238a691eefb4374f99f79"
+    },
+    {
+      "id": "379bc282-107e-3a93-a98b-1ad9c67c6916",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1899bb325149e481de31a4f32b59ea6f24e176ea <9852b6b0e681277c47dfd18ed0dc65c1ccb7d0db"
+    },
+    {
+      "id": "43dd95f2-eff1-3279-a38d-736613b67baa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "27b5f4bf5ba95b452d98ecaec4eed67ff2e05f67"
+    },
+    {
+      "id": "54696d6c-dcf6-337a-a6b8-5851c98cf01c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.14.154 <4.15"
+    },
+    {
+      "id": "6d68e8af-76f4-39c3-89ba-e9bc8633cc44",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4"
+    },
+    {
+      "id": "7eebd61b-fffc-3739-990d-4cf5bc6250b5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.19.84 <4.20"
+    },
+    {
+      "id": "8668d094-4850-3b13-8dc8-5ce6231e8107",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1899bb325149e481de31a4f32b59ea6f24e176ea <8d18da495c8ba945e774327bacbb33aef12bbd7f"
+    },
+    {
+      "id": "88faee80-78e9-3fd0-9237-46a5b65cce06",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9aeae2bb-f7b9-3eb6-96ca-75f8b618b0df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc2"
+    },
+    {
+      "id": "bd4a50a1-c4b6-3cbd-994c-7cab62c6e197",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "c79ad569-60a1-3949-910b-c55f407c05e9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "982b261b87f8d956f6df7506bcfc209ac2fdc665"
+    },
+    {
+      "id": "f5018bb7-f418-379d-abe5-9627d4bbfe72",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.3.11 <5.4"
+    },
+    {
+      "id": "fb905a02-076d-30b0-8f51-a0efed497cda",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "21d20209-9c9c-3011-b550-6e20cfc8d5da",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

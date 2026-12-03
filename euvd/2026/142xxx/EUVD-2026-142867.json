@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-142867",
+  "enisaUuid": "6a745f8b-1a75-3ea7-bb10-43f684841bdb",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipvlan: make outbound skb headers writable\n\nIn L3 and L3S modes, ipvlan_process_v4_outbound() and\nipvlan_process_v6_outbound() hand the skb to ip_local_out() and\nip6_local_out(). The IP output path assumes it owns the network header:\n__ip_local_out() rewrites tot_len and the header checksum, and\ntransport-mode XFRM can memmove the network header into the headroom\nwhen xfrm_skb_check_space() finds enough room, without copying.\n\nThe skb reaching ipvlan can have its header shared with another skb,\nfor example after an AF_PACKET tap on the ipvlan device or a tc mirred\nmirror action. pskb_network_may_pull() only makes the header linear;\nit does not unshare an already linear head. The writes above then\nmodify the other skb. If that skb is on the receive path and its IPv4\nheader was already validated, IPv4 option processing can use the\nmodified header, write past the linear data, and corrupt\nskb_shared_info.\n\nUse skb_cow_head() before taking header pointers and entering the local\nIP output path, like ip_forward() does with skb_cow() before it touches\nthe header. Only checking skb_header_cloned() is enough here: skbs that\nTCP transmits are clones of the write-queue skb, whose header area has\nbeen released with __skb_header_release(). Their headers are private,\nso they are not copied, which avoids a reallocation for every TCP\nsegment sent through an ipvlan slave.\n\nIf the allocation fails, the existing error accounting and drop paths\nare used. L2 mode is unaffected.\n\n[edumazet: use skb_cow_head() instead of skb_unclone() to avoid\n copying every TCP segment, reword changelog]",
+  "datePublished": "Dec 3, 2026, 9:20:36 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:36 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f9e9fe4d592fa01769305a5cf5695fabf14c54b5",
+    "https://git.kernel.org/stable/c/2ce3e2f1ae9c31dbff747428f03aa78ee6876dfe",
+    "https://git.kernel.org/stable/c/53abd5697ec283cfb108ccbbdc9cbea4cdef004b",
+    "https://git.kernel.org/stable/c/a45dbf182137275f44ad7c8bc8acd23f7af6b2cf"
+  ],
+  "aliases": [
+    "CVE-2026-143217"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0995d1f8-7b14-37e4-8835-e1646570a0c4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "10529247-d20e-3677-8ef8-6289247d55a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ad7bf3638411cb547f2823df08166c13ab04269 <53abd5697ec283cfb108ccbbdc9cbea4cdef004b"
+    },
+    {
+      "id": "25076b38-b413-3341-800d-d6a31159b1f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "28e6c707-acea-3082-84fc-7e8ebf9afcf0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "3a95ad44-6a25-3e71-89a7-dfee4607abef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.19"
+    },
+    {
+      "id": "55961770-17cf-3c84-81d6-dd13c0b7dfb0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ad7bf3638411cb547f2823df08166c13ab04269 <f9e9fe4d592fa01769305a5cf5695fabf14c54b5"
+    },
+    {
+      "id": "84950e9c-1dd7-3505-a838-0b3d648dff71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ad7bf3638411cb547f2823df08166c13ab04269 <2ce3e2f1ae9c31dbff747428f03aa78ee6876dfe"
+    },
+    {
+      "id": "b8b704c6-2f97-32b8-9d76-894c377a37ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "cad435e1-2ffd-35a1-9bee-efcc7f03d041",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ad7bf3638411cb547f2823df08166c13ab04269 <a45dbf182137275f44ad7c8bc8acd23f7af6b2cf"
+    },
+    {
+      "id": "ff690ac6-585b-3bdd-b9ee-25310760503e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "74a87676-f5db-3c57-9a61-bfee3db53d64",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

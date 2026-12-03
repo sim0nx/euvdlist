@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-142841",
+  "enisaUuid": "48640fff-8e26-3708-8752-0dabfff0c599",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: Pass req->rsk_listener to inet_csk_reqsk_queue_drop() in tcp_check_req().\n\nWhen connection migration happens in tcp_v[46]_rcv(), a new\nlistener is passed to tcp_check_req().\n\nWhen either of the following is true,\n\n  * the new listener queue is full and\n    net.ipv4.tcp_abort_on_overflow is set\n\n  * the packet has RST or (not stripped) SYN\n\ntcp_check_req() sends RST and calls inet_csk_reqsk_queue_drop().\n\nHere, the new listener is passed, and its qlen is decremented\nwrongly while reqsk is tied to the old listener.\n\nOnce qlen underflows, inet_csk_reqsk_queue_is_full() always\nreturn true, and the new listener stops serving.\n\nWithout the patch, this script times out while waiting for SYN+ACK\nsince the new listener drops SYN, but with the patch, 3WHS completes.\n\n    0 `sysctl -q net.ipv4.tcp_migrate_req=1`\n   +0 `sysctl -q net.ipv4.tcp_syncookies=0`\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 3\n   +0 setsockopt(3, SOL_SOCKET, SO_REUSEPORT, [1], 4) = 0\n   +0 bind(3, ..., ...) = 0\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 4\n   +0 setsockopt(4, SOL_SOCKET, SO_REUSEPORT, [1], 4) = 0\n   +0 bind(4, ..., ...) = 0\n   +0 listen(4, 128) = 0\n   +0 < S 0:0(0) win 32792 <mss 1000>\n   +0 > S. 0:0(0) ack 1 <...>\n   +0 listen(3, 128) = 0\n   +0 close(4) = 0\n +.01 < R 1:1(0) win 0\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 5\n   +0 listen(5, 1) = 0\n +.01 < S 0:0(0) win 32792 <mss 1000>\n   +0 > S. 0:0(0) ack 1 <...>\n   +0 < . 1:1(0) ack 1 win 32792\n   +0 fcntl(3, F_SETFL, O_RDWR|O_NONBLOCK) = 0\n   +0 accept(3, ..., ...) = 6\n\nLet's pass req->rsk_listener instead.",
+  "datePublished": "Dec 3, 2026, 9:20:19 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:19 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cd8594a39ccf36b555aae9393c1dcf8a8320a5ab",
+    "https://git.kernel.org/stable/c/933ffb8335159bdfbb21ca2806d62108a8354984",
+    "https://git.kernel.org/stable/c/afd469adbf80445cc5ebd8bd6b283bdf43cbc7af",
+    "https://git.kernel.org/stable/c/5ec3654c9192e5f5f568e9dea2bb050f0ca284a9",
+    "https://git.kernel.org/stable/c/a9782a6f2bbd0c444689725a710d8b21eab61bc5"
+  ],
+  "aliases": [
+    "CVE-2026-143191"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "602534e5-41b6-38f4-a0af-a416ffe08de8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <cd8594a39ccf36b555aae9393c1dcf8a8320a5ab"
+    },
+    {
+      "id": "6f2190b8-9536-335a-b721-944f55966ecf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <a9782a6f2bbd0c444689725a710d8b21eab61bc5"
+    },
+    {
+      "id": "7c38e8e5-b787-338b-9e9e-df586c7ad293",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.14"
+    },
+    {
+      "id": "7f15accc-b062-3735-ad02-03f63417b115",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "83c9e9ea-c76b-355b-82c4-6630dd6cc6cf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b61f729a-e59a-37b0-9cb8-15ab028d4129",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <933ffb8335159bdfbb21ca2806d62108a8354984"
+    },
+    {
+      "id": "b7dba8a8-fcac-3373-a3d5-132e2739d496",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "c86273d7-eba1-3f46-9b23-530648d2f744",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "d1246c41-ecd8-3c83-92a0-1648dbc54032",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "d50fca92-0b80-30ef-b0f4-5c1e0f2830a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <afd469adbf80445cc5ebd8bd6b283bdf43cbc7af"
+    },
+    {
+      "id": "f317455b-da6d-3f9d-876a-68a14f800ab9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <5ec3654c9192e5f5f568e9dea2bb050f0ca284a9"
+    },
+    {
+      "id": "f35a8082-feb6-39e5-90df-fa61e584d9b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ba921f65-78a0-369f-99ea-4cc67909ba3b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

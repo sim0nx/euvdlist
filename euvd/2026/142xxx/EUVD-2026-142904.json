@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142904",
+  "enisaUuid": "68c938f8-62fb-3452-a17d-2118543c5302",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncalipso: do not charge request socket options to the listener\n\ncalipso_req_setattr() and calipso_req_delattr() allocate ireq->ipv6_opt\nwith ipv6_renew_options(), which charges the listener sk_omem_alloc\nthrough sock_kmalloc().\n\ntcp_v6_reqsk_destructor() frees ireq->ipv6_opt without uncharging it,\nso each request socket leaks its options size from the listener\nbudget. Once sysctl_optmem_max is reached, sock_kmalloc() fails,\ncalipso_req_setattr() returns -ENOBUFS, and tcp_v6_route_req() drops\nall subsequent SYN packets. __sk_destruct() also reports an optmem\nleakage when the listener is destroyed.\n\nUncharging in tcp_v6_reqsk_destructor() would not be correct: after a\nmigration, req->rsk_listener is no longer the socket that was charged.\n\nThese options belong to the request socket, there is no reason to\ncharge them to the listener. Change ipv6_renew_options() to use\nkmalloc() when its sk argument is NULL, and use this from\ncalipso_req_setattr() and calipso_req_delattr(),\nlike cipso_v4_req_setattr() which uses kzalloc().\n\nNote:\n\nAfter this patch, calipso_req_setattr() and calipso_req_delattr()\nno longer need the listener. Commit 10876da918fa (\"calipso: Fix\nnull-ptr-deref in calipso_req_{set,del}attr().\") could be reverted\nin net-next (also removing the then unused sk variables), so that\nCALIPSO works with SYN cookies.",
+  "datePublished": "Dec 3, 2026, 9:21:02 AM",
+  "dateUpdated": "Dec 3, 2026, 9:21:02 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0007514639551da53bb11f9275a9c61d9b251ca2",
+    "https://git.kernel.org/stable/c/36673c6b55a5d5d7496d6ac23daa442e05735373",
+    "https://git.kernel.org/stable/c/2c1dce211361249e311eaf8ed703e680fed3b7ba",
+    "https://git.kernel.org/stable/c/cd155dea914ce071014c5e84c216f2e971cf692f",
+    "https://git.kernel.org/stable/c/36d5a01be1059c6038c8e0e177d94028ada9ae6a",
+    "https://git.kernel.org/stable/c/b4a2cc6d748d3056a25812dcf5f5377a59afd02f"
+  ],
+  "aliases": [
+    "CVE-2026-143254"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "018f1b6e-16ce-3b42-9db9-58e32b0cc95e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "0623a43e-f8b2-3608-b88b-7476d0da5b90",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <b4a2cc6d748d3056a25812dcf5f5377a59afd02f"
+    },
+    {
+      "id": "183483d4-46c9-3c97-bd91-1832f90cf365",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "197fab90-f007-39d4-9563-bc65feeb5905",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "28329998-befb-3bf5-885e-219f9f0a3e5b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "499b60a3-85e5-3e48-bd68-149de07fad37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "4fa44f24-5635-3cb2-9fbf-19a1bd56751f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <36673c6b55a5d5d7496d6ac23daa442e05735373"
+    },
+    {
+      "id": "5881fdf0-b650-3202-a8b6-5749a21ed79f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <36d5a01be1059c6038c8e0e177d94028ada9ae6a"
+    },
+    {
+      "id": "642a7217-2a6f-3251-9d86-42b6268baf68",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <cd155dea914ce071014c5e84c216f2e971cf692f"
+    },
+    {
+      "id": "88047a13-51a7-30ab-b3b5-2ee63b2f9571",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "a25d009e-8ef7-3e99-b58d-aea7903dfaf4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <2c1dce211361249e311eaf8ed703e680fed3b7ba"
+    },
+    {
+      "id": "aba0548d-de25-340a-b920-731dc09ebb85",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1adea927080821ebfa7505bff752a4015955660 <0007514639551da53bb11f9275a9c61d9b251ca2"
+    },
+    {
+      "id": "c41fda7b-91ed-38e8-8c7d-525addb8230f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.8"
+    },
+    {
+      "id": "c470ed6b-f338-3ae7-b66f-a6955d8f9236",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.227"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "d762f04d-4b17-3823-802c-c81179e7afdf",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
