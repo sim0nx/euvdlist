@@ -2,17 +2,19 @@
   "id": "EUVD-2026-142657",
   "enisaUuid": "d11f32d8-7469-390d-9cc1-be8e4c743fc9",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: issue writes from a worker if the task is dying\n\nA task with a fatal signal pending can't send on the socket:\n__smb_send_rqst() refuses it upfront with -ERESTARTSYS, as SIGKILL can't\nbe blocked and a send interrupted halfway forces a reconnect.  Writeback,\nhowever, runs in the context of whoever starts it, so when a dying task\nflushes dirty pages - close() racing with SIGKILL, or fd teardown during\nexit_group() - every write subrequest gets refused:\n\n  smb3_write_err: ... offset=0x1400000 len=0x400000 rc=-512\n  cifs_flush_err: ino=... rc=-512\n\nSince the switch to netfslib, a failed upload ends writeback with the\nfolios clean, so the data is silently lost: the server ends up with\n20MiB of a 64MiB file while stat(2) reports the full size.\n\nIssue writeback subrequests of dying tasks from a new cifswritebackd\nworkqueue instead, like afs does for all of its writes, so they get sent\nfrom a context with no signals.  Leave direct and unbuffered writes\nalone, as their callers get the error.  Use a dedicated WQ_UNBOUND\nworkqueue as the writes may block for long on credits, sends or reopens,\ne.g. on hard mounts with an unresponsive server, and must not hold up\nother cifs work such as reconnects, nor starve the WQ_MEM_RECLAIM\nrescuer of cifsiod_wq.",
-  "datePublished": "Dec 3, 2026, 9:18:16 AM",
-  "dateUpdated": "Dec 3, 2026, 9:18:16 AM",
+  "datePublished": "Dec 3, 2026, 12:31:03 PM",
+  "dateUpdated": "Dec 3, 2026, 12:31:03 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/986e7f3ac1e7e4e904656b597c3b1a8b17b9e56f",
     "https://git.kernel.org/stable/c/91d8dfbc7afea5ea091f96fa6667d1a4e029de17",
     "https://git.kernel.org/stable/c/2562b6c137f6f4b4ef43d74e3a40f94ac5caee0f",
-    "https://git.kernel.org/stable/c/1a747bacf250959703c68fed1bb643f888dd3ad2"
+    "https://git.kernel.org/stable/c/1a747bacf250959703c68fed1bb643f888dd3ad2",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143040"
   ],
   "aliases": [
-    "CVE-2026-143040"
+    "CVE-2026-143040",
+    "GHSA-g94x-7xg9-26c6"
   ],
   "assigner": "Linux",
   "epss": 0.0,

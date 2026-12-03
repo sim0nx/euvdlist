@@ -2,14 +2,16 @@
   "id": "EUVD-2026-142645",
   "enisaUuid": "7bc7c39c-4756-3e12-a4c5-485f2f79a9d3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndm: fix use-after-free when dm_get_device() widens the open mode\n\nThere's an UAF bug in dm_get_device(): when a table construction calls\ndm_get_device() on the same device twice with widen access mode (e.g.,\nread-only first then read-write), the second dm_get_device() calls\nupgrade_mode(), which reopens the device in upgraded mode, making\npreviously returned dm_dev* a stale pointer.\n\nFixing approaches:\n- Add per-mode views (dm_dev_ref) from a per-device dm_dev_internal to\n  multiple table_devices.\n- Keep reusing the dm_dev_ref when the requested mode is included, i.e.,\n  a read-only reference can reuse the read-write opened device within a\n  table.\n- Maintain a canonical block_device pointer in dm_dev_internal for\n  handling the DM_TABLE_DEPS ioctl.\n\nAlso tweak the way of mode sharing check in find_ref() to\n\"(x & mask) == mask\". The result stays the same to the previous\nupgrade_mode() guard \"(x | mask) == x\".\n\nPros: keep the relationship between dm_dev_internal and table_device:\none dm_dev_internal per device, regardless the mode, so the output of\nDMM_TABLE_DEPS ioctl unchanged.\n\nCons: extra dm_dev_ref allocation.\n\nNote that now the table_device's count not necessarily mean the number\ntables referecing this <dev, mode> pair, since we're allowing multiple\nreferences within a table.",
-  "datePublished": "Dec 3, 2026, 9:18:03 AM",
-  "dateUpdated": "Dec 3, 2026, 9:18:03 AM",
+  "datePublished": "Dec 3, 2026, 12:31:03 PM",
+  "dateUpdated": "Dec 3, 2026, 12:31:03 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/fc0e745c74a4344c330e38cde824ef611a15d219",
-    "https://git.kernel.org/stable/c/c834161ded1a141a58d5f03b24f6894291222c96"
+    "https://git.kernel.org/stable/c/c834161ded1a141a58d5f03b24f6894291222c96",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143028"
   ],
   "aliases": [
+    "GHSA-q63v-86qc-h6fp",
     "CVE-2026-143028"
   ],
   "assigner": "Linux",

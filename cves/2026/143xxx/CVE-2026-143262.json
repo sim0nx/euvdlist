@@ -2,18 +2,20 @@
   "id": "EUVD-2026-142912",
   "enisaUuid": "d3c4d9e9-b305-3702-81aa-fdb927651d9c",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: ipv6: free ireq->ipv6_opt after an RCU grace period\n\nireq->ipv6_opt is only set by calipso_req_setattr(), when a CALIPSO\nNetLabel mapping is configured.\n\nRequest socket migration (net.ipv4.tcp_migrate_req=1, or a\nBPF_SK_REUSEPORT_SELECT_OR_MIGRATE program) clones the request\nsocket with inet_reqsk_clone(), so that the old request socket and\nits clone share the same ipv6_opt, then reqsk_migrate_reset() clears\nthe pointer in the old one.\n\nAnother cpu holding a reference on the old request socket can still\nbe using these options, sending a SYNACK from tcp_v6_send_synack()\nor creating a child in tcp_v6_syn_recv_sock(), when the clone\nis freed. tcp_v6_reqsk_destructor() frees ipv6_opt with a plain\nkfree(), leading to a use-after-free.\n\nBoth readers already run under RCU, like their IPv4 counterparts.\nUse kfree_rcu() in tcp_v6_reqsk_destructor(), as commit e3f33b0a1d89\n(\"ipv4: free inet_opt and ireq_opt after an RCU grace period\") did\nfor ireq_opt.",
-  "datePublished": "Dec 3, 2026, 9:21:07 AM",
-  "dateUpdated": "Dec 3, 2026, 9:21:07 AM",
+  "datePublished": "Dec 3, 2026, 12:31:10 PM",
+  "dateUpdated": "Dec 3, 2026, 12:31:10 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e1952acabcf9bf5b93150a38837b573186e0e299",
     "https://git.kernel.org/stable/c/929a2b016ba9ba9c859a65038e212d2ce0ceee36",
     "https://git.kernel.org/stable/c/14f121b0dcd845b50bfc3baa98443f39c08b91af",
     "https://git.kernel.org/stable/c/82378cf642bd722d552c200e40aca1596b12d132",
-    "https://git.kernel.org/stable/c/fafbc4051123d5459ea6950899cec08ed946e278"
+    "https://git.kernel.org/stable/c/fafbc4051123d5459ea6950899cec08ed946e278",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143262"
   ],
   "aliases": [
-    "CVE-2026-143262"
+    "CVE-2026-143262",
+    "GHSA-3883-2j4h-hg8p"
   ],
   "assigner": "Linux",
   "epss": 0.0,

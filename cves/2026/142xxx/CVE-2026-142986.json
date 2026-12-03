@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142602",
   "enisaUuid": "aa01a50a-d300-395f-8372-9f08d03dc5df",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: gadget: f_midi: fix UAF race during IN request handling\n\nf_midi_disable() drains and frees pre-allocated IN requests from\nin_req_fifo without holding midi->transmit_lock. If f_midi_transmit()\nruns concurrently on the workqueue, f_midi_do_transmit() can peek a\nrequest from in_req_fifo and write into its buffer while\nf_midi_disable() frees it, leading to a use-after-free.\n\nAdditionally, when usb_ep_queue() fails in f_midi_do_transmit() (such\nas with -ESHUTDOWN when the endpoint is disabled concurrently), it\nresets req->length = 0 and returns active instead of the error code,\ncausing the do-while loop in f_midi_transmit() to keep spinning under\nmidi->transmit_lock until the substream is drained.\n\nFix this by acquiring midi->transmit_lock in f_midi_disable() while\nreleasing IN requests from in_req_fifo, and returning the error code\nfrom f_midi_do_transmit() when usb_ep_queue() fails so f_midi_transmit()\naborts immediately and drops active substreams.",
-  "datePublished": "Dec 3, 2026, 9:17:17 AM",
-  "dateUpdated": "Dec 3, 2026, 9:17:17 AM",
+  "datePublished": "Dec 3, 2026, 12:31:01 PM",
+  "dateUpdated": "Dec 3, 2026, 12:31:01 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e43bc0f68b596a20fe7d4b65231e7d27192d5bb5",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/bf132239a705c7d3672c3d7086ac911bac23ebf4",
     "https://git.kernel.org/stable/c/41b3f72bc94c7701c322fe7c390edd7d2ec1ee38",
     "https://git.kernel.org/stable/c/dc15fd316ac860b6904689941bb14527554e8a96",
-    "https://git.kernel.org/stable/c/78a8d6537f1de34770e460edee360b556ef40427"
+    "https://git.kernel.org/stable/c/78a8d6537f1de34770e460edee360b556ef40427",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142986"
   ],
   "aliases": [
+    "GHSA-hw35-q9vv-p2gp",
     "CVE-2026-142986"
   ],
   "assigner": "Linux",

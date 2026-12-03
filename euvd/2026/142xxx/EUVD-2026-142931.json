@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142931",
   "enisaUuid": "66f2f6e8-77f0-3123-acb8-c5b5b03ef7c8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnvmet-rdma: disconnect a queue on device removal\n\ncma_remove_one() sends DEVICE_REMOVAL to the owner of every cm_id on\nthe device and then waits, without timeout, until they're all\ndestroyed. nvmet_rdma_device_removal() does nothing for a queue cm_id\nand leaves the queues to nvmet_rdma_remove_one(), which only works if\nthat runs first. As a module it does, nvmet-rdma registers after\nrdma_cm. Built in, both register at the same initcall level and\ndrivers/Makefile lists nvme/ ahead of infiniband/, so cma_remove_one()\nruns first and waits for cm_ids that only the later callback would\ndestroy. Since the RDMA CM drops all later events for a cm_id once it\nhas sent DEVICE_REMOVAL, a peer closing its connection doesn't help\neither. One connection from anyone who can reach the port hangs \"rdma\nlink delete\" until something else ends the queue.\n\nCall nvmet_rdma_queue_disconnect() for the queue. It unlists the queue\nand queues the release work, which destroys the cm_id. Don't wait for\nit, rdma_destroy_id() waits for the handler to return, which was the\ndeadlock before commit f1d4ef7d8883.",
-  "datePublished": "Dec 3, 2026, 9:21:19 AM",
-  "dateUpdated": "Dec 3, 2026, 9:21:19 AM",
+  "datePublished": "Dec 3, 2026, 12:31:10 PM",
+  "dateUpdated": "Dec 3, 2026, 12:31:10 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/ded70db6ca5f998b6efcb0750d0bd7bc7d147f66",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/214fbe97702b258d19f16768b9f9c41dec3e52a3",
     "https://git.kernel.org/stable/c/3e048e411f2c638adfac1291775be3becd90222a",
     "https://git.kernel.org/stable/c/157964fe20203b4f0b88afdd3a83c278143728f5",
-    "https://git.kernel.org/stable/c/a4387799d4228866dc1746b466cd17e1c638d050"
+    "https://git.kernel.org/stable/c/a4387799d4228866dc1746b466cd17e1c638d050",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143281"
   ],
   "aliases": [
-    "CVE-2026-143281"
+    "CVE-2026-143281",
+    "GHSA-q63q-7g5r-2ch9"
   ],
   "assigner": "Linux",
   "epss": 0.0,
