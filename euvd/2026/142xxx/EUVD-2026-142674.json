@@ -2,13 +2,12 @@
   "id": "EUVD-2026-142674",
   "enisaUuid": "0975eef8-baf0-3db4-98db-7e4d21096652",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngpio: shared: fix a race in shared desc release path\n\ngpiod_shared_put() races with concurrent calls to\ndevm_gpiod_shared_get() like so:\n\nCPU 0 (unbind / probe failure)      CPU 1 (concurrent proxy probe)\n==============================      ==============================\ngpiod_shared_put()\n  kref_put(&entry->ref, ...)\n    refcount_dec_and_test() // -> 0\n                                    devm_gpiod_shared_get()\n                                      mutex_lock(&entry->lock);\n                                      if (entry->shared_desc) {\n                                        kref_get(&entry->ref); // on 0!\n                                        shared_desc = entry->shared_desc;\n                                      }\n                                      mutex_unlock(&entry->lock);\n    gpio_shared_release()\n      mutex_lock(&entry->lock);\n      kfree(shared_desc);\n      entry->shared_desc = NULL;\n      mutex_unlock(&entry->lock);\n                                      // uses freed shared_desc\n\nBecause gpiod_shared_put() decrements entry->ref without holding\nentry->lock and gpio_shared_release() only acquires entry->lock after the\nreference count has already reached zero, a concurrent call to\ndevm_gpiod_shared_get() can acquire entry->lock in the intermediate window\nand observe a non-NULL entry->shared_desc. This can result in a\nuse-after-free and a double-free when the second consumer releases its\nreference.\n\nUse kref_put_mutex() to ensure the entry lock is taken without a window\nin which a concurrent user can see a non-NULL entry->shared_desc while\nit's being released.",
-  "datePublished": "Dec 3, 2026, 12:31:03 PM",
-  "dateUpdated": "Dec 3, 2026, 12:31:03 PM",
+  "datePublished": "Dec 3, 2026, 9:18:34 AM",
+  "dateUpdated": "Dec 3, 2026, 9:18:34 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/00ffca4b5fdd99f72b5811dc5f954f3f49aaae31",
-    "https://git.kernel.org/stable/c/53043b9e83cc7f4e30e70161b67ae93c4c9fdb87",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143057"
+    "https://git.kernel.org/stable/c/53043b9e83cc7f4e30e70161b67ae93c4c9fdb87"
   ],
   "aliases": [
     "GHSA-9qc6-r22p-mqjp",

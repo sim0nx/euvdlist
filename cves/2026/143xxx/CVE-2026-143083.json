@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142700",
   "enisaUuid": "5b033de9-bc9e-336e-b63a-9887556cf3a0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsctp: avoid requeueing pending control chunks\n\nThe T4 and RE-CONFIG timeout handlers take a reference to their cached\ncontrol chunk and submit it through SCTP_CMD_REPLY. A previous\ntransmission can still be on the control outqueue when output is corked\nor suppressed, or when sctp_packet_transmit_chunk() could not append the\nchunk.\n\nsctp_outq_tail() then adds the same list node a second time. Re-adding a\nnon-tail entry can corrupt the list without being caught by the\ninsertion-time list checks. A subsequent flush or association teardown\ncan access an already freed chunk. The ASCONF path is reproducible by an\nunprivileged SCTP socket owner in a user/network namespace, with KASAN\nreporting a use-after-free in __sctp_outq_teardown().\n\nCheck sctp_chunk_pending() in both timeout handlers before taking the\nextra reference and issuing SCTP_CMD_REPLY. If the chunk is already\nlinked, leave the existing entry for normal output processing. Keep\nthe remaining timer and error-handling commands unchanged. This also\ncovers RE-CONFIG retransmission after sctp_assoc_rm_peer() moves the\nrequest to another transport and starts its timer.\n\nThe issue was found by an LLM.",
-  "datePublished": "Dec 3, 2026, 12:31:04 PM",
-  "dateUpdated": "Dec 3, 2026, 12:31:05 PM",
+  "datePublished": "Dec 3, 2026, 9:19:04 AM",
+  "dateUpdated": "Dec 3, 2026, 9:19:04 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/4cb4269d5e25afb8cb3cce79c64adbda5336c80e",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/04ef15a837c2a0413de666012e78373363b5ae33",
     "https://git.kernel.org/stable/c/23c1b71f7778e1972fae3b16362289c011455a54",
     "https://git.kernel.org/stable/c/c313c69888e056928ceda19bc8000363e4172334",
-    "https://git.kernel.org/stable/c/665b4149e91b781a71bce8637c3a4d7d64dba05f",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143083"
+    "https://git.kernel.org/stable/c/665b4149e91b781a71bce8637c3a4d7d64dba05f"
   ],
   "aliases": [
     "GHSA-fr57-cvx7-59jh",

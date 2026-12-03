@@ -2,8 +2,8 @@
   "id": "EUVD-2026-142616",
   "enisaUuid": "1438af43-a14a-379a-9525-845a7a0816e0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nserial: 8250_lpss: don't divide by 0 above 6.25 Mbaud\n\nbyt_set_termios() derives the clock of the UART from the baud rate in\nthe termios, which nobody has looked at yet:\n\n\tfuart = baud * 16;\n\t...\n\tfuart *= rounddown_pow_of_two(fref / fuart);\n\t...\n\tp->uartclk = fuart;\n\nfref is 100 MHz. For a baud rate above 6250000, which BOTHER allows,\nfref / fuart is 0, and rounddown_pow_of_two(0) shifts 1UL by -1. On x86\nthat is 1UL << 63, the product with a multiple of 16 is 0, and so is\nuartclk. serial8250_get_baud_rate() then passes 0 for both limits,\nuart_get_baud_rate() finds no rate which fits, WARNs and returns 0, and\nuart_get_divisor() or dw8250_get_divisor() divide by 16 * 0.\n\nEverybody who may open the tty can oops the kernel with one TCSETS2.\n\nDon't ask for more than fref. The limits are those of a 100 MHz clock\nthen, and uart_get_baud_rate() falls back to the old rate as for any\nother rate that the port cannot do. 8250_mid, which has the same\nformula, treats this case separately.",
-  "datePublished": "Dec 3, 2026, 12:31:02 PM",
-  "dateUpdated": "Dec 3, 2026, 12:31:02 PM",
+  "datePublished": "Dec 3, 2026, 9:17:32 AM",
+  "dateUpdated": "Dec 3, 2026, 9:17:32 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7fce0b3f8a7d7afc8c16fcaaf2d66f652fc3b654",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/7bcd1981107f084f6341ec38c5132329b8f12459",
     "https://git.kernel.org/stable/c/3d6680bf46834eae8d943961192034bd562a18dc",
     "https://git.kernel.org/stable/c/7d7102b81406cf84a180699a07287eb093dce703",
-    "https://git.kernel.org/stable/c/08daebfd63e9054e097eb2653eff9381de43a422",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143000"
+    "https://git.kernel.org/stable/c/08daebfd63e9054e097eb2653eff9381de43a422"
   ],
   "aliases": [
     "GHSA-m2h8-85xg-f4h8",

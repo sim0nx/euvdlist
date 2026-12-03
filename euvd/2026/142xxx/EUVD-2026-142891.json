@@ -2,15 +2,14 @@
   "id": "EUVD-2026-142891",
   "enisaUuid": "b60c0ca2-b407-34ee-9674-38a000dbfbcd",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: zoned: don't wait for ordered extents in do_zone_finish()\n\ndo_zone_finish() calls btrfs_wait_ordered_roots(), which holds\nfs_info->ordered_operations_mutex while waiting for writeback. It can be\nreached from writeback itself:\n\n  cow_file_range()\n  `-> btrfs_reserve_extent()\n    `-> find_free_extent()\n      `-> btrfs_zone_finish_one_bg()\n        `-> do_zone_finish()\n\nIf another task holds the mutex and waits for that writeback, this\ndeadlocks.\n\nIn general, we want to ensure all writes in the block group to\ncomplete before finishing the zone, as relocation does. However, the\ncurrent callers do not need the wait (or cannot wait) in do_zone_finish():\n\n- Relocation already waits for reservations and ordered extents itself\n  before calling btrfs_zone_finish().\n- btrfs_delete_unused_bgs() checks that ->reserved is zero and sets the\n  block group read-only while holding groups_sem, so there can be no\n  in-flight data write.\n- btrfs_zone_finish_one_bg() is called from the allocation path and\n  cannot wait.\n\nDropping the wait is still safe. Once the block group is read-only,\n->reserved can only drop, and for data it only drops after the ordered\nextent's I/O has completed. So if ->reserved is zero, no data write is\nleft in flight. If it is non-zero, do_zone_finish() returns -EAGAIN,\nwhich all callers handle.\n\nThis makes btrfs_zone_finish_one_bg() fail with -EAGAIN when it races\nwith an allocation in the selected block group.",
-  "datePublished": "Dec 3, 2026, 12:31:09 PM",
-  "dateUpdated": "Dec 3, 2026, 12:31:09 PM",
+  "datePublished": "Dec 3, 2026, 9:20:53 AM",
+  "dateUpdated": "Dec 3, 2026, 9:20:53 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d87f8bd1c92559fbd945ba7a202d0013c6436372",
     "https://git.kernel.org/stable/c/b9d98dbc30312db7eeb77f4ed46af9573f17bc93",
     "https://git.kernel.org/stable/c/bd1e6c8aacf49c9198ebe0664cc292052e597a43",
-    "https://git.kernel.org/stable/c/bcad7df05237382237ad1517411721d839174009",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143241"
+    "https://git.kernel.org/stable/c/bcad7df05237382237ad1517411721d839174009"
   ],
   "aliases": [
     "GHSA-pf79-c6mw-3p9c",
