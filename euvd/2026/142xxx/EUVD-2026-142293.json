@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-142293",
+  "enisaUuid": "af5439b6-302e-3251-9901-d99a1a5f3360",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nresource: report a devm_request_resource() conflict under the lock\n\ndevm_request_resource() calls request_resource_conflict(), which takes\nresource_lock, tries to insert the new resource and returns a pointer to\nthe conflicting resource after dropping the lock.  The error message is\nthen formatted from that pointer: conflict->name and the %pR argument\nread the name, start, end, flags and desc of a resource that nothing\npins any more.  The owner of the conflicting resource may call\nrelease_resource() and free it the moment the lock is dropped.\n\nThe conflicting resource normally belongs to another device.  With two\ndevices whose drivers claim overlapping regions (two PCI host bridges\nwhose \"ranges\" windows overlap, two instances of a controller on the\nsame aperture, or a stale claim an administrator is replacing), the\nfollowing interleaving reads freed memory:\n\n  CPU 0: driver B probe                  CPU 1: driver A unbind\n  devm_request_resource(devB, root, resB)\n    request_resource_conflict()\n      write_lock(&resource_lock)\n      __request_resource() -> resA\n      write_unlock(&resource_lock)\n                                         devres_release_all(devA)\n                                           devm_resource_release()\n                                             release_resource(resA)\n                                         put_device() -> kfree(resA)\n    dev_err(..., resA->name, resA)        use after free\n\nBoth halves are reachable from userspace on any kernel: a write to the\n\"unbind\" file of the driver that holds the region and a write to the\n\"bind\" file of the driver that wants it.  One in-tree path is\ndrivers/pci/bus.c devm_request_pci_bus_resources(), called from host\nbridge probe for every bridge window; the windows are the embedded\nstruct resource of kzalloc'ed resource_entry objects that\npci_free_resource_list() frees when the other bridge is released.\nIn the common case the \"resource collision\" message is garbled; with\nthe slab object poisoned (CONFIG_SLUB_DEBUG) or reused, formatting\nconflict->name oopses, and KASAN reports a slab-use-after-free read in\ndevm_request_resource().  All of this happens in a probe that is\nalready failing with -EBUSY.  The window is a few hundred instructions\nwide and exists only when two devices actually collide, so the race\nhas not been observed outside of analysis.\n\nDo the same here: take resource_lock, insert with __request_resource()\nand print the diagnostic while the lock still keeps the conflicting\nresource in the tree, then drop the lock.  The return values and the\ndevres handling are unchanged.\n\nThe change was built for x86_64 and RISC-V; the resource KUnit tests\npass on both.\n\nFound by formal verification of kernel/resource.c against the kernel\nbinary.",
+  "datePublished": "Dec 3, 2026, 3:11:26 AM",
+  "dateUpdated": "Dec 3, 2026, 3:11:26 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/132b34e1e7fcc09955bda91ac36e9b6c1126b90c",
+    "https://git.kernel.org/stable/c/3e8d01c630d3cc781a36cfe29a6c20c0a12bd2d0",
+    "https://git.kernel.org/stable/c/995342b317b1ca8a2b55ef4d7849f6a2ba0200ed",
+    "https://git.kernel.org/stable/c/4f071697d1b231c1059b771ef61d4335f1d20d6f",
+    "https://git.kernel.org/stable/c/14ab6a4761d2e4a02cb6859aee19788f38a24056",
+    "https://git.kernel.org/stable/c/b3d771544f7d77bf191c7cc47c1f3f6feec1e05b",
+    "https://git.kernel.org/stable/c/6cfde28fca86aedb7084ba3dc669153f32ffda83",
+    "https://git.kernel.org/stable/c/d2f7bdfdeac8137e942b32e0badc40e181127d7b"
+  ],
+  "aliases": [
+    "CVE-2026-142792"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0318a404-b4ba-3abb-ad18-03734a4e9885",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <4f071697d1b231c1059b771ef61d4335f1d20d6f"
+    },
+    {
+      "id": "0538d7df-113f-316a-bb32-f0275fdbbf1f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <3e8d01c630d3cc781a36cfe29a6c20c0a12bd2d0"
+    },
+    {
+      "id": "0810b9fb-79fc-37bb-b7c8-3d0244f98832",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "0be8f2ec-57f2-3b44-a0c7-4796f5380217",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "129a3767-0776-3104-ae10-1854975c6563",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "47c7ffc0-5a24-3fe2-a7df-47449ed03b36",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <d2f7bdfdeac8137e942b32e0badc40e181127d7b"
+    },
+    {
+      "id": "5c54fbed-da3d-3f72-923b-77d7ea9397cf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.2"
+    },
+    {
+      "id": "60e12978-25a9-3d5d-97ab-a83162897356",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "79533e6c-9128-3424-9593-e72afcd23cca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "7cb5d04c-80ec-37b6-9177-5a9092060b2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <995342b317b1ca8a2b55ef4d7849f6a2ba0200ed"
+    },
+    {
+      "id": "84581f85-0177-3aba-8a34-fc32c64e4814",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <132b34e1e7fcc09955bda91ac36e9b6c1126b90c"
+    },
+    {
+      "id": "84ce130e-4750-3aa6-bf8d-441bf7b33930",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8598949c-c07b-3ffd-b6c5-12a3ffe46d40",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.18"
+    },
+    {
+      "id": "a8fd4dae-131c-33e9-9d97-6dd595b95302",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <14ab6a4761d2e4a02cb6859aee19788f38a24056"
+    },
+    {
+      "id": "b18d3aed-a021-3fa9-9b40-32fb678882ac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "c0b13e75-ab67-3f5d-9a94-8dbc00ab3df3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <6cfde28fca86aedb7084ba3dc669153f32ffda83"
+    },
+    {
+      "id": "c3c314aa-24ea-3bf2-93f8-1a9e1eccf26a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d38821cbcf51292cd5a23469d03bd38932a3ba9 <b3d771544f7d77bf191c7cc47c1f3f6feec1e05b"
+    },
+    {
+      "id": "eb2a7319-3192-3c41-aa77-6c80e9302edc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.61"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5fd5a510-3289-3301-ad72-2bc155327af3",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

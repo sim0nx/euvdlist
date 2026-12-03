@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-142097",
+  "enisaUuid": "b626c738-25f8-3e01-b89c-41fcdfbd8546",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_isolation: fix UBSAN shift-out-of-bounds warning\n\nPatch series \"mm/page_isolation: fix UBSAN shift-out-of-bounds in\nisolate_single_pageblock\", v3.\n\nPatch 1 fixes a UBSAN shift-out-of-bounds warning in the PageBuddy branch\nof isolate_single_pageblock() triggered by concurrent buddy allocation.\n\nPatch 2 addresses the same class of issue in the PageCompound branch,\nwhere racy compound_order() and compound_head() reads could lead to\nout-of-range shifts or incorrect page skipping.\n\n\nThis patch (of 2):\n\nA contig-range allocation racing with buddy allocation on the adjacent\npageblock can trigger:\n\n UBSAN: shift-out-of-bounds in mm/page_isolation.c:393:15\n shift exponent -749042176 is negative\n Call trace:\n  isolate_single_pageblock\n  start_isolate_page_range\n  alloc_contig_frozen_range_noprof\n  alloc_contig_range_noprof\n\nisolate_single_pageblock() first calls set_migratetype_isolate() with\nzone->lock held, which marks the pageblock MIGRATE_ISOLATE and moves any\nfree page straddling the boundary out of the way.  Once the lock is\ndropped, it scans the MAX_ORDER_NR_PAGES-aligned window [start_pfn,\nboundary_pfn) locklessly, only to skip the free pages already handled\nabove and to detect in-use pages straddling the boundary.  Since this\nscan only reads page state to decide how far to skip and returns -EBUSY\non a straddling in-use page, it does not take the lock.\n\nThe window also covers the adjacent pageblock, whose free pages stay on\nthe normal movable/CMA freelist and can be allocated concurrently.  So\nafter the scan observes PageBuddy(page), another CPU can allocate the\npage, leaving a stale value in page->private that makes \"1 << order\" shift\nout of range.\n\nUse buddy_order_unsafe() with READ_ONCE to read the order, and validate\nit is within MAX_PAGE_ORDER before shifting to prevent UBSAN warnings.\n\nSince pageblock_isolate_and_move_free_pages() already handles free pages\nstraddling boundary_pfn under zone->lock, bail out with -EBUSY instead\nof VM_WARN_ON_ONCE() when a PageBuddy page appears to cross the boundary\nduring the lockless scan.",
+  "datePublished": "Dec 3, 2026, 3:20:55 AM",
+  "dateUpdated": "Dec 3, 2026, 3:20:55 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/13d15873655030010b615b0e96675effcf621d4a",
+    "https://git.kernel.org/stable/c/85b18d50afca50166976362e822cde31d5f187e4",
+    "https://git.kernel.org/stable/c/252b493a49b0848c763aae0184155a95d52a6bec",
+    "https://git.kernel.org/stable/c/a793ea58f4a0f4797dabc8d57d92a143e02a9267",
+    "https://git.kernel.org/stable/c/ff51185900dd9accc8842a3f1bf85530ce501496",
+    "https://git.kernel.org/stable/c/eba0e6297edd60a85bc96ff5cfb734d066af62dd"
+  ],
+  "aliases": [
+    "CVE-2026-142847"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "128539ca-c19f-35df-b729-1f358b7ab2f3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.118"
+    },
+    {
+      "id": "222fd2b8-5b2c-38f9-9d76-1a0e4beb1742",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <ff51185900dd9accc8842a3f1bf85530ce501496"
+    },
+    {
+      "id": "3ac85661-509e-3458-b24f-3ac4f9c55a81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <252b493a49b0848c763aae0184155a95d52a6bec"
+    },
+    {
+      "id": "4d1b29b0-0e48-3f66-91b7-c726c936b6fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <85b18d50afca50166976362e822cde31d5f187e4"
+    },
+    {
+      "id": "648eca18-46ac-3ec5-9ab6-4dd2bfd25900",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <a793ea58f4a0f4797dabc8d57d92a143e02a9267"
+    },
+    {
+      "id": "72d8f1f5-21de-3a90-8ef0-46ce7b828759",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.4"
+    },
+    {
+      "id": "7342873a-42b1-39f2-bcd8-2d0d933579b6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "7a2e9a2e-c84e-3c37-8cac-f6f1f59e96eb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "9d04e84f-98e7-37b2-9f82-0035178d7c90",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "9d6f3fed-65a1-31bc-8e95-66f04f659492",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <13d15873655030010b615b0e96675effcf621d4a"
+    },
+    {
+      "id": "9debc06a-b86d-3183-aaab-82f2c70e2dd4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    },
+    {
+      "id": "a629a3d3-cd04-3c25-a40b-a98da8c5fedb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.63"
+    },
+    {
+      "id": "a8dcb8e0-4917-3187-a359-56e6243ac5b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c8d09f33-2a75-3e3c-bed4-24e079ba5811",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <eba0e6297edd60a85bc96ff5cfb734d066af62dd"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4eaefec5-1360-327c-a56f-f7e834ffb885",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

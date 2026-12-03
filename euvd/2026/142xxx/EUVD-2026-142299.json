@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-142299",
+  "enisaUuid": "35b092e3-75f7-3187-b5ef-2581c4b4efd1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\niomap: don't resubmit an ioend after ->writeback_submit() failed\n\niomap_add_to_ioend() submits the pending ioend through\n->writeback_submit() before allocating a new one for the current range.\nWhen the submission fails the helper completes the ioend with an error,\nbut iomap_add_to_ioend() returns the error without clearing\nwpc->wb_ctx.  iomap_writepages() then submits whatever wpc->wb_ctx\npoints to, so the already completed ioend is submitted a second time.\n\nFor XFS the second bio_endio() lands in xfs_end_bio(), which\nlist_add_tail()s the already linked ioend into ip->i_ioend_list.  This\ncorrupts the list and leaves a use-after-free/double-free window against\nthe ioend completion worker.  Reproduced with a fault-injected\n->writeback_submit() failure on a reflinked XFS file with several\nCoW writeback ranges in flight: the unfixed kernel hits repeated\n\"list_add double add\" warnings from __list_add_valid_or_report(),\nthe fixed kernel fails writeback cleanly.\n\nClear wpc->wb_ctx when ->writeback_submit() fails.  The old\niomap_submit_ioend() cleared the context unconditionally; that clear was\nlost when submission moved to iomap_ioend_writeback_submit().  The final\n->writeback_submit() call in iomap_writepages() needs no equivalent fix:\nit is the last thing the function does before returning, and every\ncaller allocates its iomap_writepage_ctx on the stack for a single call,\nso wpc->wb_ctx is never read again afterwards.",
+  "datePublished": "Dec 3, 2026, 3:11:29 AM",
+  "dateUpdated": "Dec 3, 2026, 3:11:29 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/35096f62ca37ef7d929c89c35938372f365aad25",
+    "https://git.kernel.org/stable/c/212557010f57ae2b2b376e09dc2de1880f56dbc9",
+    "https://git.kernel.org/stable/c/3f517370076f1fedaa38cd8c78ceb73616b79336"
+  ],
+  "aliases": [
+    "CVE-2026-142798"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "20224f0f-a849-311d-9d7a-5b6fe6e5936e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.2"
+    },
+    {
+      "id": "21f15a89-e8a6-34d4-9768-c943a2c26fb1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f4fa7981fa26c664cc540cbce9bcb7ffe02a8912 <35096f62ca37ef7d929c89c35938372f365aad25"
+    },
+    {
+      "id": "668c7653-060e-3d94-a5bf-ff34ca9dfe2c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b22dd34f-1d23-3c4e-a5b6-d36bc51914d8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.61"
+    },
+    {
+      "id": "d923b57b-413a-3b77-8b94-0d4e89c136da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f4fa7981fa26c664cc540cbce9bcb7ffe02a8912 <212557010f57ae2b2b376e09dc2de1880f56dbc9"
+    },
+    {
+      "id": "db1a5eec-4818-35d2-81a3-4ef63ce7539f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.17"
+    },
+    {
+      "id": "db612d03-aeb1-3e22-85e1-bf95b4bed847",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f4fa7981fa26c664cc540cbce9bcb7ffe02a8912 <3f517370076f1fedaa38cd8c78ceb73616b79336"
+    },
+    {
+      "id": "fe15d5aa-4c44-3863-82dc-015fdf79c3b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "9a339c25-cf07-3bfb-8ced-7766bb1086c8",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

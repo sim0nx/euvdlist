@@ -1,0 +1,213 @@
+{
+  "id": "EUVD-2026-142051",
+  "enisaUuid": "dadbc7d2-3b00-3659-b4d5-349ae345c56b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbacklight: qcom-wled: Fix unbalanced OVP IRQ enable at probe\n\nwled_configure_ovp_irq() derives the initial state of the OVP interrupt\nfrom the hardware:\n\n        /* Keep OVP irq disabled until module is enabled */\n        if (!(val & WLED3_CTRL_REG_MOD_EN_MASK))\n                disable_irq(wled->ovp_irq);\n\nbut wled->brightness, which is what the rest of the driver uses to tell\nwhether the module is on, is left at zero.\n\nOn boards where the bootloader hands the kernel a lit backlight the two\ndisagree. MOD_EN is already set, so the interrupt is left enabled, while\nwled_update_status() still believes the backlight is off and takes\n\n        if (!!brightness != !!wled->brightness)\n                rc = wled_module_enable(wled, !!brightness);\n\non the first backlight update. wled_module_enable() then schedules\nwled_ovp_work(), which calls enable_irq() on the already enabled\ninterrupt:\n\n  Unbalanced enable for IRQ 176\n  WARNING: CPU: 0 PID: 160 at kernel/irq/manage.c:774 __enable_irq+0x50/0x80\n  Hardware name: Xiaomi Pocophone F1 (DT)\n  Workqueue: events wled_ovp_work\n  Call trace:\n   __enable_irq+0x50/0x80\n   enable_irq+0x48/0xa0\n   wled_ovp_work+0x18/0x24\n   process_one_work+0x1d0/0x350\n   worker_thread+0x13c/0x460\n   kthread+0x110/0x114\n   ret_from_fork+0x10/0x20\n\nThe bootloader is not the only way to get there. The readback runs after\nwledN_setup(), and wled4_setup() sets MOD_EN itself on the path where the\nsink configuration does not already match, as does the tail of\nwled_auto_string_detection(), which all three setup paths can reach\nthrough wled_auto_detection_at_init(). A cold-booted board with a dark\npanel can therefore reach the same disagreement.\n\nMove the MOD_EN readback into wled_probe() and use it to seed\nwled->brightness, so the driver starts out agreeing with the hardware,\nand key the OVP interrupt off wled->brightness instead. The first\nbacklight update then only reprograms the brightness registers and\nleaves both the module and the interrupt alone. The OVP interrupt also\nstays armed from probe whenever the module is already enabled, rather\nthan being disabled at probe and only enabled once something writes\nbrightness.\n\nNote that a backlight update requesting brightness 0 before any non-zero\none now really does turn the module off wherever MOD_EN was already set,\nwhere before it was silently ignored.\n\nwled->brightness is seeded with default-brightness rather than the level\nthe bootloader actually programmed, so the first update can still step\nthe brightness. Reading that level back is version specific and is done\nin a follow-up, to keep this fix small enough to backport.",
+  "datePublished": "Dec 3, 2026, 3:11:32 AM",
+  "dateUpdated": "Dec 3, 2026, 3:11:32 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5edd1bbb350920c02ec4ae09d1b88df98bac863d",
+    "https://git.kernel.org/stable/c/96e864355a4124d32b213575682772fe733d9ccb",
+    "https://git.kernel.org/stable/c/d3b5bebfa3cc646e72c5d060299cea76b13fdf69",
+    "https://git.kernel.org/stable/c/ea70832926599f8f427d6da71b414bb924347704",
+    "https://git.kernel.org/stable/c/ef4a0e652e58cb00520ae7081c1e6eaf0da10e55",
+    "https://git.kernel.org/stable/c/e9bff555cc77ecb80c7fb7a816b1351ea4d5c738",
+    "https://git.kernel.org/stable/c/6170378712385dc329bf70ea1da6e9cd87b46f32",
+    "https://git.kernel.org/stable/c/5eda6b51461932f9fd835ef9e4574650c69c4fe8"
+  ],
+  "aliases": [
+    "CVE-2026-142803"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03d80621-0d47-302e-9300-7fa3008115f9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.15.226"
+    },
+    {
+      "id": "04cb2445-a856-3cd6-9dc8-6e26f6865f9a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.2"
+    },
+    {
+      "id": "3c9999c2-ddc5-305a-979b-a0038544d75c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <e9bff555cc77ecb80c7fb7a816b1351ea4d5c738"
+    },
+    {
+      "id": "467fb578-7c31-3612-83af-fdfdd0e20cfe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.117"
+    },
+    {
+      "id": "48251d29-3e82-303c-aafa-ce501edb284b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <5edd1bbb350920c02ec4ae09d1b88df98bac863d"
+    },
+    {
+      "id": "586cf05a-13a6-39aa-a357-cc7738e63104",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "78e0d27c-d8f8-3b67-83d9-460c9961ee7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.5"
+    },
+    {
+      "id": "818e421b-93fd-3cee-bb4f-1f47557cbf06",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <ef4a0e652e58cb00520ae7081c1e6eaf0da10e55"
+    },
+    {
+      "id": "8601a3b3-2027-366a-be92-1cd1bf29342d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    },
+    {
+      "id": "8e62cee1-a144-348f-8362-662f260079f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.61"
+    },
+    {
+      "id": "979b6486-fe38-3f26-8acc-84d3bd1f283e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 5.10.275"
+    },
+    {
+      "id": "a6981029-cb3b-3f60-a0f7-5a21d4ac9f2d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <ea70832926599f8f427d6da71b414bb924347704"
+    },
+    {
+      "id": "ad29ba1a-d3d0-3766-83c0-0471201b8c66",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "cbf9db8f-7dd0-3561-8b71-55cd7141d836",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <5eda6b51461932f9fd835ef9e4574650c69c4fe8"
+    },
+    {
+      "id": "e3f128a8-dbaa-38fc-8fdb-96da9775854b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <96e864355a4124d32b213575682772fe733d9ccb"
+    },
+    {
+      "id": "e6df3d8e-6982-37c5-b5cb-da92c6248a76",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <d3b5bebfa3cc646e72c5d060299cea76b13fdf69"
+    },
+    {
+      "id": "ea05c4e1-1fb3-3ca5-b797-3831381f1a18",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "fb1f33e3-b05a-30f9-8e09-ef6dd8293a49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8663c188beeacf35d4865185a6713d6e8ded4fea <6170378712385dc329bf70ea1da6e9cd87b46f32"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "2fe03ac5-e2eb-3bfc-8c15-d8176efd10dc",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
