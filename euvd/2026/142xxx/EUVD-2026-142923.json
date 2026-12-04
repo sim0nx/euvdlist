@@ -3,8 +3,10 @@
   "enisaUuid": "4ce8d3ac-6fad-38f1-a35d-07472be67e92",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: 8139cp: keep Rx masked while NAPI is scheduled\n\ncp_rx_poll() calls napi_complete_done() and only then takes cp->lock\nwith interrupts disabled to unmask the Rx interrupts. An interrupt\nthat is not masked while polling (TxOK, TxErr, ...) can arrive in\nbetween. cp_interrupt() then sees the Rx status bits, which are still\nset, finds NAPI no longer scheduled, masks Rx and schedules NAPI again.\ncp_rx_poll() then carries on and unmasks Rx anyway.\n\nFrom that point Rx interrupts are enabled while NAPI is scheduled:\ncp_interrupt() leaves the Rx bits for the poll routine, does not mask\nthem because napi_schedule_prep() fails, and the level-triggered\ninterrupt fires again as soon as it returns. On an SH7751 LANDISK\nunder combined Tx/Rx load this interrupt storm was captured with a RAM\ntrace right before the board locked up hard.\n\nMask Rx in cp_interrupt() whenever Rx status is pending, not only when\nNAPI gets scheduled. If the race leaves Rx unmasked, the next interrupt\nmasks it again, and the pending poll unmasks it when it completes.",
   "datePublished": "Dec 3, 2026, 9:21:14 AM",
-  "dateUpdated": "Dec 3, 2026, 9:21:14 AM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 4, 2026, 3:32:08 AM",
+  "baseScore": 7.5,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
   "references": [
     "https://git.kernel.org/stable/c/c566302e05f434bc7a551199e4d21b85c4ebdfe9",
     "https://git.kernel.org/stable/c/7282397183ff7eee181eeda434fce5fb637e503c",
@@ -18,7 +20,7 @@
     "GHSA-j5hm-vrv5-w8pg"
   ],
   "assigner": "Linux",
-  "epss": 0.0,
+  "epss": 0.22,
   "enisaIdProduct": [
     {
       "id": "0dc6237f-dd35-3850-99b1-af61a95195f5",

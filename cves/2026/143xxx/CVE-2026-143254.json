@@ -3,8 +3,10 @@
   "enisaUuid": "68c938f8-62fb-3452-a17d-2118543c5302",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncalipso: do not charge request socket options to the listener\n\ncalipso_req_setattr() and calipso_req_delattr() allocate ireq->ipv6_opt\nwith ipv6_renew_options(), which charges the listener sk_omem_alloc\nthrough sock_kmalloc().\n\ntcp_v6_reqsk_destructor() frees ireq->ipv6_opt without uncharging it,\nso each request socket leaks its options size from the listener\nbudget. Once sysctl_optmem_max is reached, sock_kmalloc() fails,\ncalipso_req_setattr() returns -ENOBUFS, and tcp_v6_route_req() drops\nall subsequent SYN packets. __sk_destruct() also reports an optmem\nleakage when the listener is destroyed.\n\nUncharging in tcp_v6_reqsk_destructor() would not be correct: after a\nmigration, req->rsk_listener is no longer the socket that was charged.\n\nThese options belong to the request socket, there is no reason to\ncharge them to the listener. Change ipv6_renew_options() to use\nkmalloc() when its sk argument is NULL, and use this from\ncalipso_req_setattr() and calipso_req_delattr(),\nlike cipso_v4_req_setattr() which uses kzalloc().\n\nNote:\n\nAfter this patch, calipso_req_setattr() and calipso_req_delattr()\nno longer need the listener. Commit 10876da918fa (\"calipso: Fix\nnull-ptr-deref in calipso_req_{set,del}attr().\") could be reverted\nin net-next (also removing the then unused sk variables), so that\nCALIPSO works with SYN cookies.",
   "datePublished": "Dec 3, 2026, 9:21:02 AM",
-  "dateUpdated": "Dec 3, 2026, 9:21:02 AM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 4, 2026, 3:31:51 AM",
+  "baseScore": 7.5,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
   "references": [
     "https://git.kernel.org/stable/c/0007514639551da53bb11f9275a9c61d9b251ca2",
     "https://git.kernel.org/stable/c/36673c6b55a5d5d7496d6ac23daa442e05735373",
@@ -18,7 +20,7 @@
     "CVE-2026-143254"
   ],
   "assigner": "Linux",
-  "epss": 0.0,
+  "epss": 0.22,
   "enisaIdProduct": [
     {
       "id": "018f1b6e-16ce-3b42-9db9-58e32b0cc95e",
