@@ -3,8 +3,10 @@
   "enisaUuid": "2ca02d38-0444-34eb-8018-dde7dffb4f20",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nUSB: serial: oti6858: fix the teardown order in close\n\nThe driver passes a baton around: the completion handler of the\ninterrupt urb either resubmits the urb, submits the read urb or\nschedules one of the two delayed works, and the works and the bulk\ncompletion handlers submit the interrupt urb again.\n\noti6858_close() cancels the works first and kills the urbs afterwards.\nAn interrupt urb that completes in between schedules a work again:\n\n\toti6858_close()\n\t  cancel_delayed_work_sync(setup)\n\t  cancel_delayed_work_sync(write)\n\t\t\t\toti6858_read_int_callback()\n\t\t\t\t  schedule_delayed_work(setup)\n\t  usb_kill_urb(interrupt_in_urb)\t/* not in flight */\n\t\t\t\tsetup_line()\n\t\t\t\t  usb_submit_urb(interrupt_in_urb)\n\nThe port is now closed with the baton still going round. The next open\nfails because the interrupt urb is already submitted, and if the device\nis unplugged, oti6858_port_remove() frees the private data while a work\nmay be pending or running.\n\nPoison the interrupt urb first: that waits for the handler and makes all\nfurther submissions fail, so nothing schedules the works any more. Then\ncancel the works, after which only the bulk urbs are left, kill those,\nand make the interrupt urb usable again for the next open. Don't print\nan error for the submissions that fail with -EPERM in this window, as\noti6858_read_bulk_callback() already does.",
   "datePublished": "Dec 3, 2026, 9:17:23 AM",
-  "dateUpdated": "Dec 3, 2026, 9:17:23 AM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 4, 2026, 3:26:52 AM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/752d4f56fc2cd53048b29453f43e9c86367f1b8b",
     "https://git.kernel.org/stable/c/dda790fa08fb17ad57bb5609e4b132b01f1e47be",

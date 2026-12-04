@@ -3,8 +3,10 @@
   "enisaUuid": "603a502c-fde9-3267-8cfc-9dc345f25c05",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: hold the inode across cifs_oplock_break()\n\ncifs_oplock_break() drops the handle reference in the middle of the\nhandler and keeps using cinode afterwards, to send the break\nacknowledgment and again in cifs_done_oplock_break().  The reference\ncifs_queue_oplock_break() takes is the only pin: the handle holds the\ndentry and the dentry is what keeps the inode alive.\n\nWhen that put is the last reference, the dput() in\ncifsFileInfo_put_final() kills an unhashed dentry, drops the last\ni_count and evicts the inode, so the rest of the handler runs on an\nobject whose free is only RCU-deferred.  An unhashed dentry that a\nhandle still references is an ordinary state: unlinking an open file\nleaves the dentry that way, and so does the dcache teardown at unmount.\n\nTake a reference on the inode for the lifetime of the handler and drop\nit once the break has been reported.  This also covers the\ncifs_get_tlink() failure path, where the put is followed directly by\nthe out label.",
   "datePublished": "Dec 3, 2026, 9:18:17 AM",
-  "dateUpdated": "Dec 3, 2026, 9:18:17 AM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 4, 2026, 3:27:30 AM",
+  "baseScore": 8.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/f8df9baf35045c3189ae204310dcb2e3aab56ea2",
     "https://git.kernel.org/stable/c/800f206086ad962450ccbfbe1de8c90bd29db70a",
