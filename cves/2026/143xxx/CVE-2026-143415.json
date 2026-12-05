@@ -2,8 +2,8 @@
   "id": "EUVD-2026-145012",
   "enisaUuid": "0879b172-6c32-3121-8d44-9e3f87b2add8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngenirq/kexec: Do not take the bus lock of an interrupt chip on the crash path\n\nmachine_kexec_mask_interrupts() calls irq_set_irqchip_state() for every\nstarted interrupt. That function takes the bus lock of the chip and\ndesc->lock, and syncs the chip when it drops them. On the crash path\ninterrupts are off and the other CPUs are stopped, so a chip whose bus\ntransfer is completed by an interrupt never returns from the sync.\n\nOn RK3399 boards with an RK808 PMIC the RTC alarm interrupt belongs to\nthe regmap-irq chip of the RK808, which sits on I2C. rk808_irq_chip sets\ninit_ack_masked, so regmap_irq_sync_unlock() writes the ack register on\nevery unlock, and the I2C controller needs its own interrupt to finish\nthe transfer. A panic with a crash kernel loaded prints\n\n  SMP: stopping secondary CPUs\n\nand then nothing until the watchdog resets the board.\n\nmachine_kexec_mask_interrupts() takes neither lock for the other\noperations on the descriptor. Move the search for the chip that\nimplements irq_set_irqchip_state() into __irq_set_irqchip_state(), which\ntakes no locks, and call it from machine_kexec_mask_interrupts().",
-  "datePublished": "Dec 5, 2026, 1:20:40 AM",
-  "dateUpdated": "Dec 5, 2026, 1:20:40 AM",
+  "datePublished": "Dec 5, 2026, 3:30:28 AM",
+  "dateUpdated": "Dec 5, 2026, 3:30:28 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/1ce1d024ea83dbe9003e84a9ded1e73458c77237",
@@ -13,9 +13,11 @@
     "https://git.kernel.org/stable/c/e39631a78350fd516066c5aad13bdb3d5d9b5560",
     "https://git.kernel.org/stable/c/57492dac0edfdc29d0c6a5b931456f2a5545e964",
     "https://git.kernel.org/stable/c/11ea17b41670badb30f1acb937f2bb1f957a4ca9",
-    "https://git.kernel.org/stable/c/717862eac6eff0eea8ac30a0c0de0bed84922aab"
+    "https://git.kernel.org/stable/c/717862eac6eff0eea8ac30a0c0de0bed84922aab",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143415"
   ],
   "aliases": [
+    "GHSA-v3vx-437w-5x5m",
     "CVE-2026-143415"
   ],
   "assigner": "Linux",
