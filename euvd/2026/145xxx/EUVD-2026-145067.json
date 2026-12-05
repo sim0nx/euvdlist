@@ -1,0 +1,201 @@
+{
+  "id": "EUVD-2026-145067",
+  "enisaUuid": "01507f42-ebc2-3e5d-b18b-2e42ae9f6ab6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmailbox: pcc: Free the channel before unmapping the shared memory\n\nI am seeing a crash on PCC that is related to a an shared memory being\nunmapped before the IRQ is disabled, and the IRQ kicks in and hits the\nunmapped (NULL) address. This is a summary of what I see on my box:\n\n\tscmi_protocol scmi_dev.1: Message for 1 type 0 is not expected!\n\tUnable to handle kernel NULL pointer dereference at virtual address 0000000000000004\n\t __handle_irq_event_percpu+0x1c4/0x9e0\n\t handle_irq_event+0x98/0x218\n\t handle_fasteoi_irq+0x230/0x750\n\t generic_handle_domain_irq+0xac/0x138\n\t gic_handle_irq+0x344/0x740\n\t call_on_irq_stack+0x30/0x48\n\nThe trapping store is iowrite32(SCMI_SHMEM_FLAG_INTR_ENABLED,\n&shmem->header.flags), a write of 1 at offset 4 of a NULL base.\n\nBut, back to the problem, pcc_mbox_free_channel() unmaps the shared\nmemory and clears pchan->chan.shmem *before* freeing the IRQ (aka\ncalling mbox_free_channel()).\n\nThe interrupt is still live when the mapping goes away.\n\nFree the channel first, before the memory unmap. mbox_free_channel()\ncalls pcc_shutdown(), which frees the platform interrupt, and then unmap\nshared memory.",
+  "datePublished": "Dec 5, 2026, 1:41:18 AM",
+  "dateUpdated": "Dec 5, 2026, 1:41:18 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/4c0413dedc2f3b625c1e38322652bbcc1e319232",
+    "https://git.kernel.org/stable/c/15e85e98f4e8ecd179fb1d8281c13ee475dcb6d1",
+    "https://git.kernel.org/stable/c/0a4bff7d04987cbe7e83f53a93581540ebab2624",
+    "https://git.kernel.org/stable/c/6e76b5ad75e38fdc6f4c7f0b7b50b19c18a1b827",
+    "https://git.kernel.org/stable/c/8825d6836bfc56ef8651829cc2eb1255c7b33f1a",
+    "https://git.kernel.org/stable/c/4ac21f3fac3e8584fd395c59044a8e99ac618572"
+  ],
+  "aliases": [
+    "CVE-2026-143438"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2a9f9ae3-0906-3903-a4d6-79aa677315c9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7f9e19f207be0c534d517d65e01417ba968cdd34 <6e76b5ad75e38fdc6f4c7f0b7b50b19c18a1b827"
+    },
+    {
+      "id": "3390b159-2328-38b8-8529-34f837a54d0a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d6855f0604435202c9183b9838be1200b66cccfa <0a4bff7d04987cbe7e83f53a93581540ebab2624"
+    },
+    {
+      "id": "40367b9b-c746-3f8e-8ae6-b2063c844db9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "84c351bc07a99d470dd91696b991a30b39db01f0 <4c0413dedc2f3b625c1e38322652bbcc1e319232"
+    },
+    {
+      "id": "4ca570ad-ac2e-3818-b4b8-1af7aa11143c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c9d3157f3cc7616637383f5e1f19abbc07bf9c2 <15e85e98f4e8ecd179fb1d8281c13ee475dcb6d1"
+    },
+    {
+      "id": "5a6b848a-295b-3119-ba40-fa37a148073c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.193"
+    },
+    {
+      "id": "6a2e212a-fe6e-3168-a9b5-896654fedfe5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.159 <6.1.193"
+    },
+    {
+      "id": "7d863227-a3ff-369b-9b90-3775935106c1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "89b5419b-d6dd-33ae-bb06-0b69fa9cb779",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.70 <6.6.163"
+    },
+    {
+      "id": "8a9cff1e-2c9d-3719-b7bc-2e7b2428c411",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "99fa8f39-7b52-3164-a223-11ae697a1f08",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "a0b55327-d35b-3106-87ab-a4678f127464",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "c20a2422-ab7e-3ad8-96a2-dfbc68554302",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7f9e19f207be0c534d517d65e01417ba968cdd34 <8825d6836bfc56ef8651829cc2eb1255c7b33f1a"
+    },
+    {
+      "id": "d76e214f-7568-34ef-af40-e15f34aca0f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7f9e19f207be0c534d517d65e01417ba968cdd34 <4ac21f3fac3e8584fd395c59044a8e99ac618572"
+    },
+    {
+      "id": "f15f84f2-cf65-3037-ba22-6d4880e8b0cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    },
+    {
+      "id": "fb746a12-97f8-3eae-afd2-a7c9fd692744",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "fd50555a-1249-3af1-ad40-6080226f4f7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.5 <6.12.119"
+    },
+    {
+      "id": "fed58810-7423-3b0c-b0a2-4843e39b7240",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.163"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "30494184-f610-329f-abad-cd39c641b00b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

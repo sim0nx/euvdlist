@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-145070",
+  "enisaUuid": "5c07132c-51e0-3bb1-9409-01e0d8863a81",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nwifi: mt76: mt7915: publish wcid before MCU add commands\n\nmt7915_add_interface() enables the BSS/STA in firmware via\nmt7915_mcu_add_bss_info() and mt7915_mcu_add_sta() before publishing\ndev->mt76.wcid[idx] with rcu_assign_pointer(). Firmware can start\ngenerating tx-status/tx-free events referencing that wcid as soon as it\nprocesses those MCU commands, but mt76's rx/tx-free handlers (e.g.\nmt7915_mac_tx_free()) look up dev->mt76.wcid[idx] to service them, and\nwon't find it published yet. This can lead to memory corruption and\nkernel crashes shortly after an AP interface is brought up.\n\nThis ordering was introduced by commit 8e3e7567b8c1 (\"mt76: mt7915: add\nsta_rec with EXTRA_INFO_NEW for the first time only\"):\nmt7915_mcu_add_sta() derived its \"newly added\" flag from\n!rcu_access_pointer(dev->mt76.wcid[idx]), so the publish had to happen\nafter that call. Commit 33eb14f10290 (\"wifi: mt76: mt7915: use mac80211\n.sta_state op\") later replaced that flag with a caller-supplied `newly`\nargument to mt7915_mcu_add_sta(), now simply hardcoded to true, so the\nordering is no longer required.\n\nMove the rcu_assign_pointer() before the MCU add_bss_info/add_sta\ncalls, so that the wcid is visible to lookups before firmware is told\nit's live. This makes the ordering symmetric with\nmt7915_remove_interface(), which keeps the pointer published until\nafter the MCU disable commands have been issued.",
+  "datePublished": "Dec 5, 2026, 1:41:20 AM",
+  "dateUpdated": "Dec 5, 2026, 1:41:20 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c22341288d8cddd2c9b61c1ae3685b736d0bc74a",
+    "https://git.kernel.org/stable/c/9e44db2b0d5c930e42c1e5e642e83ef63e9b45d4",
+    "https://git.kernel.org/stable/c/a514f9a45cc7501fa6edfb7ce20b58b537731afc",
+    "https://git.kernel.org/stable/c/a2d1c02c59f84e982179751bced5fb2fd5bb4212"
+  ],
+  "aliases": [
+    "CVE-2026-143441"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "08005a50-0f91-365c-ba26-b31fdcb9ebdb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.119"
+    },
+    {
+      "id": "1e992fd5-f93f-30f6-9ccf-c56d8b422cb6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.65"
+    },
+    {
+      "id": "27ac11b8-2e78-38af-b9a8-cd1d00f28f7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "36bacb15-d6b1-3f91-b5bb-dc42d3064c77",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8e3e7567b8c1216c743a69a32e468f7c86b8643f <a514f9a45cc7501fa6edfb7ce20b58b537731afc"
+    },
+    {
+      "id": "58971236-2c58-38c7-a54c-c68dd0957c80",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.6"
+    },
+    {
+      "id": "85c323b1-b906-3fdd-a2a3-bf589a5f9db6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8e3e7567b8c1216c743a69a32e468f7c86b8643f <c22341288d8cddd2c9b61c1ae3685b736d0bc74a"
+    },
+    {
+      "id": "947c74bd-a09d-3984-a423-4d43ba561272",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.0"
+    },
+    {
+      "id": "b5714a2a-f94c-3533-9927-003cda4b43d9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8e3e7567b8c1216c743a69a32e468f7c86b8643f <9e44db2b0d5c930e42c1e5e642e83ef63e9b45d4"
+    },
+    {
+      "id": "d528263b-5095-3286-a267-e843bf828b18",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8e3e7567b8c1216c743a69a32e468f7c86b8643f <a2d1c02c59f84e982179751bced5fb2fd5bb4212"
+    },
+    {
+      "id": "d5fa99d9-ac45-37e8-8446-2e3ac1972c3d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ce5d0810-14c3-32ee-90f1-7c9965880881",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
