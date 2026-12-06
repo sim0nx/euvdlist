@@ -3,9 +3,11 @@
   "enisaUuid": "5b35883d-1cef-34cc-9091-1277751f41bd",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nperf/core: Do not resurrect cpuctx->cgrp after last cgroup event exit\n\nperf_cgroup_switch() relies on:\n\n    /*\n     * cpuctx->cgrp is set when the first cgroup event enabled,\n     * and is cleared when the last cgroup event disabled.\n     */\n\nIt computes the next task's cgroup, schedules out the CPU context and\nthen assigns cpuctx->cgrp unconditionally:\n\n    ctx_sched_out(&cpuctx->ctx, NULL, EVENT_ALL|EVENT_CGROUP);\n    /*\n     * must not be done before ctxswout due\n     * to update_cgrp_time_from_cpuctx() in\n     * ctx_sched_out()\n     */\n    cpuctx->cgrp = cgrp;\n\nHowever, ctx_sched_out() can disable events itself. If a cgroup event\nhas a pending disable from perf_event_disable_inatomic() (e.g. its\nPERF_EVENT_IOC_REFRESH limit ran out) that the irq_work has not\nhandled yet, event_sched_out() consumes it inline:\n\n    if (event->pending_disable) {\n        event->pending_disable = 0;\n        perf_cgroup_event_disable(event, ctx);\n        state = PERF_EVENT_STATE_OFF;\n    }\n\nIf that was the last cgroup event, perf_cgroup_event_disable() clears\ncpuctx->cgrp:\n\n    if (--ctx->nr_cgroups)\n        return;\n\n    cpuctx->cgrp = NULL;\n\nand perf_cgroup_switch() then sets it again. cpuctx->cgrp is left\nnon-NULL with ctx.nr_cgroups == 0, so the NULL check in\nperf_cgroup_switch() no longer catches it and the next switch trips:\n\n    WARN_ON_ONCE(cpuctx->ctx.nr_cgroups == 0);\n\ncpuctx->cgrp does not hold a reference on the cgroup. Once that cgroup\nis removed, the next ctx_sched_in() dereferences the stale pointer:\n\n  BUG: KASAN: slab-use-after-free in ctx_sched_in+0xb1f/0xfa0\n  Read of size 8 at addr ffff8881008972d0 by task swapper/3/0\n\n  Tainted: [W]=WARN\n  Call Trace:\n   <IRQ>\n   ctx_sched_in+0xb1f/0xfa0\n   perf_event_sched_in+0x1a/0x70\n   ctx_resched+0x32b/0xac0\n   __perf_install_in_context+0x475/0xab0\n   remote_function+0x105/0x200\n   __flush_smp_call_function_queue+0x179/0x8d0\n   __sysvec_call_function_single+0x1b/0x1c0\n   sysvec_call_function_single+0x66/0x80\n   </IRQ>\n   <TASK>\n   asm_sysvec_call_function_single+0x1a/0x20\n\nOnly assign cpuctx->cgrp when cgroup events remain after the context\nhas been scheduled out, so that it stays NULL as the invariant\nrequires.",
   "datePublished": "Dec 3, 2026, 9:19:33 AM",
-  "dateUpdated": "Dec 3, 2026, 9:19:33 AM",
+  "dateUpdated": "Dec 6, 2026, 12:37:12 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/d6a9d6ca1343249f1155b54992c4d695ecb90c69",
+    "https://git.kernel.org/stable/c/5a910978e9939f6eac8b792a2a4ea861e8087d0c",
     "https://git.kernel.org/stable/c/b06c73f3d18edbf3ca40fbbadc8740757465ee5c",
     "https://git.kernel.org/stable/c/1c7567304c778e347c16a819cec83250118ebf17",
     "https://git.kernel.org/stable/c/84ef23287df05f2086af7a21eb6a6d44a095f119",
@@ -79,6 +81,26 @@
       "product_version": "e19cd0b6fa5938c51d7b928010d584f0de93913a <b06c73f3d18edbf3ca40fbbadc8740757465ee5c"
     },
     {
+      "id": "85000847-4dae-34fe-b4aa-c5adf3463ce2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "97c014df-a863-386c-ab4b-6d8fdbd7926a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e19cd0b6fa5938c51d7b928010d584f0de93913a <5a910978e9939f6eac8b792a2a4ea861e8087d0c"
+    },
+    {
       "id": "b2530247-be54-36d8-8ad6-09c515ab7a16",
       "product": {
         "name": "Linux",
@@ -87,6 +109,16 @@
         }
       },
       "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "e34223b6-e537-334f-859a-af38a1c84f4d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e19cd0b6fa5938c51d7b928010d584f0de93913a <d6a9d6ca1343249f1155b54992c4d695ecb90c69"
     },
     {
       "id": "f9420624-e6a8-3a2e-9606-8970f46f1763",
@@ -107,6 +139,16 @@
         }
       },
       "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "f9a87de7-5286-355f-9437-2f4debc15764",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "fb50dbc4-4acf-3c49-b214-0f73e476f201",

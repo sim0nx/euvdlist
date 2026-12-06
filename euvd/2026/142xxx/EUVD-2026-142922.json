@@ -3,11 +3,13 @@
   "enisaUuid": "a2be0189-0491-3b34-a340-391261546d49",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nip6mr: Serialize multicast router socket ownership\n\nMRT6_TABLE checks whether the socket owns its current table before\nacquiring RTNL. MRT6_INIT also looks up its table before taking RTNL.\nConsequently, concurrent TABLE and INIT calls can initialize the old\ntable and then change the socket's selected table. Another INIT can\nregister the same socket in the new table.\n\nrawv6_close() calls ip6mr_sk_done(), which clears only the first table\nowned by the socket. After the socket's RCU-delayed free, the other\ntable retains a dangling mroute_sk pointer. A subsequent multicast cache\nreport passes that pointer to sock_queue_rcv_skb_reason(). This produces\na KASAN slab-use-after-free in sk_filter_trim_cap().\n\nLook up the selected table in ip6mr_sk_init() after acquiring RTNL.\nLikewise, re-read the current table and check its owner under RTNL in\nMRT6_TABLE before updating the selection. This preserves the single-table\nownership invariant shared with ip6mr_sk_done(), without changing the\nlocking of the other multicast socket options.",
   "datePublished": "Dec 3, 2026, 9:21:13 AM",
-  "dateUpdated": "Dec 4, 2026, 3:32:05 AM",
+  "dateUpdated": "Dec 6, 2026, 12:40:03 AM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/97c8519c8ae70d25f0c2ff5ad3ac50fef939f83a",
+    "https://git.kernel.org/stable/c/f61edf0ae96e74bfbc8eb28a5505f79dd93463ce",
     "https://git.kernel.org/stable/c/3ebf0303d121825f2cff9d050b6e4f8a6b85214d",
     "https://git.kernel.org/stable/c/0978e904f7e1470f793a6d095a5413a47b31a7df",
     "https://git.kernel.org/stable/c/f9ca379fec83686acc41e97ee714c99544abbc16",
@@ -39,6 +41,16 @@
         }
       },
       "product_version": "d1db275dd3f6e4182c4c4b4a1ac6287925d60569 <c6b41de4dd9f2d6856d8d8d292348f7961034152"
+    },
+    {
+      "id": "32794567-ad5d-3aa2-8f2c-0377714bafd3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1db275dd3f6e4182c4c4b4a1ac6287925d60569 <97c8519c8ae70d25f0c2ff5ad3ac50fef939f83a"
     },
     {
       "id": "333722bc-5b9c-3cfb-b09e-7e01ba5ba7c8",
@@ -91,6 +103,26 @@
       "product_version": "d1db275dd3f6e4182c4c4b4a1ac6287925d60569 <f9ca379fec83686acc41e97ee714c99544abbc16"
     },
     {
+      "id": "84348e42-e7fc-3675-8b60-25d7e8314458",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "91fb493b-6396-38cc-863e-4f60bca2c936",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
       "id": "d4c64542-d3a0-3ce7-b094-91f849c53b46",
       "product": {
         "name": "Linux",
@@ -119,6 +151,16 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "dffe9232-36fa-321d-85dc-d70da61d2687",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1db275dd3f6e4182c4c4b4a1ac6287925d60569 <f61edf0ae96e74bfbc8eb28a5505f79dd93463ce"
     }
   ],
   "enisaIdVendor": [

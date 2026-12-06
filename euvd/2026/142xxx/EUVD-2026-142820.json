@@ -3,9 +3,12 @@
   "enisaUuid": "cf7ff255-0bfd-3e00-88f6-a52affa3e0fe",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_alloc: don't undo another isolation in alloc_contig_range\n\nAn alloc_contig_range() that overlaps a block going offline can leave\nthe offline spinning until it gets a signal, holding the device hotplug\nlock.  When isolation fails, alloc_contig_frozen_range() undoes it over\nthe whole range, clearing the offline's MIGRATE_ISOLATE too:\n\n  CPU 1 (offline_pages)               CPU 2 (alloc_contig_range)\n  start_isolate_page_range()\n    blocks are MIGRATE_ISOLATE\n                                      start_isolate_page_range()\n                                        -EBUSY on CPU 1's blocks\n                                      undo_isolate_page_range()\n                                        blocks are MIGRATE_MOVABLE\n  test_pages_isolated()\n    never succeeds again\n\nstart_isolate_page_range() fails only on a block someone else isolated,\nafter undoing its own, so this undo only ever clears another caller's.\nReturn directly, as before alloc_contig_range() went pageblock granular.\n\nWith offline_pages() parked after isolating a DIMM block and a 1G\nhugetlb allocation made over it, the offline on base still loops 30s\nlater in 4 of 4 runs:\n\n  offline_pages+0x5b2/0x1570\n  memory_subsys_offline+0x17e/0x470\n  device_offline+0x250/0x340\n  state_store+0x88/0x110\n\nWith this patch the allocation still fails, and the offline completes in\n3 of 3 runs.",
   "datePublished": "Dec 3, 2026, 9:20:06 AM",
-  "dateUpdated": "Dec 3, 2026, 9:20:06 AM",
+  "dateUpdated": "Dec 6, 2026, 12:38:23 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/99afb0b28a23fab9f4c05b88e587b47e94b8af27",
+    "https://git.kernel.org/stable/c/c3e16982367f325ab5a5052f95666275efca3882",
+    "https://git.kernel.org/stable/c/ff62f86fba659abc179b21fc9f9a8416177287e0",
     "https://git.kernel.org/stable/c/74ac6e544d5e967ca8ab7d92e707310e57745f36",
     "https://git.kernel.org/stable/c/535d63d7595bf2d85f7730026392881bd9b2014c",
     "https://git.kernel.org/stable/c/7d9c29ed8feec8bfbe5e5f673ba2b5926da11375"
@@ -17,6 +20,36 @@
   "assigner": "Linux",
   "epss": 0.17,
   "enisaIdProduct": [
+    {
+      "id": "0047626a-f6fe-3f3d-8cef-5f69584d26b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <99afb0b28a23fab9f4c05b88e587b47e94b8af27"
+    },
+    {
+      "id": "08509941-2d35-34bf-a6a8-34632e375709",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "1acf103e-1acf-3f48-a2f5-892d3ff5a7ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <ff62f86fba659abc179b21fc9f9a8416177287e0"
+    },
     {
       "id": "27d9c3d3-80cd-35ec-8f1a-87e1fe5220b6",
       "product": {
@@ -48,6 +81,16 @@
       "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <7d9c29ed8feec8bfbe5e5f673ba2b5926da11375"
     },
     {
+      "id": "6d40b1cb-740e-3dc0-8c9d-c36885d4fb0d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "7644993f-b0cc-377f-885a-931469a6e700",
       "product": {
         "name": "Linux",
@@ -56,6 +99,16 @@
         }
       },
       "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <74ac6e544d5e967ca8ab7d92e707310e57745f36"
+    },
+    {
+      "id": "8f664c34-ea4e-303b-a780-54b4b6cf4ed6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <c3e16982367f325ab5a5052f95666275efca3882"
     },
     {
       "id": "9c09b4b3-d1d4-3a02-9c22-9bc7cb37db69",
@@ -76,6 +129,16 @@
         }
       },
       "product_version": "b2c9e2fbba32539626522b6aed30d1dde7b7e971 <535d63d7595bf2d85f7730026392881bd9b2014c"
+    },
+    {
+      "id": "e74a2fb4-bb1c-3742-a811-c9ce631e3ad4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "fc4581a3-b4e9-3877-99a6-f4bc10deadc2",

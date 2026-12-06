@@ -3,9 +3,13 @@
   "enisaUuid": "7bc7c39c-4756-3e12-a4c5-485f2f79a9d3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndm: fix use-after-free when dm_get_device() widens the open mode\n\nThere's an UAF bug in dm_get_device(): when a table construction calls\ndm_get_device() on the same device twice with widen access mode (e.g.,\nread-only first then read-write), the second dm_get_device() calls\nupgrade_mode(), which reopens the device in upgraded mode, making\npreviously returned dm_dev* a stale pointer.\n\nFixing approaches:\n- Add per-mode views (dm_dev_ref) from a per-device dm_dev_internal to\n  multiple table_devices.\n- Keep reusing the dm_dev_ref when the requested mode is included, i.e.,\n  a read-only reference can reuse the read-write opened device within a\n  table.\n- Maintain a canonical block_device pointer in dm_dev_internal for\n  handling the DM_TABLE_DEPS ioctl.\n\nAlso tweak the way of mode sharing check in find_ref() to\n\"(x & mask) == mask\". The result stays the same to the previous\nupgrade_mode() guard \"(x | mask) == x\".\n\nPros: keep the relationship between dm_dev_internal and table_device:\none dm_dev_internal per device, regardless the mode, so the output of\nDMM_TABLE_DEPS ioctl unchanged.\n\nCons: extra dm_dev_ref allocation.\n\nNote that now the table_device's count not necessarily mean the number\ntables referecing this <dev, mode> pair, since we're allowing multiple\nreferences within a table.",
   "datePublished": "Dec 3, 2026, 9:18:03 AM",
-  "dateUpdated": "Dec 3, 2026, 9:18:03 AM",
+  "dateUpdated": "Dec 6, 2026, 12:35:17 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/8006c055d6e696e688455c5393e2dc2aa630ba7d",
+    "https://git.kernel.org/stable/c/a72171b00b4bc607ff74bbc2b4183df607c08e50",
+    "https://git.kernel.org/stable/c/32ca96f32e3a063a3fce3f5382eaa5c99f1dde67",
+    "https://git.kernel.org/stable/c/e83624c483748439740cbd14d0d17d80900397b9",
     "https://git.kernel.org/stable/c/fc0e745c74a4344c330e38cde824ef611a15d219",
     "https://git.kernel.org/stable/c/c834161ded1a141a58d5f03b24f6894291222c96"
   ],
@@ -16,6 +20,16 @@
   "assigner": "Linux",
   "epss": 0.33,
   "enisaIdProduct": [
+    {
+      "id": "11a31e16-02b7-3841-8eb2-5455cb94d609",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86f1152b117a404229fd6f08ec3faca779f37b92 <32ca96f32e3a063a3fce3f5382eaa5c99f1dde67"
+    },
     {
       "id": "14637b36-92da-343a-bd0e-013d85601cdb",
       "product": {
@@ -35,6 +49,46 @@
         }
       },
       "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "437d4554-813e-3a54-af67-20ef678b45aa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "4fe00bf5-5df9-305c-83fa-7e808d8fe17c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "6515591f-6a82-397b-8144-b5d2af0cf208",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "6993b439-3668-3fc0-ae36-2c6e6d0535f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "71001f95-0503-3378-b48f-3250b5bb7ade",
@@ -57,6 +111,26 @@
       "product_version": "86f1152b117a404229fd6f08ec3faca779f37b92 <fc0e745c74a4344c330e38cde824ef611a15d219"
     },
     {
+      "id": "98a995cd-5dea-34e2-8eda-da787e53d447",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86f1152b117a404229fd6f08ec3faca779f37b92 <8006c055d6e696e688455c5393e2dc2aa630ba7d"
+    },
+    {
+      "id": "9ed80161-6095-32c3-a058-86efc9611cef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86f1152b117a404229fd6f08ec3faca779f37b92 <e83624c483748439740cbd14d0d17d80900397b9"
+    },
+    {
       "id": "c34e9729-1e1d-3a60-b807-10c874672812",
       "product": {
         "name": "Linux",
@@ -75,6 +149,16 @@
         }
       },
       "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "e561ffa2-ec18-3972-97e1-c06fb81a4de9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86f1152b117a404229fd6f08ec3faca779f37b92 <a72171b00b4bc607ff74bbc2b4183df607c08e50"
     }
   ],
   "enisaIdVendor": [

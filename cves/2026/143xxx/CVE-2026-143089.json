@@ -3,13 +3,15 @@
   "enisaUuid": "ca2c3316-d8b0-3507-8bcb-472d1eb30e46",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxen/pvcalls: destroy the per-socket workqueue on release\n\npvcalls_new_active_socket() gives every active socket its own ordered\nworkqueue:\n\n\tmap->ioworker.wq = alloc_ordered_workqueue(\"pvcalls_io\", 0);\n\nand nothing ever destroys it.  pvcalls_back_release_active() flushes\nmap->ioworker.register_work and frees map, but the workqueue and its\npool_workqueues stay allocated, so a frontend leaks a workqueue per socket\nit connects and releases - a loop a guest can run as long as it likes.\n\nDestroy it right after flush_work(): the IRQ is disabled and sk_data_ready\nrestored by then, so nothing can queue new work, and the rings are still\nmapped while it drains - pvcalls_conn_back_read() reads map->ring and\nmap->data, which xenbus_unmap_ring_vfree() takes away a few lines later.\npvcalls_back_ioworker() does not take fedata->socket_lock, which the\nbackend_disconnect() caller holds here - only the socket's own\nsk_receive_queue lock - so draining it from this point is safe; the\nflush_work() just above already has the same requirement.",
   "datePublished": "Dec 3, 2026, 9:19:11 AM",
-  "dateUpdated": "Dec 4, 2026, 3:28:56 AM",
+  "dateUpdated": "Dec 6, 2026, 12:36:35 AM",
   "baseScore": 7.1,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:N/I:N/A:H",
   "references": [
     "https://git.kernel.org/stable/c/16d96e7e66b35c9e973fc38012ad86672711d67d",
     "https://git.kernel.org/stable/c/3cf61f777a03607cad262ff84965ebc3ab39b4d1",
+    "https://git.kernel.org/stable/c/c0886057b3e83d0a08684cfae3ced46df1ff3828",
+    "https://git.kernel.org/stable/c/33603538ab706bb4a2ce25072a3d00b1fb0749fd",
     "https://git.kernel.org/stable/c/7893591b58a2bd9f9a9be55beccf4a558c4d3b8f",
     "https://git.kernel.org/stable/c/99e1b9ddd5eeb209995e59a99825231ec47b178a",
     "https://git.kernel.org/stable/c/2b8684f416fa89c6818100f66602b3548d826ab7",
@@ -31,6 +33,16 @@
         }
       },
       "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "04964887-7261-300d-8250-4f6201fae091",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5db4d286a8ef88a04247a005df9cdd4bce3c7673 <c0886057b3e83d0a08684cfae3ced46df1ff3828"
     },
     {
       "id": "06b4cea1-4a14-33dc-bf15-4ea85f10a311",
@@ -83,6 +95,16 @@
       "product_version": "patch: 7.3.7"
     },
     {
+      "id": "597e29e7-3df3-3d09-94a9-8ac416fcdfaf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5db4d286a8ef88a04247a005df9cdd4bce3c7673 <33603538ab706bb4a2ce25072a3d00b1fb0749fd"
+    },
+    {
       "id": "89d40635-373a-3db8-b6e4-75d94d1400a6",
       "product": {
         "name": "Linux",
@@ -103,6 +125,16 @@
       "product_version": "4.14"
     },
     {
+      "id": "bbfe6466-b8fa-3384-9cb6-bb700fb2cc49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "c804a54b-c36d-3403-884b-c7f3b9a84b82",
       "product": {
         "name": "Linux",
@@ -111,6 +143,16 @@
         }
       },
       "product_version": "patch: 5.15.227"
+    },
+    {
+      "id": "c9066b35-7457-3e56-82e9-3e98ef1ebb87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "c9edf035-b677-3a57-8261-a1145799ad4a",

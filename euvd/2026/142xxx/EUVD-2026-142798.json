@@ -3,11 +3,13 @@
   "enisaUuid": "b9769e47-4968-3e81-a77d-85eefa1b7892",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: fix NULL pointer dereference when restarting a Fast Open listener\n\nWhen a valid RST is received for a Fast Open child accepted before the\nthree-way handshake completes, reqsk_fastopen_remove() adds the\nrequest_sock to the listener's RST list if the listener is in TCP_LISTEN.\n\nAn application can call shutdown(SHUT_RD) on a listener socket.\ninet_csk_listen_stop() checks rskq_rst_head without holding\nfastopenq.lock. If rskq_rst_head is NULL, it does not acquire the lock\nand therefore does not synchronize with an insertion by\nreqsk_fastopen_remove() after that function has passed the TCP_LISTEN\ncheck.\n\nThe more likely outcome of this race, even without a subsequent\nlisten(), is a leak. If reqsk_fastopen_remove() inserts a request_sock\nafter inet_csk_listen_stop() observes an empty list and returns, the\nrequest_sock is stranded in rskq_rst_head and keeps a reference on the\nlistener. The socket is already in TCP_CLOSE, so a subsequent close()\ndoes not call inet_csk_listen_stop() again.\n\nIf listen() is called again on the same socket before the delayed list\ninsertion, the insertion can overlap the queue initialization in\nreqsk_queue_alloc(). If it occurs after rskq_rst_head is set to NULL but\nbefore rskq_rst_tail is set to NULL, rskq_rst_head points to the\nrequest_sock while rskq_rst_tail is NULL.\n\nWhen a valid RST is later received for another accepted Fast Open child,\nrskq_rst_head is not NULL, so reqsk_fastopen_remove() attempts to write\nthe request_sock pointer to rskq_rst_tail->dl_next while rskq_rst_tail is\nNULL. KASAN reports:\n\n  BUG: KASAN: null-ptr-deref in reqsk_fastopen_remove+0x147/0x210\n  Write of size 8 at addr 0000000000000088 by task swapper/3/0\n  ...\n  Call Trace:\n   <IRQ>\n   ...\n   reqsk_fastopen_remove+0x147/0x210\n   tcp_check_req+0xa70/0x1060\n   ...\n   tcp_rcv_state_process+0x1cb/0x2ae0\n   ...\n   tcp_v4_do_rcv+0x1fe/0x740\n   tcp_v4_rcv+0x1744/0x2070\n   ...\n   ip_protocol_deliver_rcu+0x5c/0x280\n   ip_local_deliver_finish+0x171/0x330\n   ip_local_deliver+0x107/0x370\n   ...\n   </IRQ>\n\nTo widen the race window, the issue was reproduced after adding\nmdelay(3000) immediately after reqsk_fastopen_remove() checks that the\nlistener is in TCP_LISTEN and immediately after reqsk_queue_alloc() sets\nrskq_rst_head to NULL.\n\nMake inet_csk_listen_stop() acquire fastopenq.lock regardless of the\nvalue of rskq_rst_head and detach the list while holding the lock. With\nthis synchronization, reqsk_fastopen_remove() either inserts the\nrequest_sock before inet_csk_listen_stop() acquires the lock, in which\ncase inet_csk_listen_stop() reclaims it, or sees that the listener is\nnot in TCP_LISTEN and does not insert anything.",
   "datePublished": "Dec 3, 2026, 9:16:35 AM",
-  "dateUpdated": "Dec 3, 2026, 9:16:35 AM",
+  "dateUpdated": "Dec 6, 2026, 12:33:27 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/95daf3d2051c8f7df4e81f1f41b465b0294efb3a",
     "https://git.kernel.org/stable/c/86fe1770040e2e95ddb03cadc1f34445d2d8a475",
+    "https://git.kernel.org/stable/c/377b41573a63f429e6ea29dd6b4b7f9de0ffdd61",
+    "https://git.kernel.org/stable/c/6f728db8dde7833c0343313a7cf1d402c85d06a1",
     "https://git.kernel.org/stable/c/f2e4b0ecb3971cff430bfdc46a9019cec658b342",
     "https://git.kernel.org/stable/c/06776d859f7fce1318081cae7c6576931a194d18",
     "https://git.kernel.org/stable/c/44f57efaebb0325230cce416204e1ce01e435d2a",
@@ -91,6 +93,16 @@
       "product_version": "patch: 5.15.227"
     },
     {
+      "id": "4c9b2394-4009-3299-b8d1-8c78ab42bf53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0536fcc039a8926ec12ec587f41a83f7acafeb82 <377b41573a63f429e6ea29dd6b4b7f9de0ffdd61"
+    },
+    {
       "id": "4fc1d082-5c9a-38b0-811b-cd8f699b7698",
       "product": {
         "name": "Linux",
@@ -99,6 +111,26 @@
         }
       },
       "product_version": "0536fcc039a8926ec12ec587f41a83f7acafeb82 <44f57efaebb0325230cce416204e1ce01e435d2a"
+    },
+    {
+      "id": "8668908d-0633-3fc1-b270-b02933f1e5be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "8f6786ad-6986-363c-8688-fa8ea3b23073",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0536fcc039a8926ec12ec587f41a83f7acafeb82 <6f728db8dde7833c0343313a7cf1d402c85d06a1"
     },
     {
       "id": "9e92c738-3bc7-3d53-9270-791dd92c112f",
@@ -149,6 +181,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "dc2b380b-a328-319d-9b81-4f41ebb1396d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "e057d49d-af50-3d65-84bf-84cdc9bbe88c",

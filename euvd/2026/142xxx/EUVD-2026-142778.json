@@ -3,13 +3,15 @@
   "enisaUuid": "eef94b29-a6d4-3806-9b5b-dd405bc6a3e4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/rds: Do not unpin a page after a failed atomic pin\n\nrds_cmsg_atomic() assumes that a non-NULL output from rds_pin_pages()\nrepresents a pin that it owns. However, pin_user_pages_fast() can roll\nback a fast-GUP pin after racing fork() and then fail in the slow path,\nfor example after a concurrent mprotect(PROT_NONE). The output slot can\nstill contain the already-unpinned page.\n\nThe common error path calls unpin_user_page() on that stale pointer.\nThis can consume another subsystem's pin and allow the page to be freed\nwhile it is still in use. A local unprivileged reproducer triggers a\nKASAN use-after-free write through an io_uring registered buffer.\n\nClear page when rds_pin_pages() does not return one. The error path\ncontinues to release the page on errors after a successful pin, and\nsuccessful requests retain their existing ownership and behavior. All\nfour RDS atomic ancillary operations share this path.\n\nThe issue was found by an LLM.",
   "datePublished": "Dec 3, 2026, 9:20:00 AM",
-  "dateUpdated": "Dec 4, 2026, 3:30:26 AM",
+  "dateUpdated": "Dec 6, 2026, 12:38:08 AM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/9ce77a1c5c73e030efd8a43398e534c5894c5e70",
     "https://git.kernel.org/stable/c/f072db2546bb3743a4f36ca32ebabc1406366133",
+    "https://git.kernel.org/stable/c/31ca11be35d6d6ede71df235debe25588ddc6f51",
+    "https://git.kernel.org/stable/c/b204c1bfbf0039f6e19d7c4e36d37e1a0bce53e2",
     "https://git.kernel.org/stable/c/97128fda4c0799c43e8550c38e05c82c15ddc872",
     "https://git.kernel.org/stable/c/445b7f155136e7281b7d6113d6f47e3e684ec9e5",
     "https://git.kernel.org/stable/c/f4475b415a930fc820f7af62d0e68b2dc1f1a385",
@@ -41,6 +43,26 @@
         }
       },
       "product_version": "2.6.37"
+    },
+    {
+      "id": "2a39aa44-f1cd-3a86-8add-23d4d6842166",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "2c504c00-491d-35cc-a530-72bb49a91c3d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "15133f6e67d8d646d0744336b4daa3135452cb0d <31ca11be35d6d6ede71df235debe25588ddc6f51"
     },
     {
       "id": "2e07edf0-82c7-3df4-8058-eaa333af7b61",
@@ -81,6 +103,16 @@
         }
       },
       "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "45f26741-e504-32fc-9657-b4bb7e4139ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "4a0eee68-cd7d-34a0-a728-de837704a51a",
@@ -161,6 +193,16 @@
         }
       },
       "product_version": "15133f6e67d8d646d0744336b4daa3135452cb0d <f4475b415a930fc820f7af62d0e68b2dc1f1a385"
+    },
+    {
+      "id": "e9669b22-3988-345d-91c6-9dd86941658a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "15133f6e67d8d646d0744336b4daa3135452cb0d <b204c1bfbf0039f6e19d7c4e36d37e1a0bce53e2"
     }
   ],
   "enisaIdVendor": [

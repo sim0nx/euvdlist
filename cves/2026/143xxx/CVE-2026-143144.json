@@ -3,11 +3,13 @@
   "enisaUuid": "a9141634-2de1-3dec-a5d5-693159164dcd",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipv6: reject routes without an inet6_dev\n\nip6_route_output() and ip6_route_lookup() can return an error-free route\nwhose rt6i_idev is NULL.  Lowering an external nexthop device's MTU below\nIPV6_MIN_MTU tears down its inet6_dev, while fib6_ifdown() leaves routes\nusing nexthop objects in the FIB.\n\nAn unprivileged user with CAP_NET_ADMIN in a private user and network\nnamespace can construct this state.  Consumers which treat a route without\nan error as usable can then dereference the NULL rt6i_idev.  This was\nreproduced as a KASAN NULL pointer dereference in ip6_tnl_xmit().\n\nAn audit of IPv6 route and tunnel users found this unchecked\nip6_dst_idev() dereference.\n\nA similar missing inet6_dev check was fixed in commit 1b9b5323725e\n(\"netfilter: ip6t_rpfilter: reject routes without inet6_dev\").  However,\nthe route construction path still marks routes without an inet6_dev as\nsuccessful, leaving every consumer responsible for the same check.\n\nAcquire the inet6_dev reference before initializing the destination.  If a\nnon-reject route has no inet6_dev, initialize it as RTN_UNREACHABLE instead\nof a successful route.  Explicit reject routes keep their original type and\nerror.  This establishes that ordinary error-free IPv6 routes have an\ninet6_dev while retaining the existing defensive checks at callers.\n\nThe modified route object builds cleanly with W=1.  A full x86_64 KASAN\nbzImage build completes; it reports two pre-existing kernel-doc warnings\noutside this change.\n\nTests:\n  - `make W=1 net/ipv6/route.o`\n  - full x86_64 KASAN `bzImage` build with `W=1`\n  - KASAN QEMU with an unprivileged user and network namespace: after\n    lowering the MTU, the stale route returned `No route to host`, a normal\n    route still resolved, and the collect_md trigger completed without\n    KASAN, oops, or panic\n  - `tools/testing/selftests/net/ip6_tunnel.sh` in the same KASAN QEMU",
   "datePublished": "Dec 3, 2026, 9:19:49 AM",
-  "dateUpdated": "Dec 3, 2026, 9:19:49 AM",
+  "dateUpdated": "Dec 6, 2026, 12:37:38 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/af5fe27f849abcb8c7ea5c290bb92ecda26bcad9",
     "https://git.kernel.org/stable/c/69eda49301b506338ac33c49d5daa595e8778a4f",
+    "https://git.kernel.org/stable/c/ebcda48ec8292112b3d40ca545bd1659b0c6f392",
+    "https://git.kernel.org/stable/c/9786acefdf74ae5f2a4ea06fc2086a24dcaf5aa3",
     "https://git.kernel.org/stable/c/255bc679c64659764f9e67d04c82379d0fe8722f",
     "https://git.kernel.org/stable/c/d0a692fce5408596ded6a4f40ce13844df72c62f",
     "https://git.kernel.org/stable/c/0f296ae8f4d69638b694ff69de1c868ce87942ac",
@@ -21,6 +23,16 @@
   "epss": 0.21,
   "enisaIdProduct": [
     {
+      "id": "0357564d-978f-3655-96eb-8d3230ed840c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5b98324ebe29f4494b0fc45bde2d47ee716518fd <ebcda48ec8292112b3d40ca545bd1659b0c6f392"
+    },
+    {
       "id": "0d29ded9-81f7-3b69-b18d-00eb8c65ba83",
       "product": {
         "name": "Linux",
@@ -29,6 +41,16 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "11e83506-f7a2-3c74-ad2d-0a2f357d4ee5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5b98324ebe29f4494b0fc45bde2d47ee716518fd <9786acefdf74ae5f2a4ea06fc2086a24dcaf5aa3"
     },
     {
       "id": "34fca24f-ac53-3bea-9156-8e8d7f3bc726",
@@ -59,6 +81,16 @@
         }
       },
       "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "50382093-b4db-3df0-b144-54158ebd6db9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "62a5d974-277f-3314-bedd-40e455f373f4",
@@ -149,6 +181,16 @@
         }
       },
       "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "bdcc0956-f219-3e32-89c5-7515da0b2a01",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "e523f228-6821-3feb-97f3-e40e68d9d208",

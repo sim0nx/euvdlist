@@ -3,12 +3,14 @@
   "enisaUuid": "0b30d323-b356-33d5-9b7d-63aebb20d0b2",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvt: serialise the producers of the flip buffer\n\nTyping on a virtual console while the console replies to an escape\nsequence can make the kernel write past the end of a buffer. A user who\ncan write to the foreground console can cause this on purpose if they\ncan also inject key events, through /dev/uinput or by writing to the\n/dev/input/event* node of a keyboard.\n\nInput for a tty goes through the flip buffer of its port. A driver\ninserts the data with tty_insert_flip_*() and then calls\ntty_flip_buffer_push() to pass it on to the line discipline. The insert\nfunctions take no lock: they check that the current struct tty_buffer\nhas room, copy the data to offset ->used, and then advance ->used. So a\nflip buffer supports only one producer at a time, and a driver that has\nseveral must serialise them.\n\nFour functions feed the flip buffer of a virtual console:\n\n- put_queue(), puts_queue() and fn_send_intr() insert typed characters\n  and breaks for the keyboard handler. They run under kbd_event_lock.\n- respond_string() inserts the reply when a program writes an escape\n  sequence that requests one, such as a cursor position report. It runs\n  under the console lock.\n\nThe keyboard handler gets its events from the input layer and feeds the\nforeground console. Key events that a program writes to /dev/uinput or\nto an event node reach it in the same way as typed keys.\n\nThe keyboard handler and respond_string() share no lock, so they can\ninterleave:\n\n    keyboard handler                respond_string()\n    ================                ================\n    room check passes\n                                    room check passes\n    memcpy() to offset used\n    used += len\n                                    memcpy() to offset used\n                                    used += len\n                                      /* used > size of the buffer */\n\nThe room check subtracts ->used from the size, and both are unsigned.\nOnce ->used exceeds the size, the result wraps, so the check always\npasses, and each later insert lands further past the buffer.\n\nReproduced as root, with keys from a uinput keyboard and cursor position\nreports on the same console: KFENCE reported an out-of-bounds write\n1,024 bytes past the buffer in under 10 s.\n\nFix this by taking port->lock, with interrupts disabled, around the\ninsert and the push in these four functions. kbd_keycode() already takes\nport->lock under kbd_event_lock, so this lock ordering is not new.",
   "datePublished": "Dec 3, 2026, 9:17:43 AM",
-  "dateUpdated": "Dec 4, 2026, 3:27:03 AM",
+  "dateUpdated": "Dec 6, 2026, 12:34:50 AM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/880df0d36c48b5f05903179cef2a93a9d8200f01",
+    "https://git.kernel.org/stable/c/2ea513e81f89cf3a984141088a733a1c5b2ec019",
+    "https://git.kernel.org/stable/c/52d776ec26fefa9a07e94b58e9f78f6665775b85",
     "https://git.kernel.org/stable/c/4aeaf5dcd8572b594a49729b5fe1236bf1f1aed7",
     "https://git.kernel.org/stable/c/34aa97b7a23d05be25a040c5e0d74a4a153dac29",
     "https://git.kernel.org/stable/c/75003fbe02202236df8b960bd2d915bbb6c4ef21",
@@ -50,6 +52,16 @@
         }
       },
       "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <5d1d814408c1c8e797031eac8ddd40de1a9e8e93"
+    },
+    {
+      "id": "2e174800-374e-3664-a98e-9b96642fa823",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <2ea513e81f89cf3a984141088a733a1c5b2ec019"
     },
     {
       "id": "2f4241c0-f18a-311f-82e2-a87b25e29b45",
@@ -120,6 +132,36 @@
         }
       },
       "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "aad104d8-5d7e-3d2c-ae77-ec29cde9b928",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <52d776ec26fefa9a07e94b58e9f78f6665775b85"
+    },
+    {
+      "id": "b6f8598e-e103-35f9-8dbd-61f3e6676d9c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "bc0fb90a-6d52-39b8-8ef0-9da745891dcb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "cd19fb0f-8cc2-3d47-83a1-f193e973cac0",

@@ -3,9 +3,12 @@
   "enisaUuid": "9b068ccc-cbfe-39c8-ba6d-887c358be11a",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nerrseq: don't let errseq_check_and_advance() hide later errors\n\nerrseq_check_and_advance() reads the errseq_t, sets ERRSEQ_SEEN with a\ncmpxchg() and then advances *since to the value it computed, ignoring\nwhether the cmpxchg() succeeded. When it fails because errseq_set()\nrecorded a different error in the meantime, *since ends up holding a\nvalue that was never stored in the errseq_t.\n\nerrseq_set() only bumps the counter when ERRSEQ_SEEN is set. So as long\nas nobody has seen the new error, recording the original errno again\nrecreates exactly the old value, and once another subscriber marks it\nseen, it is equal to the stale *since. The next check through that\ncursor then reports nothing, although -ENOSPC was recorded after the\nvalue that check reported, and -EIO was recorded again after it\nreturned:\n\n  cursor f                writeback              cursor g\n  --------                ---------              --------\n                          set(-EIO)\n  check_and_advance(&f)\n    old = [c, EIO]\n                          set(-ENOSPC)\n                          -> [c, ENOSPC]\n    cmpxchg() fails\n    f = [c, EIO, SEEN]\n    returns -EIO\n                          set(-EIO)\n                          -> [c, EIO]\n                          (no bump: unseen)\n                                                 check_and_advance(&g)\n                                                 -> [c, EIO, SEEN]\n                                                 returns -EIO\n  check_and_advance(&f)\n    [c, EIO, SEEN] == f\n    returns 0             <- -ENOSPC and the second -EIO are lost\n\nFor file->f_wb_err this means that fsync() on one descriptor can return\n0 although writeback failed after the previous fsync() on that\ndescriptor returned, when writeback errors race with fsync() on another\ndescriptor of the same file. The same applies to syncfs() through\nsb->s_wb_err, which every file on the filesystem shares, and to the\next4 and jbd2 cursors on the block device mapping. The kernel-doc\npromises \"Negative errno if one has been stored, or 0 if no new error\nhas occurred\".\n\nRetry with the value found when the cmpxchg() fails, so that *since is\nonly ever advanced to a value that was actually stored with ERRSEQ_SEEN\nset. Every later errseq_set() then has to bump the counter, and the\nerror is reported. The retry loop terminates because each iteration\nneeds a concurrent update, like the loop in errseq_set().\n\nA TLA+ model of errseq_set() and errseq_check_and_advance(), checked\nwith the TLC model checker, finds the lost error with the current code;\nwith this change TLC checks that an error recorded after a check\nreturned is always reported by the next check (exhaustively for two\nsubscribers with three checks each, and one writer recording four\nerrors or two writers recording two each). The KUnit race test added\nin the next patch misses the error in 1-6% of 2 million rounds on\n4-CPU UML before this change (depending on host load), and in none\nafter it.",
   "datePublished": "Dec 3, 2026, 9:20:10 AM",
-  "dateUpdated": "Dec 3, 2026, 9:20:10 AM",
+  "dateUpdated": "Dec 6, 2026, 12:38:35 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/c8d92b33906a54b37e02d605b1a33ee0bf96f6bb",
+    "https://git.kernel.org/stable/c/6fbb53b6e50c720f205069ebffec754051a830fd",
+    "https://git.kernel.org/stable/c/38252a71d72f7abc46fdbffd1255b4ddac85882e",
     "https://git.kernel.org/stable/c/2b049d0432dc33de4ae72548cf4dea4c594ca595",
     "https://git.kernel.org/stable/c/a06aca98fb2d0deb3a5be25e1482d07c7267c15a",
     "https://git.kernel.org/stable/c/94defd41d80f10bbe883c0c8d1b28d1665b6b153"
@@ -17,6 +20,16 @@
   "assigner": "Linux",
   "epss": 0.2,
   "enisaIdProduct": [
+    {
+      "id": "021a5bcb-c122-3d09-b6e4-d38327b2bb71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
     {
       "id": "0a22c1a1-3892-3ed1-a547-e468f43a9186",
       "product": {
@@ -58,6 +71,26 @@
       "product_version": "patch: 7.4-rc3"
     },
     {
+      "id": "6ed0fdda-72d8-3865-a4c9-c2c914cab647",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "84cbadadc6eafc4798513773a2c8fce37dcd2fb8 <6fbb53b6e50c720f205069ebffec754051a830fd"
+    },
+    {
+      "id": "a048b95b-ca46-34a4-801a-0b141f7dc8b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
       "id": "a7d26013-fed2-306d-8fbb-628ed99c417d",
       "product": {
         "name": "Linux",
@@ -66,6 +99,26 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "cb8e7ef4-22d3-3b52-b585-7bf309206f23",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "d3ed149f-8c3d-34a6-b664-17c35e79c8ad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "84cbadadc6eafc4798513773a2c8fce37dcd2fb8 <38252a71d72f7abc46fdbffd1255b4ddac85882e"
     },
     {
       "id": "d92d18e5-0df5-319e-8b78-55ed5565ce07",
@@ -86,6 +139,16 @@
         }
       },
       "product_version": "84cbadadc6eafc4798513773a2c8fce37dcd2fb8 <2b049d0432dc33de4ae72548cf4dea4c594ca595"
+    },
+    {
+      "id": "f0e89763-5358-3e79-917a-9593cbaab858",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "84cbadadc6eafc4798513773a2c8fce37dcd2fb8 <c8d92b33906a54b37e02d605b1a33ee0bf96f6bb"
     },
     {
       "id": "fec805a2-e896-3c26-9db9-d97ad13c64d6",

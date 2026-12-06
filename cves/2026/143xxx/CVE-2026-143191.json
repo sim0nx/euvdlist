@@ -3,10 +3,12 @@
   "enisaUuid": "48640fff-8e26-3708-8752-0dabfff0c599",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: Pass req->rsk_listener to inet_csk_reqsk_queue_drop() in tcp_check_req().\n\nWhen connection migration happens in tcp_v[46]_rcv(), a new\nlistener is passed to tcp_check_req().\n\nWhen either of the following is true,\n\n  * the new listener queue is full and\n    net.ipv4.tcp_abort_on_overflow is set\n\n  * the packet has RST or (not stripped) SYN\n\ntcp_check_req() sends RST and calls inet_csk_reqsk_queue_drop().\n\nHere, the new listener is passed, and its qlen is decremented\nwrongly while reqsk is tied to the old listener.\n\nOnce qlen underflows, inet_csk_reqsk_queue_is_full() always\nreturn true, and the new listener stops serving.\n\nWithout the patch, this script times out while waiting for SYN+ACK\nsince the new listener drops SYN, but with the patch, 3WHS completes.\n\n    0 `sysctl -q net.ipv4.tcp_migrate_req=1`\n   +0 `sysctl -q net.ipv4.tcp_syncookies=0`\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 3\n   +0 setsockopt(3, SOL_SOCKET, SO_REUSEPORT, [1], 4) = 0\n   +0 bind(3, ..., ...) = 0\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 4\n   +0 setsockopt(4, SOL_SOCKET, SO_REUSEPORT, [1], 4) = 0\n   +0 bind(4, ..., ...) = 0\n   +0 listen(4, 128) = 0\n   +0 < S 0:0(0) win 32792 <mss 1000>\n   +0 > S. 0:0(0) ack 1 <...>\n   +0 listen(3, 128) = 0\n   +0 close(4) = 0\n +.01 < R 1:1(0) win 0\n   +0 socket(..., SOCK_STREAM, IPPROTO_TCP) = 5\n   +0 listen(5, 1) = 0\n +.01 < S 0:0(0) win 32792 <mss 1000>\n   +0 > S. 0:0(0) ack 1 <...>\n   +0 < . 1:1(0) ack 1 win 32792\n   +0 fcntl(3, F_SETFL, O_RDWR|O_NONBLOCK) = 0\n   +0 accept(3, ..., ...) = 6\n\nLet's pass req->rsk_listener instead.",
   "datePublished": "Dec 3, 2026, 9:20:19 AM",
-  "dateUpdated": "Dec 3, 2026, 9:20:19 AM",
+  "dateUpdated": "Dec 6, 2026, 12:39:04 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/cd8594a39ccf36b555aae9393c1dcf8a8320a5ab",
+    "https://git.kernel.org/stable/c/1bc5119d10181f6706784c8c91f5bd80c3d39bea",
+    "https://git.kernel.org/stable/c/9bdff69ca8ac8651b8071e948657e517eb433ac3",
     "https://git.kernel.org/stable/c/933ffb8335159bdfbb21ca2806d62108a8354984",
     "https://git.kernel.org/stable/c/afd469adbf80445cc5ebd8bd6b283bdf43cbc7af",
     "https://git.kernel.org/stable/c/5ec3654c9192e5f5f568e9dea2bb050f0ca284a9",
@@ -70,6 +72,16 @@
       "product_version": "patch: 0"
     },
     {
+      "id": "8a96bfc4-2a96-3a31-9bcd-8bab29c1a846",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <9bdff69ca8ac8651b8071e948657e517eb433ac3"
+    },
+    {
       "id": "b61f729a-e59a-37b0-9cb8-15ab028d4129",
       "product": {
         "name": "Linux",
@@ -100,6 +112,16 @@
       "product_version": "patch: 7.4-rc3"
     },
     {
+      "id": "cd0a4134-789f-3338-afc6-63d707bb29b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <1bc5119d10181f6706784c8c91f5bd80c3d39bea"
+    },
+    {
       "id": "d1246c41-ecd8-3c83-92a0-1648dbc54032",
       "product": {
         "name": "Linux",
@@ -118,6 +140,26 @@
         }
       },
       "product_version": "d4f2c86b2b7e2e606e0868b38c8c6c49cc193a8e <afd469adbf80445cc5ebd8bd6b283bdf43cbc7af"
+    },
+    {
+      "id": "e347ce82-af9a-3b4a-a94a-8df1c2602f5a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "eb6b3d58-dd98-326f-bca7-e1b279b2c4d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "f317455b-da6d-3f9d-876a-68a14f800ab9",

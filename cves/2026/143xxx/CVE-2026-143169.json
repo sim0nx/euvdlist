@@ -3,9 +3,11 @@
   "enisaUuid": "1b1587ef-0a69-3adb-b87d-9849df4de24f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/page_alloc: keep the pagesets of an empty zone\n\nWhen the last memory of a zone goes offline, zone_pcp_reset() frees\nzone->per_cpu_pageset and zone->per_cpu_zonestats. Nothing waits for those\nwho found the zone populated and still use the two pointers. They take\nneither the memory hotplug lock nor any other lock which offline_pages()\nholds, and some of them can sleep:\n\n  CPU0 vmstat_update()                CPU1 offline_pages()\n  refresh_cpu_vm_stats()\n    for_each_populated_zone(zone)\n      pcp = zone->per_cpu_pageset\n      cond_resched()\n                                      adjust_present_page_count()\n                                      zone_pcp_reset(zone)\n                                        free_percpu(zone->per_cpu_pageset)\n      decay_pcp_high(zone, pcp)\n      __this_cpu_write(pcp->expire, 0)\n\nThe same goes for drain_all_pages(NULL), which takes pcp->lock, for\nzone_pcp_update(), show_free_areas() and the readers and writers of the\nzonestats. If the per-cpu memory has got a new owner in the meantime, it\nis corrupted.\n\nThe pagesets are only freed because setup_zone_pageset() would otherwise\nleak them when the zone gets memory again. Keep them instead and let\nsetup_zone_pageset() and zone_pcp_init() use them again, like it is done\nwith pgdat->per_cpu_nodestats. Their lists are empty, and their limits\nhave been calculated for a zone without memory by the\ninit_per_zone_wmark_min() of offline_pages(), which is what\nsetup_zone_pageset() would come up with as well.",
   "datePublished": "Dec 3, 2026, 9:20:05 AM",
-  "dateUpdated": "Dec 3, 2026, 9:20:05 AM",
+  "dateUpdated": "Dec 6, 2026, 12:38:21 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/1ca96ae6f7ed57f63c17429583ffc9d049d0a656",
+    "https://git.kernel.org/stable/c/9a541d826c5df186b166d4a0f3018c32eecf76f6",
     "https://git.kernel.org/stable/c/2be9a0b3daed689f328de80019fc125af4ca27c0",
     "https://git.kernel.org/stable/c/f6ebb3ee0ac9abb01e628238e2d5369b2de00ad3",
     "https://git.kernel.org/stable/c/dc7501fe9cc9053b9ed24d9f299e6a6af297e4ca",
@@ -59,6 +61,16 @@
       "product_version": "340175b7d14d5617559d0c1a54fa0ea204d9edcd <2be9a0b3daed689f328de80019fc125af4ca27c0"
     },
     {
+      "id": "6924f4dd-d2b8-3fed-9c8b-de48bef4771b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "73c94149-fe9f-3cc3-abc9-92cedeb68194",
       "product": {
         "name": "Linux",
@@ -67,6 +79,36 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "8519a79d-b36d-3338-9b98-796368543b83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "340175b7d14d5617559d0c1a54fa0ea204d9edcd <1ca96ae6f7ed57f63c17429583ffc9d049d0a656"
+    },
+    {
+      "id": "9b002a42-4ece-3cfd-b81a-332e48eba0e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "9f175fb2-0127-3bf1-abd6-777b81e7b2b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "340175b7d14d5617559d0c1a54fa0ea204d9edcd <9a541d826c5df186b166d4a0f3018c32eecf76f6"
     },
     {
       "id": "a5db1a2a-bd76-3342-8a20-2a92d00fd12d",

@@ -3,9 +3,11 @@
   "enisaUuid": "f9aaf53c-035d-3041-b2da-f4f687a77551",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: sparx5/lan969x: release the in-flight slot of a stale TX skb\n\nsparx5_ptp_txtstamp_request() counts every two step TX skb waiting for\nits timestamp in sparx5->ptp_skbs, and refuses new ones once\nSPARX5_MAX_PTP_ID are in flight. sparx5_ptp_txtstamp_old_release()\nfrees the skbs that have waited longer than SPARX5_PTP_TIMEOUT.\n\nBefore this patch, old_release() does not decrement ptp_skbs, so every\nskb whose timestamp never arrives, for example because the switch\ndiscarded the frame, keeps its slot forever. Once SPARX5_MAX_PTP_ID\nslots are lost, two step frames fail to transmit on every port of the\nswitch.\n\nReturn the number of released skbs from old_release() and subtract it\nfrom ptp_skbs in txtstamp_request(), under the ptp_ts_id_lock it already\ntakes.\n\nThis fixes the accounting only. A port's stale skbs are still aged out\nonly when that port sends a two step frame, so a port that stops sending\nthem keeps its stale skbs, and their slots, until it sends one again.\nThat behaviour is unchanged by this patch.\n\nFound by an AI code review agent. Reproduced on a lan9696 board with a\nmodified kernel that drops the TX timestamps of two step frames, after\nwhich two step timestamping stopped working on the port. With the fix,\ntimestamping keeps working on that board and on a sparx5 PCB135 board.",
   "datePublished": "Dec 3, 2026, 9:21:52 AM",
-  "dateUpdated": "Dec 3, 2026, 9:21:52 AM",
+  "dateUpdated": "Dec 6, 2026, 12:40:51 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/457f57119eb4778bba0aea5688ca33aa53f6a4f7",
+    "https://git.kernel.org/stable/c/b7934bd2aaab716ca1e1ac27a6d678a762ac0a4d",
     "https://git.kernel.org/stable/c/ee798a8e98c6b462f0fd1887f4595867cd6ce260",
     "https://git.kernel.org/stable/c/6e80e4d9439d05652b732ccd780c4504790bd51a",
     "https://git.kernel.org/stable/c/9ac888dbe7f134760dd3d9206ee0ae3d41b83fd2",
@@ -39,6 +41,16 @@
       "product_version": "70dfe25cd8666d1d1518d615283940108bb364e7 <ee798a8e98c6b462f0fd1887f4595867cd6ce260"
     },
     {
+      "id": "1315fd53-98ac-3725-89ef-89a28510e56b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
       "id": "47a067e7-e526-3bf2-a5cb-ddb77eacca4a",
       "product": {
         "name": "Linux",
@@ -47,6 +59,16 @@
         }
       },
       "product_version": "5.18"
+    },
+    {
+      "id": "526d9660-fa45-3aa1-ba4f-c6bda264ec97",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "70dfe25cd8666d1d1518d615283940108bb364e7 <457f57119eb4778bba0aea5688ca33aa53f6a4f7"
     },
     {
       "id": "5792bf9d-2164-3498-a191-0e5f669ab4a3",
@@ -87,6 +109,26 @@
         }
       },
       "product_version": "70dfe25cd8666d1d1518d615283940108bb364e7 <9ac888dbe7f134760dd3d9206ee0ae3d41b83fd2"
+    },
+    {
+      "id": "93fe01bd-3d2f-3f55-8547-ecee58c3390e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "945d808d-829a-3756-8e0a-ccaf948ad8ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "70dfe25cd8666d1d1518d615283940108bb364e7 <b7934bd2aaab716ca1e1ac27a6d678a762ac0a4d"
     },
     {
       "id": "a90c0ba5-0cd0-3489-b971-720165dff9af",

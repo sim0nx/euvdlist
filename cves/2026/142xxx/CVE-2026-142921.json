@@ -3,9 +3,11 @@
   "enisaUuid": "f89655d4-d4ab-32de-9637-59a956d01979",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npowerpc/interrupt: Use early_radix_enabled() in NMI real-mode guard\n\nradix_enabled() uses a jump label which is only valid after\nsetup_feature_keys() is called. Before that point, on a pSeries\nhash guest, early_check_vec5() clears MMU_FTR_TYPE_RADIX in\ncur_cpu_spec->mmu_features, but the jump label has not yet been patched,\nso radix_enabled() incorrectly returns true.\n\nThe dangerous usage window where it goes wrong in early_setup():\n\n    early_setup:\n        configure_exceptions();\n        <exceptions can happen now, and handler enter/exit can be invoked>\n        <those could use radix_enabled(), which returns stale true>\n        setup_feature_keys();\n        <jump labels set up; post this it is safe to use radix_enabled()>\n\nIf an NMI occurs in this window, !radix_enabled() evaluates to false in\nDEFINE_INTERRUPT_HANDLER_NMI. The handler fails to skip NMI entry in real\nmode and attempts to access memory outside the Real Mode Area (RMA),\nhanging the boot.\n\nSince common interrupt wrappers do not have the context of early or late,\nusing early_radix_enabled() is the safer option. It does a plain bitmask\ncheck against cur_cpu_spec->mmu_features and is correct at all times.\n\nConsole logs from a pSeries HASH guest showing values across boot stages:\n\n[    0.000000] DEBUG: after early_init_devtree: early_radix_enabled=0 radix_enabled=1 (mismatch means NMI real-mode check is unsafe!)\n[    0.000000] DEBUG: after configure_exceptions (DANGEROUS WINDOW): early_radix_enabled=0 radix_enabled=1\n[    0.000000] DEBUG: after setup_feature_keys (jump labels initialized): early_radix_enabled=0 radix_enabled=0 (should now match!)\n[    0.057124] DEBUG: post secondary CPU bringup: early_radix_enabled=0 radix_enabled=0 (should match!)\n\nConsole logs from a RADIX guest showing values across boot stages:\n\n[    0.000000] DEBUG: after early_init_devtree: early_radix_enabled=1 radix_enabled=1 (mismatch means NMI real-mode check is unsafe!)\n[    0.000000] DEBUG: after configure_exceptions (DANGEROUS WINDOW): early_radix_enabled=1 radix_enabled=1\n[    0.000000] DEBUG: after setup_feature_keys (jump labels initialized): early_radix_enabled=1 radix_enabled=1 (should now match!)\n[    0.057016] DEBUG: post secondary CPU bringup: early_radix_enabled=1 radix_enabled=1 (should match!)\n\nAdd the missing #include <asm/mmu.h> in alphabetical order since\nearly_radix_enabled() is declared there.",
   "datePublished": "Dec 3, 2026, 3:26:00 AM",
-  "dateUpdated": "Dec 3, 2026, 3:26:00 AM",
+  "dateUpdated": "Dec 6, 2026, 12:33:17 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/03b108d0496d4d58a8bbf5bec3fb5b0883c245fc",
+    "https://git.kernel.org/stable/c/e9fde12b00f4df7c006306e2914151b4cd14809d",
     "https://git.kernel.org/stable/c/947919de64b6beedfac7534894f5d9ab651045a7",
     "https://git.kernel.org/stable/c/9fb01e49101c3f4ad7a51f07630cd1fabd8353ef",
     "https://git.kernel.org/stable/c/09f52930042f5920264218197236f81e50336ad6",
@@ -18,6 +20,26 @@
   "assigner": "Linux",
   "epss": 0.31,
   "enisaIdProduct": [
+    {
+      "id": "004d0ba6-61d1-3619-8740-bbcb6a8185d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d0e2101274358d9b6b1f27232b40253ca48bab5 <e9fde12b00f4df7c006306e2914151b4cd14809d"
+    },
+    {
+      "id": "25fe42a6-6821-3de4-9154-95273c395ae6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
     {
       "id": "2c1f4ba9-9b60-3ae4-a3f4-4a2cd9fc26a4",
       "product": {
@@ -89,6 +111,16 @@
       "product_version": "patch: 6.18.66"
     },
     {
+      "id": "8fd24168-a648-396b-a854-a99a38ee674f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8d0e2101274358d9b6b1f27232b40253ca48bab5 <03b108d0496d4d58a8bbf5bec3fb5b0883c245fc"
+    },
+    {
       "id": "9307feef-61a3-3874-858f-16b6df827216",
       "product": {
         "name": "Linux",
@@ -107,6 +139,16 @@
         }
       },
       "product_version": "8d0e2101274358d9b6b1f27232b40253ca48bab5 <644ffb02746690c0ebfe143e066f81c9bde2975e"
+    },
+    {
+      "id": "b57cac34-1080-3afb-b1dc-c3d18f1a1b7d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "be0f5490-1f42-366f-adc2-6a3a5f517bbc",

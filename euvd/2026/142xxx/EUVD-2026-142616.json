@@ -3,11 +3,13 @@
   "enisaUuid": "1438af43-a14a-379a-9525-845a7a0816e0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nserial: 8250_lpss: don't divide by 0 above 6.25 Mbaud\n\nbyt_set_termios() derives the clock of the UART from the baud rate in\nthe termios, which nobody has looked at yet:\n\n\tfuart = baud * 16;\n\t...\n\tfuart *= rounddown_pow_of_two(fref / fuart);\n\t...\n\tp->uartclk = fuart;\n\nfref is 100 MHz. For a baud rate above 6250000, which BOTHER allows,\nfref / fuart is 0, and rounddown_pow_of_two(0) shifts 1UL by -1. On x86\nthat is 1UL << 63, the product with a multiple of 16 is 0, and so is\nuartclk. serial8250_get_baud_rate() then passes 0 for both limits,\nuart_get_baud_rate() finds no rate which fits, WARNs and returns 0, and\nuart_get_divisor() or dw8250_get_divisor() divide by 16 * 0.\n\nEverybody who may open the tty can oops the kernel with one TCSETS2.\n\nDon't ask for more than fref. The limits are those of a 100 MHz clock\nthen, and uart_get_baud_rate() falls back to the old rate as for any\nother rate that the port cannot do. 8250_mid, which has the same\nformula, treats this case separately.",
   "datePublished": "Dec 3, 2026, 9:17:32 AM",
-  "dateUpdated": "Dec 3, 2026, 9:17:32 AM",
+  "dateUpdated": "Dec 6, 2026, 12:34:41 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7fce0b3f8a7d7afc8c16fcaaf2d66f652fc3b654",
     "https://git.kernel.org/stable/c/f183a0fb89ef5b84dfb14cb415d34b9d0960e710",
+    "https://git.kernel.org/stable/c/e482127293395c13930eae062f2dc7bca5ad156c",
+    "https://git.kernel.org/stable/c/cbf3bcd96c7e87696ea8c0214f08134bc9687405",
     "https://git.kernel.org/stable/c/7bcd1981107f084f6341ec38c5132329b8f12459",
     "https://git.kernel.org/stable/c/3d6680bf46834eae8d943961192034bd562a18dc",
     "https://git.kernel.org/stable/c/7d7102b81406cf84a180699a07287eb093dce703",
@@ -21,6 +23,26 @@
   "epss": 0.22,
   "enisaIdProduct": [
     {
+      "id": "190c434a-70a6-3953-bfc9-39b50ea2fe5e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "3cf60210-bb09-37dc-a31d-2530ab24cf79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "21947ba654a685ab48f2d4089c5c2d27443c2d0d <cbf3bcd96c7e87696ea8c0214f08134bc9687405"
+    },
+    {
       "id": "515bd300-5080-337f-8a3e-02923bcdc245",
       "product": {
         "name": "Linux",
@@ -29,6 +51,16 @@
         }
       },
       "product_version": "21947ba654a685ab48f2d4089c5c2d27443c2d0d <7d7102b81406cf84a180699a07287eb093dce703"
+    },
+    {
+      "id": "5dd3d33f-ce25-38fd-945a-a8f19f03a60b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "7e32a28b-fda1-3fec-aea3-99ea45c5ffd8",
@@ -49,6 +81,16 @@
         }
       },
       "product_version": "21947ba654a685ab48f2d4089c5c2d27443c2d0d <f183a0fb89ef5b84dfb14cb415d34b9d0960e710"
+    },
+    {
+      "id": "864d32a5-6eab-37e7-99d1-3a50ce06fbc5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "21947ba654a685ab48f2d4089c5c2d27443c2d0d <e482127293395c13930eae062f2dc7bca5ad156c"
     },
     {
       "id": "8a75c1a0-7ac0-39cf-92a6-8aec12d2f1cf",

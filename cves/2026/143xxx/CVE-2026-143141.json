@@ -3,9 +3,11 @@
   "enisaUuid": "5805b486-e88e-37bf-b010-21903fc8d52d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngtp: free the skb after handling an echo response\n\ngtp0_handle_echo_resp() and gtp1u_handle_echo_resp() return the result\nof genlmsg_multicast_netns() to gtp_encap_recv().  When the netlink\nnotification is delivered that result is 0, and gtp_encap_recv() treats\n0 as \"the skb has been consumed\":\n\n\tswitch (ret) {\n\tcase 1:\n\t\tnetdev_dbg(gtp->dev, \"pass up to the process\\n\");\n\t\tbreak;\n\tcase 0:\n\t\tbreak;\n\tcase -1:\n\t\tnetdev_dbg(gtp->dev, \"GTP packet has been dropped\\n\");\n\t\tkfree_skb(skb);\n\t\tret = 0;\n\t\tbreak;\n\t}\n\nThe echo response handlers only read from the skb and never free it or\npass it on, so every echo response that is reported to a listener on the\ngtp multicast group leaks the skb.  Echo responses are handled for any\npeer when the UDP sockets were created by the kernel, so a remote host\ncan leak memory on the receiver by sending GTP echo responses while a\nprocess with CAP_NET_ADMIN is subscribed to the gtp multicast group, for\nexample a daemon that monitors echo responses.\n\nThe error paths do not leak but have a related problem.  -ENOMEM and the error from\ngenlmsg_multicast_netns() (-ESRCH when nobody listens) are not -1, so\nthey are returned unchanged to the UDP stack, which takes a negative\nvalue from encap_rcv() as a request to resubmit the packet to the\nprotocol with that number.\n\nReturn -1 when the notification cannot be built, so that\ngtp_encap_recv() drops the skb, and consume the skb once the\nnotification has been handed to netlink, whether or not anybody is\nlistening.\n\nFound by LLM-assisted source review, untested.",
   "datePublished": "Dec 3, 2026, 9:19:47 AM",
-  "dateUpdated": "Dec 3, 2026, 9:19:47 AM",
+  "dateUpdated": "Dec 6, 2026, 12:37:33 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/0dad7e8ce5746596fb06e680d1e53573e7e46560",
+    "https://git.kernel.org/stable/c/a542079dd5d4329a7e3aaf03498d2e10fbf58ac1",
     "https://git.kernel.org/stable/c/b4674692b3affeb91975f171cc1373d4f19d590d",
     "https://git.kernel.org/stable/c/d9f6e5e6a41fcdd984db5564743db0ca9328780c",
     "https://git.kernel.org/stable/c/2f3f3fd9e922b84a8801c39b1597a2a6986b9ef5",
@@ -27,6 +29,16 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "39625d5d-8caa-3aaa-a735-ad36c1131724",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <0dad7e8ce5746596fb06e680d1e53573e7e46560"
     },
     {
       "id": "5b942424-0ae7-3812-950b-69a7da4d4b2e",
@@ -59,6 +71,16 @@
       "product_version": "patch: 6.12.120"
     },
     {
+      "id": "a0763e37-7dd6-325c-bef7-1f4541e6f9dd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
       "id": "b093749a-1582-35c6-ab02-73bcd757db92",
       "product": {
         "name": "Linux",
@@ -69,6 +91,16 @@
       "product_version": "patch: 7.3.7"
     },
     {
+      "id": "c442cef5-03df-3dc6-a43e-4518754aa6c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d33bd757d362699cfce3c68b53cd12b947d196f4 <a542079dd5d4329a7e3aaf03498d2e10fbf58ac1"
+    },
+    {
       "id": "c91c5d49-6a60-358b-9155-61f65399260b",
       "product": {
         "name": "Linux",
@@ -77,6 +109,16 @@
         }
       },
       "product_version": "5.18"
+    },
+    {
+      "id": "cd8c6aab-b5cf-3325-ab71-38ca7fadce65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "d1479228-0cbb-3f00-8f53-82f383290b04",

@@ -3,11 +3,12 @@
   "enisaUuid": "fe237e3c-86f8-3f1f-8f4e-24eb22d5688f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: fix request_sock use-after-free during Fast Open accept()\n\nCommit e3d95ad7da4f (\"inet: avoid fastopen lock for regular accept()\")\nmade inet_csk_accept() check tfo_listener before taking fastopenq.lock\nto avoid taking the lock for connections that did not use Fast Open.\n\nreqsk_fastopen_remove() clears tfo_listener while holding fastopenq.lock,\nthen reads req->sk. If inet_csk_accept() concurrently observes\ntfo_listener after it has been cleared, it skips fastopenq.lock and\ndrops the last reference to the request_sock. This can free the\nrequest_sock while reqsk_fastopen_remove() is still using it.\n\nIf the freed memory is reused for a new request_sock with req->sk ==\nNULL, the reset path in reqsk_fastopen_remove() can append the new\nrequest_sock to the original listener's list of requests that caused an\nRST. After the new request_sock is freed, the next append writes through\nthe stale rskq_rst_tail into freed memory.\n\nKASAN reported the following use-after-free when writing\nfastopenq->rskq_rst_tail->dl_next = req:\n\n  BUG: KASAN: slab-use-after-free in reqsk_fastopen_remove+0x142/0x210\n  Write of size 8 at addr ffff888108230688 by task swapper/5/0\n  ...\n  Call Trace:\n   <IRQ>\n   ...\n   reqsk_fastopen_remove+0x142/0x210\n   tcp_check_req+0x96f/0xdd0\n   ...\n   tcp_rcv_state_process+0x19c/0x26b0\n   ...\n   tcp_v4_do_rcv+0x16e/0x490\n   tcp_v4_rcv+0x14a0/0x1af0\n   ...\n   ip_protocol_deliver_rcu+0x39/0x1e0\n   ip_local_deliver_finish+0x124/0x1e0\n   ip_local_deliver+0xfb/0x1e0\n   ...\n   </IRQ>\n\nTo widen the race windows, mdelay(5) was added after newsk = req->sk,\nmdelay(20) after the if (req) reqsk_put(req) block, and mdelay(100)\nafter tcp_rsk(req)->tfo_listener = false. The KASAN report above was\nreproduced with this kernel.\n\nFor the lockless check, use tcp_sk(newsk)->syn_fastopen_child instead of\ntfo_listener, which reqsk_fastopen_remove() clears.\n\nsyn_fastopen_child is a field of the Fast Open child TCP socket\nreferenced by newsk, not of the request_sock. It is set before the child\nsocket is added to the accept queue. The paths that call\nreqsk_fastopen_remove() in response to a remote ACK or RST do not clear\nthis field.\n\ninet_csk_accept() uses this field to take fastopenq.lock only for Fast\nOpen child sockets and rechecks tfo_listener while holding the lock.\nConnections that did not use Fast Open continue to avoid the lock.",
   "datePublished": "Dec 3, 2026, 9:19:53 AM",
-  "dateUpdated": "Dec 4, 2026, 3:29:54 AM",
+  "dateUpdated": "Dec 6, 2026, 12:37:50 AM",
   "baseScore": 8.1,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/f9b04b09fdbf522455b6a75c2ee927266a9459d9",
     "https://git.kernel.org/stable/c/b6410a98a09e1d910000dfb045920e94f782443d",
     "https://git.kernel.org/stable/c/8a8043bb3b7093f92e776a8125be7bd4ad0214d4",
     "https://git.kernel.org/stable/c/62754aad50d0b30938bd8ce30b43474ce502a2af"
@@ -38,6 +39,16 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "20aca13f-4397-34c5-9f7c-fe9c56510984",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e3d95ad7da4f8955599f0786d7c70497c0aaf8c9 <f9b04b09fdbf522455b6a75c2ee927266a9459d9"
     },
     {
       "id": "37b1c46f-43b1-3d21-9a5c-c5b9c0d53720",
@@ -88,6 +99,16 @@
         }
       },
       "product_version": "e3d95ad7da4f8955599f0786d7c70497c0aaf8c9 <b6410a98a09e1d910000dfb045920e94f782443d"
+    },
+    {
+      "id": "9e35059b-6813-35a0-bb90-75b0ff48aa90",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
     },
     {
       "id": "e4f55232-8509-35fd-9ace-2a17297045bd",

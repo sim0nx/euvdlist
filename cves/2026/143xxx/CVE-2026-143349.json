@@ -3,9 +3,10 @@
   "enisaUuid": "86545ef6-2d47-385a-a8ff-8e6d87194b01",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/mlx5: macsec: free struct mlx5_fs_id after an RCU grace period\n\nmacsec_fs_id_del() removes a struct mlx5_fs_id from its rhashtable with\nrhashtable_remove_fast() and then frees it with kfree() right away.\n\nThe TX (SCI) table is read locklessly from the transmit path:\nmlx5e_macsec_handle_tx_skb() and mlx5e_macsec_tx_build_eseg() call\nmlx5_macsec_fs_get_fs_id_from_hashtable(), which does\nrhashtable_lookup() under rcu_read_lock() and then reads\nmlx5_fs_id->id. A transmit that looked the entry up just before it was\nremoved reads freed memory.\n\nBefore commit d4ece08f4b1d (\"net/mlx5: Maintain fs_id xarray per MACsec\ndevice inside macsec steering\") the SCI table held struct\nmlx5e_macsec_sa directly, and mlx5e_macsec_del_txsa() freed it with\nkfree_rcu_mightsleep(). That commit moved the table into macsec_fs.c\nwith the new struct mlx5_fs_id, but frees it with a plain kfree().\n\nAdd an rcu_head to struct mlx5_fs_id and free it with kfree_rcu().\n\nThe same issue was flagged by the Sashiko AI review as a pre-existing\nproblem while reviewing the HW-GRO for PSP series.",
   "datePublished": "Dec 3, 2026, 9:22:07 AM",
-  "dateUpdated": "Dec 3, 2026, 9:22:07 AM",
+  "dateUpdated": "Dec 6, 2026, 12:41:13 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/7efb41dc897b91d7e23edb7f44436a22b710e0db",
     "https://git.kernel.org/stable/c/898a1815ed0be1b3a8996170dbe32ae791621100",
     "https://git.kernel.org/stable/c/035e45b333c90606ecbbe4b47c1d5d473541ea88",
     "https://git.kernel.org/stable/c/b02eb2580484d027f34d4c8ec060d9c6d922de0c",
@@ -99,6 +100,16 @@
       "product_version": "patch: 7.3.7"
     },
     {
+      "id": "ad709400-0317-3fd5-a7c7-316640b7522f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d4ece08f4b1d29471cc4c0eb0c87427600a77acd <7efb41dc897b91d7e23edb7f44436a22b710e0db"
+    },
+    {
       "id": "bf558297-c254-3100-a774-e8468dcbc74a",
       "product": {
         "name": "Linux",
@@ -107,6 +118,16 @@
         }
       },
       "product_version": "6.6"
+    },
+    {
+      "id": "cff98251-c08e-3c41-b2d2-1d5c1c1ee3d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "f1e2b17e-bdcf-38c2-aec9-ac14ec9d4a18",

@@ -3,11 +3,13 @@
   "enisaUuid": "e6f88193-1c3a-30ed-b543-2e091c0d605b",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntun: disallow setting IEEE 802.15.4 and 6LoWPAN link types via TUNSETLINK\n\nA userspace application can set the link type of a TUN/TAP interface\nto ARPHRD_IEEE802154, ARPHRD_IEEE802154_MONITOR, or ARPHRD_6LOWPAN\nvia ioctl(fd, TUNSETLINK, arg) because tun_get_addr_len() explicitly\nrecognized these types.\n\nHowever, TUN devices cannot function as genuine IEEE 802.15.4 or 6LoWPAN\ninterfaces:\n\n1. They lack wpan_phy, channels, PAN IDs, and MLME operations, and tun\n   never initializes dev->ieee802154_ptr or dev->ml_priv. When an\n   unprivileged user creates a TUN interface in a user+net namespace,\n   changes its link type to ARPHRD_IEEE802154, and issues a netlink dump\n   request (such as IEEE802154_LLSEC_LIST_KEY),\n   ieee802154_llsec_dump_table() unconditionally dereferences\n   dev->ieee802154_ptr / ieee802154_mlme_ops(dev), triggering a supervisor\n   null-pointer dereference / general protection fault. Similar\n   dereferences occur across net/ieee802154/nl-phy.c (ieee802154_del_iface)\n   and net/ieee802154/socket.c.\n\n2. Similarly, the 6LoWPAN subsystem assumes via lowpan_dev(dev) that\n   netdev_priv(dev) is struct lowpan_dev. On a TUN device, netdev_priv(dev)\n   is struct tun_struct. On netdev events (such as NETDEV_DOWN in\n   net/6lowpan/core.c:lowpan_device_event), it clears bits in\n   lowpan_dev(dev)->ctx.table flags, which corrupts private memory inside\n   tun_struct.\n\nRather than scattering checks across subsystems, fix the issue at the\nsource: disallow setting ARPHRD_IEEE802154, ARPHRD_IEEE802154_MONITOR, and\nARPHRD_6LOWPAN via TUNSETLINK by returning -EINVAL. Cast arg to unsigned\nshort in the comparison to prevent upper-bit truncation bypasses (e.g.\narg = ARPHRD_IEEE802154 | 0x10000).",
   "datePublished": "Dec 3, 2026, 9:20:23 AM",
-  "dateUpdated": "Dec 3, 2026, 9:20:23 AM",
+  "dateUpdated": "Dec 6, 2026, 12:39:08 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a14e17f92708a235eaef8b1a124c5aa2009f8402",
     "https://git.kernel.org/stable/c/e02b546a2b73f29a95cbf9ad940cb132153cb1a6",
+    "https://git.kernel.org/stable/c/b8745d8bc728b3cf8392cabbd084fca3f275670d",
+    "https://git.kernel.org/stable/c/b164fc265b98a3c4e3d18f48cd51cba610732e18",
     "https://git.kernel.org/stable/c/f85bd794ec1216f949e69d94e81ff6badb8458a7",
     "https://git.kernel.org/stable/c/39b3b79e44b7c6b46afc396d1dd369795ce14f13",
     "https://git.kernel.org/stable/c/ff1b1793e879b5f91ffceb575346f5a4bac88118",
@@ -59,6 +61,16 @@
         }
       },
       "product_version": "ff4cc3ac93e1d0369928fd60ec1fe82417afc576 <f85bd794ec1216f949e69d94e81ff6badb8458a7"
+    },
+    {
+      "id": "158999ae-8887-39f7-86d2-cb7c51fd8358",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "3acb6c41-64d2-36aa-944f-69ed7d5641c9",
@@ -119,6 +131,36 @@
         }
       },
       "product_version": "ff4cc3ac93e1d0369928fd60ec1fe82417afc576 <ff1b1793e879b5f91ffceb575346f5a4bac88118"
+    },
+    {
+      "id": "9e1123ba-380f-3355-b680-c3cc6069b228",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ff4cc3ac93e1d0369928fd60ec1fe82417afc576 <b8745d8bc728b3cf8392cabbd084fca3f275670d"
+    },
+    {
+      "id": "ac796cf5-9339-3305-b2c0-6cd6234e3cf5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "bd6a0496-a134-3c14-a06d-b0254dd38355",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ff4cc3ac93e1d0369928fd60ec1fe82417afc576 <b164fc265b98a3c4e3d18f48cd51cba610732e18"
     },
     {
       "id": "d2512bb2-a1b5-37b1-9bb6-ce80f2146f51",

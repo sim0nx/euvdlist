@@ -3,11 +3,13 @@
   "enisaUuid": "9fd137a8-367a-31f1-a8fe-b75549b03fa6",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntpm: eventlog: check the payload size before reading tag events\n\nThe EVENT_TAG branch of get_event_name() casts the event payload to\nstruct tcpa_pc_event and reads from it:\n\n\tpc_event = (struct tcpa_pc_event *)event_entry;\n\n\tswitch (do_endian_conversion(pc_event->event_id)) {\n\t...\n\t\tfor (i = 0; i < 20; i++)\n\t\t\td_len += sprintf(&data[2*i], \"%02x\",\n\t\t\t\t\tpc_event->event_data[i]);\n\nThe log iterators only verify that the event header plus the declared\nevent_size stays within the log buffer; they do not require the\npayload of an EVENT_TAG entry to be large enough for the fields the\nbranch reads. A truncated entry makes the branch read up to 20 bytes\nof event_data[] past the end of the entry, and, for the last entry in\nthe log, past the end of the buffer itself.\n\nThe legacy PC Client spec defines the EV_EVENT_TAG payload as a\nTCPA_PC_EVENT - event_id, event_size and event-type-specific data -\nso a conformant entry carries the 8-byte header and the hash-type\nids carry a full digest. The log itself, however, is an ACPI table\nthe firmware leaves in memory: the TPM never measures the log, so\nthe kernel cannot tell a conformant log from a corrupted one. The\niterators already work on that assumption - they stop once the\ndeclared event_size runs past the buffer end - and the readers\nshould apply the same rule to what they take off the payload.\n\nSkip entries whose payload cannot even hold the event id, and skip\nthe 20-byte digest dump when the payload cannot hold the full\ntcpa_pc_event header plus the digest, so the branch never reads\nbeyond the entry it is formatting.",
   "datePublished": "Dec 3, 2026, 9:19:17 AM",
-  "dateUpdated": "Dec 3, 2026, 9:19:17 AM",
+  "dateUpdated": "Dec 6, 2026, 12:36:50 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/8cfb77fd2303baf3fefba25a4340f934b63e2ff8",
     "https://git.kernel.org/stable/c/edd50f6d489394d9136b49885c9e9da678e5841d",
+    "https://git.kernel.org/stable/c/9c1a2b07015475e973e81d64b675f21322dc8404",
+    "https://git.kernel.org/stable/c/17082dc79b1791e1159901242c2d7ee9a76087fe",
     "https://git.kernel.org/stable/c/4511db5dc463c3d955e9c795ea67e8635177ed0f",
     "https://git.kernel.org/stable/c/53958ee9043b05f9460b17f8a063cc70fe08be57",
     "https://git.kernel.org/stable/c/0bc5d911512abfe6e074d987e2644ce623049520",
@@ -29,6 +31,16 @@
         }
       },
       "product_version": "55a82ab3181be039c6440d3f2f69260ad6fe2988 <edd50f6d489394d9136b49885c9e9da678e5841d"
+    },
+    {
+      "id": "22ab3cd6-2a73-32d6-89f0-06d7f9c3eca2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "2bbae5e2-1545-3f44-8b58-4ea582a0d54e",
@@ -59,6 +71,26 @@
         }
       },
       "product_version": "2.6.16"
+    },
+    {
+      "id": "3cc53a58-203b-3118-8bab-84de04787b56",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "55a82ab3181be039c6440d3f2f69260ad6fe2988 <9c1a2b07015475e973e81d64b675f21322dc8404"
+    },
+    {
+      "id": "63183131-cf28-381a-b137-24d7e2f5fbb5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "7062f076-94ed-324c-889c-b6a8022edb59",
@@ -99,6 +131,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "9b724025-277d-3376-b312-4dd7ccb6b34d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "55a82ab3181be039c6440d3f2f69260ad6fe2988 <17082dc79b1791e1159901242c2d7ee9a76087fe"
     },
     {
       "id": "a2c77f16-adea-3f56-a3f8-3b222794a267",

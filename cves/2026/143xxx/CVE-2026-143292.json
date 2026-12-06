@@ -3,11 +3,13 @@
   "enisaUuid": "b0f55bb3-ea21-3c73-bd96-bf10816a20e1",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: wait for TIME_WAIT teardown before freeing per-netns ehash\n\ninet_twsk_kill() removes a TIME_WAIT socket from the established hash\nbefore it finishes using the ehash lock, hashinfo and bind tables, and\nbefore it drops the death-row reference. A running timer can therefore\nunhash its socket before inet_twsk_purge() reaches it. The purge cannot\nsynchronize with that timer, and tcp_sk_exit_batch() can free the\nprivate ehash and hashinfo while inet_twsk_kill() is still using them.\n\nAn unprivileged reproducer using user and network namespaces, a private\nTCP ehash and a FIN_WAIT2 timer triggers a KASAN slab-use-after-free in\ninet_twsk_kill(). The allocation and free stacks point to\ninet_pernet_hashinfo_alloc() and inet_pernet_hashinfo_free().\n\nWait for an RCU grace period after purging the whole batch, if one\nnetns in the batch uses a private ehash. TIME_WAIT removal runs with\nbottom halves disabled, so this also waits for removers that were\nalready invisible to the purge. Keep the wait under\ntcp_exit_batch_mutex, before freeing any private hashinfo.\n\nThe same window exists with the shared tcp_hashinfo. There, the\nhashinfo memory stays valid, but tcp_sk_exit_batch() can decrement\ntcp_death_row.tw_refcount from 2 to 1 before inet_twsk_kill() drops its\nown reference. This triggers the WARN_ON_ONCE() in tcp_sk_exit_batch(),\nthen a refcount_t \"decrement hit 0\" warning from inet_twsk_kill().\n\nAdding a grace period for the shared case would be costly on busy\nhosts. It is not needed: struct net is freed by a later cleanup_net(),\nafter the synchronize_rcu() in ops_undo_list(), so inet_twsk_kill()\ncan safely drop the last tw_refcount reference itself.\nUse refcount_dec_if_one() and only warn if tw_refcount is not 1\nafter a grace period.\n\n[edumazet: only call synchronize_net() if one netns in the batch uses a private ehash,\n use refcount_dec_if_one() to avoid a false WARN with the shared ehash]",
   "datePublished": "Dec 3, 2026, 9:21:26 AM",
-  "dateUpdated": "Dec 4, 2026, 3:32:24 AM",
+  "dateUpdated": "Dec 6, 2026, 12:40:25 AM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/440316165e193843d93b5dfa2724b8a0a6b35d26",
+    "https://git.kernel.org/stable/c/3549a8e635fb6374bae74df61aaed6468214c861",
     "https://git.kernel.org/stable/c/068877fbd13041f01b9c20687a82c0773158b200",
     "https://git.kernel.org/stable/c/3f4e42618b5c2cbeb4e36a7b7fb1047cced39bce",
     "https://git.kernel.org/stable/c/0a987038ea68d3c14ea905c817855b2e58ace158",
@@ -31,6 +33,16 @@
       "product_version": "patch: 7.3.7"
     },
     {
+      "id": "38c3bcba-2c33-3cb2-aeca-4821a5148b26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "3a740d7d-d5e9-3d77-a8d2-8282ef4c5528",
       "product": {
         "name": "Linux",
@@ -51,6 +63,16 @@
       "product_version": "6.1"
     },
     {
+      "id": "5e02c320-8c89-36b0-9405-f3bcb160ae17",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <3549a8e635fb6374bae74df61aaed6468214c861"
+    },
+    {
       "id": "6d4feec6-9f89-32e3-ad25-38be946d2c74",
       "product": {
         "name": "Linux",
@@ -69,6 +91,16 @@
         }
       },
       "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <647b81ddefc6364290e67bf33c89d54971f8995e"
+    },
+    {
+      "id": "8b2f5283-cc9d-3624-bb40-c7d4f53c690d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <440316165e193843d93b5dfa2724b8a0a6b35d26"
     },
     {
       "id": "8ca8cfea-6fe3-3b9d-87ff-96c48ed4ea23",
@@ -109,6 +141,16 @@
         }
       },
       "product_version": "d1e5e6408b305ff78b825d437df8d3f77e82a4be <068877fbd13041f01b9c20687a82c0773158b200"
+    },
+    {
+      "id": "a75e25b9-8d38-31e2-befb-04c7afc64994",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "be7fb16f-cbfa-3ca0-b6e0-1326738405cc",

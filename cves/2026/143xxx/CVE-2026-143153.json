@@ -3,9 +3,13 @@
   "enisaUuid": "457012bf-f4ab-3b3a-afb5-dfd75b40bcc7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: free saved_syn after an RCU grace period\n\ntcp_reqsk_record_syn() allocates saved_syn separately from its request\nsocket. bpf_sock_ops_get_syn() can load that pointer while processing a\nretransmitted SYN under RCU.\n\nThere are two ownership transfers which can let another CPU reclaim the\nallocation while such a reader is still using it.\n\nFirst, tcp_move_syn() transfers req->saved_syn to a newly created child\nsocket. The child can be closed and tcp_saved_syn_free() can reclaim the\nallocation before a reader of the old request finishes.\n\nSecond, inet_reqsk_clone() shallow-copies request_sock during request\nmigration. After reqsk_migrate_reset() clears the old request pointer, the\nmigrated clone owns it. However, a reader which already loaded the pointer\nfrom the old request can still be using it when the clone is released.\n\nI found this through LLM-assisted concurrency fuzzing.\n\nMark the request-socket saved_syn pointer as RCU protected and use RCU\naccessors for its reads and updates. Keep the full-socket pointer plain\nbecause all of its accesses hold the socket lock. Embed an rcu_head in\nstruct saved_syn and use kfree_rcu() in both teardown paths. This lets a\nrequest-side reader which loaded the object before an ownership transfer\nfinish.\n\nThis follows commit e3f33b0a1d89 (\"ipv4: free inet_opt and ireq_opt\nafter an RCU grace period\"), which fixed the same ownership-transfer\npattern for IPv4 options.\n\nThe issue was confirmed with KASAN on v7.3-16007-g36aad21d50d1 using\ntemporary kernel instrumentation to widen the reader and request-migration\nwindow. KASAN reported a slab-use-after-free read in\nbpf_sock_ops_get_syn(), with the allocation freed by __reqsk_free() from\nreqsk_timer_handler(). The same explicit migration test completed without\na report with deferred reclamation. A patched kernel without the delay\ninstrumentation also completed a successful migration and seven saved-SYN\nreads without a KASAN report.",
   "datePublished": "Dec 3, 2026, 9:19:55 AM",
-  "dateUpdated": "Dec 3, 2026, 9:19:55 AM",
+  "dateUpdated": "Dec 6, 2026, 12:37:54 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/44ddd6fc22b1ca583ef61ff6898346e70d38fe98",
+    "https://git.kernel.org/stable/c/5a4216fff1813027840814ec44749e04e997a1e3",
+    "https://git.kernel.org/stable/c/b43d203f163fd4484464375264d3a5c3fcfeddec",
+    "https://git.kernel.org/stable/c/da47802157c91e063851ea17fe9ac97d5e3576ef",
     "https://git.kernel.org/stable/c/d5e87d39681a48250e40fcd24e780a981a32adbc",
     "https://git.kernel.org/stable/c/2b9fd1a0abf0c1c7200be7a33cfeeca1c68089b6"
   ],
@@ -27,6 +31,36 @@
       "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <2b9fd1a0abf0c1c7200be7a33cfeeca1c68089b6"
     },
     {
+      "id": "0f524e9d-f608-308e-86f4-f686cd09adb8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <5a4216fff1813027840814ec44749e04e997a1e3"
+    },
+    {
+      "id": "438f07e0-3b48-3470-93ba-5bff4da02921",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "4f848f63-b15e-39ec-aee0-6b34efc736ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "5fbb1495-db7b-3510-9ee8-0c9a5017de70",
       "product": {
         "name": "Linux",
@@ -45,6 +79,36 @@
         }
       },
       "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "7ed6225b-9e29-39dd-a1d4-5d219d915add",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <b43d203f163fd4484464375264d3a5c3fcfeddec"
+    },
+    {
+      "id": "873428fd-598b-357f-a430-ffef5e492129",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <44ddd6fc22b1ca583ef61ff6898346e70d38fe98"
+    },
+    {
+      "id": "90ed7310-1237-3db5-8ba2-57bcab9df2b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0813a841566f0962a5551be7749b43c45f0022a0 <da47802157c91e063851ea17fe9ac97d5e3576ef"
     },
     {
       "id": "93b7a5f9-840b-3811-85a9-045a757b6a44",
@@ -75,6 +139,26 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "aec31596-424e-3d05-89ac-719f9934b842",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "fb6e8adf-b0ae-3762-af83-fb6b5a847e80",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
     }
   ],
   "enisaIdVendor": [

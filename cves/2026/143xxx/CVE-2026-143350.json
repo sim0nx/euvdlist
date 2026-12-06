@@ -3,11 +3,13 @@
   "enisaUuid": "fdeb6eb1-b260-3019-a984-08ac0895a0f0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: lwt: Free the skb when bpf_xmit() fails to expand the headroom\n\nWhen an LWT xmit program returns BPF_OK, bpf_xmit() makes sure that\nthe skb still has room for the link layer header. If\npskb_expand_head() fails there, bpf_xmit() returns -ENOMEM without\nfreeing the skb. Its callers, lwtunnel_xmit() and then\nip_finish_output2() or ip6_finish_output2(), take any return value\nother than LWTUNNEL_XMIT_CONTINUE to mean that the skb has been\nconsumed, so nothing frees it.\n\nEach such failure leaks the skb, together with what it holds: its dst\nand its charge to the sending socket, so the socket is never freed\neither. The other error paths of bpf_xmit() (BPF_DROP, an illegal\nreturn code, a changed protocol, a failed reroute) all free the skb.\n\nFree it here too.\n\nThe leak was found with kbound, a static analysis prototype for\nownership mismatches at kernel interfaces, on v7.2.12; it is present in\nmainline.\n\nBuild-tested with x86_64 and arm64 allmodconfig (W=1, sparse): no new\nwarnings. Run-tested on QEMU (x86_64, KVM) with KASAN: a route through a\ndummy device with an LWT xmit program that pushes one byte with\nbpf_skb_change_head(), so the headroom check has to expand the head, and\nfailslab limited to allocations under bpf_xmit(). Each of 10 pings then\nfails with ENOMEM. Without this patch each leaves a raw socket behind\n(RAW slab objects 6 -> 16); with it none does (6 -> 6), and nothing else\nis reported. Without injection both kernels go from 6 to 6.",
   "datePublished": "Dec 3, 2026, 9:22:07 AM",
-  "dateUpdated": "Dec 3, 2026, 9:22:07 AM",
+  "dateUpdated": "Dec 6, 2026, 12:41:15 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/28aaef6f21fe0288bd7f0472af07df30df89647d",
     "https://git.kernel.org/stable/c/e874c6f8d3dd0369764b44db40b01011821cfadc",
+    "https://git.kernel.org/stable/c/eed067a356173d38e6f2f28ae8ff8dc804622e8c",
+    "https://git.kernel.org/stable/c/1a0cc60e1219b7b23376c3867de621c362a5291e",
     "https://git.kernel.org/stable/c/02315d8352c9dc80075a6cfa493f62369324ec4c",
     "https://git.kernel.org/stable/c/5fe7b2bdf2784d5b3614208d4f9d0c37a5137f9a",
     "https://git.kernel.org/stable/c/eeb76b21f13aea28d9123feaeaf03cde7db681c0",
@@ -41,6 +43,16 @@
       "product_version": "patch: 6.18.66"
     },
     {
+      "id": "34e97c8f-cf51-3165-a0bd-f194c97ec0cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3a0af8fd61f90920f6fa04e4f1e9a6a73c1b4fd2 <eed067a356173d38e6f2f28ae8ff8dc804622e8c"
+    },
+    {
       "id": "3aef35cf-69dd-3b0d-a6ff-bb39008a39e7",
       "product": {
         "name": "Linux",
@@ -59,6 +71,16 @@
         }
       },
       "product_version": "4.10"
+    },
+    {
+      "id": "4c8ec4fb-82b7-34af-985c-378e58f810ed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "518b8e5e-6913-3971-b17b-c8a2be56a951",
@@ -121,6 +143,16 @@
       "product_version": "patch: 5.10.276"
     },
     {
+      "id": "9339a452-0e1b-3b8c-92bd-b45aabdab0e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "ad3ce51f-042c-3f67-8543-7190d2225f87",
       "product": {
         "name": "Linux",
@@ -139,6 +171,16 @@
         }
       },
       "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "f49c4213-aec2-3e2d-bc03-e13dfac8cb02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3a0af8fd61f90920f6fa04e4f1e9a6a73c1b4fd2 <1a0cc60e1219b7b23376c3867de621c362a5291e"
     },
     {
       "id": "fcadf669-fc84-3a03-83e7-d938d40b8c10",

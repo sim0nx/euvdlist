@@ -3,13 +3,15 @@
   "enisaUuid": "4ce8d3ac-6fad-38f1-a35d-07472be67e92",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: 8139cp: keep Rx masked while NAPI is scheduled\n\ncp_rx_poll() calls napi_complete_done() and only then takes cp->lock\nwith interrupts disabled to unmask the Rx interrupts. An interrupt\nthat is not masked while polling (TxOK, TxErr, ...) can arrive in\nbetween. cp_interrupt() then sees the Rx status bits, which are still\nset, finds NAPI no longer scheduled, masks Rx and schedules NAPI again.\ncp_rx_poll() then carries on and unmasks Rx anyway.\n\nFrom that point Rx interrupts are enabled while NAPI is scheduled:\ncp_interrupt() leaves the Rx bits for the poll routine, does not mask\nthem because napi_schedule_prep() fails, and the level-triggered\ninterrupt fires again as soon as it returns. On an SH7751 LANDISK\nunder combined Tx/Rx load this interrupt storm was captured with a RAM\ntrace right before the board locked up hard.\n\nMask Rx in cp_interrupt() whenever Rx status is pending, not only when\nNAPI gets scheduled. If the race leaves Rx unmasked, the next interrupt\nmasks it again, and the pending poll unmasks it when it completes.",
   "datePublished": "Dec 3, 2026, 9:21:14 AM",
-  "dateUpdated": "Dec 4, 2026, 3:32:08 AM",
+  "dateUpdated": "Dec 6, 2026, 12:40:04 AM",
   "baseScore": 7.5,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
   "references": [
     "https://git.kernel.org/stable/c/c566302e05f434bc7a551199e4d21b85c4ebdfe9",
     "https://git.kernel.org/stable/c/7282397183ff7eee181eeda434fce5fb637e503c",
+    "https://git.kernel.org/stable/c/370c3e8fcdf77e313e316b6469221d3878d209dc",
+    "https://git.kernel.org/stable/c/7902e691255219a08f5a55bfd526355ca98c1a30",
     "https://git.kernel.org/stable/c/4f7cde5c0328462940c5b6a8f9b27f1d589bb0b7",
     "https://git.kernel.org/stable/c/e6fdd6e2cb7c0f42dd11b5b90947eb006742b6c2",
     "https://git.kernel.org/stable/c/2396429ea7c1f9c0a6c2d2c5adb19f66d025eff9",
@@ -33,6 +35,16 @@
       "product_version": "ab1e7e1d26669365e49e8312f96f7a5fa0b703a9 <7282397183ff7eee181eeda434fce5fb637e503c"
     },
     {
+      "id": "1167ddba-e1c4-3a56-b752-8908d64ddaa3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
       "id": "13acf001-3e66-376f-a0a5-47ea6a548f30",
       "product": {
         "name": "Linux",
@@ -41,6 +53,16 @@
         }
       },
       "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "18900cff-cd28-3eff-a5ff-af404d814752",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ab1e7e1d26669365e49e8312f96f7a5fa0b703a9 <7902e691255219a08f5a55bfd526355ca98c1a30"
     },
     {
       "id": "33d8b3bb-619a-33dd-b5af-8548e2369bdd",
@@ -83,6 +105,16 @@
       "product_version": "ab1e7e1d26669365e49e8312f96f7a5fa0b703a9 <2396429ea7c1f9c0a6c2d2c5adb19f66d025eff9"
     },
     {
+      "id": "77e37270-a448-351f-88eb-74b5b7444954",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ab1e7e1d26669365e49e8312f96f7a5fa0b703a9 <370c3e8fcdf77e313e316b6469221d3878d209dc"
+    },
+    {
       "id": "7f7dd7d1-1cd9-3e15-b94d-2f238c7b5934",
       "product": {
         "name": "Linux",
@@ -91,6 +123,16 @@
         }
       },
       "product_version": "patch: 7.4-rc2"
+    },
+    {
+      "id": "93690c66-0c34-359a-aac4-4b36367d7b42",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "992ab195-58ae-3109-82ee-83614fda6718",

@@ -3,11 +3,13 @@
   "enisaUuid": "a2e6551d-fa0e-354c-b06a-2ce8b07ee758",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nw1: remove the master's files before taking its locks\n\n__w1_remove_master_device() calls w1_destroy_master_attributes() with\nboth the mutex of the master and list_mutex held.  Removing the files\nwaits for the callbacks which are running, and nearly all of them take\none of these two locks:\n\n  __w1_remove_master_device()           read() of .../w1_master_slaves\n    mutex_lock(&dev->mutex)               kernfs active reference\n    mutex_lock(&dev->list_mutex)          w1_master_attribute_show_slaves()\n    w1_destroy_master_attributes()          mutex_lock(&md->list_mutex)\n      sysfs_remove_group()                    waits\n        waits for the reference\n\nThe files are readable for everybody, and a bus master goes away when, for\ninstance, a DS2490 USB adapter is unplugged.\n\nRemove the files first, before the locks are taken.  That has to be done\nbefore the slaves are detached and not afterwards: as long as the files\nexist, a write to w1_master_add could attach a new slave behind the back\nof this function, which would then wait for the reference count of the\nmaster for ever.  And it is done before the thread is stopped, because a\nwrite to w1_master_search wakes the thread up.",
   "datePublished": "Dec 3, 2026, 9:17:06 AM",
-  "dateUpdated": "Dec 3, 2026, 9:17:06 AM",
+  "dateUpdated": "Dec 6, 2026, 12:34:06 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/da32f7a50135cf804947ab89f73edc846e60bb58",
     "https://git.kernel.org/stable/c/00a15f18d3e9780e6fa3747982edc66ba99db5d9",
+    "https://git.kernel.org/stable/c/f0a46fcfb55805421548c12019828205d0f048e7",
+    "https://git.kernel.org/stable/c/031d87c1dd93071a28be3233c564566cae71ce49",
     "https://git.kernel.org/stable/c/c388ba89918ee0d33e4d30972051bd3ab30ae9c5",
     "https://git.kernel.org/stable/c/ac2505e34311d46b4ff03eed67547499ee4450ca",
     "https://git.kernel.org/stable/c/a07b44d9a463f04928aa65b1d03dd42417c62ae6",
@@ -21,6 +23,16 @@
   "epss": 0.17,
   "enisaIdProduct": [
     {
+      "id": "0c0a4e74-da1f-3a69-8542-e6d4b39c358f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
       "id": "26dc1208-dcf5-35e4-897f-a5c9fa1775df",
       "product": {
         "name": "Linux",
@@ -29,6 +41,16 @@
         }
       },
       "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "277b0d95-a8c1-3fd2-8904-77fba23dd389",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
     },
     {
       "id": "2886f13a-3955-3dab-a8e9-437d331930c2",
@@ -49,6 +71,16 @@
         }
       },
       "product_version": "patch: 5.10.276"
+    },
+    {
+      "id": "40654c08-1da9-33bd-aac1-9daf978546ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c30c9b15187e977ab5928f7276e9dfcd8d6f9460 <031d87c1dd93071a28be3233c564566cae71ce49"
     },
     {
       "id": "5118952a-d7c3-3e08-997b-cfc090f04341",
@@ -109,6 +141,16 @@
         }
       },
       "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "9f73ae1a-2659-3c12-8bcf-b1c06a6ef87a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c30c9b15187e977ab5928f7276e9dfcd8d6f9460 <f0a46fcfb55805421548c12019828205d0f048e7"
     },
     {
       "id": "a37bc9ef-690e-384b-a704-bb112a3992b8",

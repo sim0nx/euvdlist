@@ -3,13 +3,15 @@
   "enisaUuid": "2ca02d38-0444-34eb-8018-dde7dffb4f20",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nUSB: serial: oti6858: fix the teardown order in close\n\nThe driver passes a baton around: the completion handler of the\ninterrupt urb either resubmits the urb, submits the read urb or\nschedules one of the two delayed works, and the works and the bulk\ncompletion handlers submit the interrupt urb again.\n\noti6858_close() cancels the works first and kills the urbs afterwards.\nAn interrupt urb that completes in between schedules a work again:\n\n\toti6858_close()\n\t  cancel_delayed_work_sync(setup)\n\t  cancel_delayed_work_sync(write)\n\t\t\t\toti6858_read_int_callback()\n\t\t\t\t  schedule_delayed_work(setup)\n\t  usb_kill_urb(interrupt_in_urb)\t/* not in flight */\n\t\t\t\tsetup_line()\n\t\t\t\t  usb_submit_urb(interrupt_in_urb)\n\nThe port is now closed with the baton still going round. The next open\nfails because the interrupt urb is already submitted, and if the device\nis unplugged, oti6858_port_remove() frees the private data while a work\nmay be pending or running.\n\nPoison the interrupt urb first: that waits for the handler and makes all\nfurther submissions fail, so nothing schedules the works any more. Then\ncancel the works, after which only the bulk urbs are left, kill those,\nand make the interrupt urb usable again for the next open. Don't print\nan error for the submissions that fail with -EPERM in this window, as\noti6858_read_bulk_callback() already does.",
   "datePublished": "Dec 3, 2026, 9:17:23 AM",
-  "dateUpdated": "Dec 4, 2026, 3:26:52 AM",
+  "dateUpdated": "Dec 6, 2026, 12:34:33 AM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/752d4f56fc2cd53048b29453f43e9c86367f1b8b",
     "https://git.kernel.org/stable/c/dda790fa08fb17ad57bb5609e4b132b01f1e47be",
+    "https://git.kernel.org/stable/c/6e6fe215d12b5b0b7cfbd7cdf29e16c11aec7b48",
+    "https://git.kernel.org/stable/c/d8b7f9f180bd48b062785abe1d5cd2a6188f1a86",
     "https://git.kernel.org/stable/c/b334404229260f3145e6e229c76289266985096e",
     "https://git.kernel.org/stable/c/1991a62c2f6d1b5878ae33486b055c0d43d50b8d",
     "https://git.kernel.org/stable/c/00dafa5677fad18633320221fc6ae87e3007e925",
@@ -73,6 +75,16 @@
       "product_version": "49cdee0ed0fce9e1bda81f5dcad8d5cce6aec983 <1991a62c2f6d1b5878ae33486b055c0d43d50b8d"
     },
     {
+      "id": "5f19d8db-dcc2-3b24-8c39-eecb94e2a079",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
       "id": "63e9dfd8-1d40-3425-a44f-aaf6b8d25df4",
       "product": {
         "name": "Linux",
@@ -133,6 +145,16 @@
       "product_version": "49cdee0ed0fce9e1bda81f5dcad8d5cce6aec983 <f184ae84a5d19554d980a918a9c8baaef87ac301"
     },
     {
+      "id": "c2e8eccc-06e5-3245-935d-b86557038d9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "49cdee0ed0fce9e1bda81f5dcad8d5cce6aec983 <d8b7f9f180bd48b062785abe1d5cd2a6188f1a86"
+    },
+    {
       "id": "f1c9dcb8-724a-3448-b5c0-aff3369dd731",
       "product": {
         "name": "Linux",
@@ -141,6 +163,16 @@
         }
       },
       "product_version": "2.6.23"
+    },
+    {
+      "id": "f3129565-272a-320e-bf05-c0d6e08c9a14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
     },
     {
       "id": "f456e0e6-61dd-300c-9d6e-51b4b84d5b7d",
@@ -161,6 +193,16 @@
         }
       },
       "product_version": "49cdee0ed0fce9e1bda81f5dcad8d5cce6aec983 <00dafa5677fad18633320221fc6ae87e3007e925"
+    },
+    {
+      "id": "f676498e-3b78-33b4-8525-752b8a9a2591",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "49cdee0ed0fce9e1bda81f5dcad8d5cce6aec983 <6e6fe215d12b5b0b7cfbd7cdf29e16c11aec7b48"
     }
   ],
   "enisaIdVendor": [
