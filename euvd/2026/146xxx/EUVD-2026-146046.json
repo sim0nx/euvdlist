@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-146046",
+  "enisaUuid": "c00554ba-830c-39a9-9b6c-f242ee4ee18f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipv6: gro: limit the number of extension headers\n\nHyunwoo Kim reported that a long chain of IPv6 extension headers\ncan push the transport header offset of a GRO packet beyond what\nthe 16-bit skb->transport_header can store. The truncated offset\nis later used by gro_receive_network_flush() to locate the network\nheader of a packet held in the GRO list, leading to an out-of-bounds\nread.\n\nSince commit 3744b0964d52 (\"ipv6: Implement limits on extension header\nparsing\"), ip6_protocol_deliver_rcu() drops packets carrying more than\nIP6_MAX_EXT_HDRS_CNT extension headers, but ipv6_gro_pull_exthdrs()\nwas left unbounded.\n\nThere is no point trying to aggregate packets that the stack is going\nto drop anyway if they are locally delivered. Apply the same limit in\nipv6_gro_pull_exthdrs().\n\nWhen the limit is hit, @proto still designates an extension header.\nExtension header offloads have no gro_receive() callback, so\nipv6_gro_receive() takes its existing \"goto out\" path with flush set,\nand the packet is given to the normal receive path. Local delivery\ndrops it with SKB_DROP_REASON_IPV6_TOO_MANY_EXTHDRS, while forwarded\npackets are simply not aggregated.\n\nAn extension header being at most 2048 bytes, this bounds a chain\nto 24576 bytes.\n\nNote that offsets can still accumulate over nested encapsulations,\nso the places storing them should be hardened separately.",
+  "datePublished": "Dec 7, 2026, 1:28:36 AM",
+  "dateUpdated": "Dec 7, 2026, 1:35:31 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/41191f9ad4ca8710cc51f63ca25315e1eabb2958",
+    "https://git.kernel.org/stable/c/d69944e2b34d34e623b0d1b8d33815788c7bdc1e",
+    "https://git.kernel.org/stable/c/050f2adb60434a2b4dee2cf3350269379a32cf72"
+  ],
+  "aliases": [
+    "CVE-2026-143579"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "293d28e2-6681-3f0f-bb01-300df50c9543",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4b0ebbca3e1679765c06d5c466ee7f3228d4b156 <d69944e2b34d34e623b0d1b8d33815788c7bdc1e"
+    },
+    {
+      "id": "2c708668-1eb9-3be4-88e2-84ed2c2dda5c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4b0ebbca3e1679765c06d5c466ee7f3228d4b156 <050f2adb60434a2b4dee2cf3350269379a32cf72"
+    },
+    {
+      "id": "3ff01174-352e-34c1-871b-70f27a0012ad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "44d3da79-ae32-3192-83ba-e3e732738915",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "6551b685-f0e3-3a0e-a0e5-420a48d200b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8069c716-d8a7-3b20-a11e-e002a24ed20c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.10"
+    },
+    {
+      "id": "8cf7ee3b-da2f-3e5e-a226-f9c71b24560d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4b0ebbca3e1679765c06d5c466ee7f3228d4b156 <41191f9ad4ca8710cc51f63ca25315e1eabb2958"
+    },
+    {
+      "id": "f8c4a78a-c5b4-34dd-bb1c-0499990d9fb0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5e1d1167-9218-39f7-9169-db51ec670fe7",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

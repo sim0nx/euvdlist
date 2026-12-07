@@ -1,0 +1,209 @@
+{
+  "id": "EUVD-2026-146190",
+  "enisaUuid": "55ba962c-1ca3-33be-81cc-c092d0b384f8",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: fix race between concurrent sync direct IO writes\n\nIf we have a direct IO write within i_size, we lock the inode's VFS lock\nin shared mode, which allows for concurrent direct IO writes within\ndifferent ranges of the file, which is an important optimization for many\napplications such as databases.\n\nHowever if we have a sync direct IO write within i_size, it locks the\ninode in shared mode and then enters fsync through the call to the\niomap_dio_complete() function from iomap using the shared lock. This\nmeans that if we have another concurrent direct IO write that locks the\ninode in shared mode and the fsync is in fast mode (the inode flag\nBTRFS_INODE_NEEDS_FULL_SYNC is not set), the fsync does not wait for\nthe ordered extent created by the concurrent direct IO write to complete\nbefore logging its extent map. The fsync code relies on direct IO writes\nto create ordered extents and wait for their IO to finish while holding\nthe inode's lock, while the fsync should hold the inode lock in exclusive\nmode. This means that this race can end up persisting a log tree with\nfile extent items that point to extents that were not yet written when\nthe log is synced.\n\nFix this by always taking the inode lock in exclusive mode if we have a\nsync write.\n\nThis issue was identified by Sashiko in the link below, which identifies\ntwo different races between direct IO writes and fsync. The race fixed\nhere is the second case identified by Sashiko in the link below. The first\nrace is already being fixed in a separate patch from Josef.",
+  "datePublished": "Dec 7, 2026, 1:38:38 AM",
+  "dateUpdated": "Dec 7, 2026, 1:38:38 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e3b19758a2d7d3583d4499e6ae810993772c1dfb",
+    "https://git.kernel.org/stable/c/1feda6ca80ce11e37dd0bb4c977c5cf220ce1ce1",
+    "https://git.kernel.org/stable/c/397c4d9d026803485f2250c3e8e1ce718114df65",
+    "https://git.kernel.org/stable/c/ad4bb983915d8588dc9dd3aeb60cf58aff574e3b"
+  ],
+  "aliases": [
+    "CVE-2026-143722"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00eeee53-ae90-36d8-a062-0fe6951c60ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "04aa6238-f2c8-39f2-997d-328f192335fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.11"
+    },
+    {
+      "id": "0ec54a5e-571f-3e83-ab99-73409307fb52",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "15243a86-9a6c-3a51-81fd-49baef702218",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "172a3cf8-76ac-397d-adf9-63958b2612e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "939b656bc8ab203fdbde26ccac22bcb7f0985be5 <1feda6ca80ce11e37dd0bb4c977c5cf220ce1ce1"
+    },
+    {
+      "id": "21500194-d711-3060-a96e-50fdaea1c099",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6cae8d04d8b3d1ecfadcaa989e673f6f73349ed5"
+    },
+    {
+      "id": "37630a1c-85dd-3b93-8cd2-a75588087f8d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.105 <6.2"
+    },
+    {
+      "id": "6324ac20-287d-3c30-8852-7418433d447e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "939b656bc8ab203fdbde26ccac22bcb7f0985be5 <397c4d9d026803485f2250c3e8e1ce718114df65"
+    },
+    {
+      "id": "6d9fb282-e4f6-3013-aac4-e60097364b5b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8b731df0-9f94-375b-a291-9e344fd2fffb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.46 <6.7"
+    },
+    {
+      "id": "a52fcc27-df09-3a3d-a43f-e0cb8244ab42",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.165 <5.16"
+    },
+    {
+      "id": "a83d1990-bd5f-32b0-acc3-cd670be6c283",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0a108bde616a7017653385b5a12111015051a294"
+    },
+    {
+      "id": "a8c4b23d-33a6-360c-9919-6191d4a734a1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "939b656bc8ab203fdbde26ccac22bcb7f0985be5 <ad4bb983915d8588dc9dd3aeb60cf58aff574e3b"
+    },
+    {
+      "id": "bcd5b7e2-46ad-3bf6-be7f-515fb3f3eebd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4e17707035a65f6e5b2a4d987a308cf8ed8c5ad1"
+    },
+    {
+      "id": "cc936346-a04e-3043-b960-1faf8f52a6d7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3831170f740685fddc8f6aa57a83ad0fef4711bf"
+    },
+    {
+      "id": "d5a9cda0-2c3f-3b94-834d-2b8ee8a13a1d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "f6291a9e-fedb-3dba-97f6-ddd98aa331dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.10.5 <6.11"
+    },
+    {
+      "id": "fce3ef32-f1e4-3787-aabe-dddb520f4d5a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "939b656bc8ab203fdbde26ccac22bcb7f0985be5 <e3b19758a2d7d3583d4499e6ae810993772c1dfb"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "1570564b-cf70-3d4d-ad67-167684d456bb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

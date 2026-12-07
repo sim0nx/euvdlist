@@ -3,7 +3,7 @@
   "enisaUuid": "773e9dbd-a4bd-3547-9222-6fa6b2437773",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: usbtest: prevent divide by zero in simple_io() with zero length\n\nA divide error oops was observed in simple_io():\n\n\tusbtest 1-1:1.0: TEST 3:  write/1 0..0 bytes 16307 times\n\tOops: divide error: 0000 [#1] SMP KASAN\n\tRIP: 0010:simple_io+0x2c4/0x540 drivers/usb/misc/usbtest.c:497\n\nThe variable-length tests (test 3 and test 4) compute the next URB\nsize with \"len %= max\", where max is the original\nurb->transfer_buffer_length. However, when a zero-length transfer is\nrequested (param->length == 0), simple_alloc_urb() still returns a valid\nURB with transfer_buffer_length set to 0. On the first vary update,\n\"len %= max\" divides by zero and the kernel oopses.\n\nCommit 564e69893c63 (\"USB: usbtest: prevent a divide by zero bug\") added\nthe equivalent zero check to alloc_sglist(), which covers the\nscatterlist tests (test 7/8), but the single-URB variable-length path in\nsimple_io() was left unprotected.\n\nFix this by returning -EINVAL early from simple_io() when vary is\nrequested but max is zero, so the divide by zero never occurs.\nZero-length transfers without vary remain valid for the other callers of\nsimple_io().",
   "datePublished": "Dec 3, 2026, 9:17:21 AM",
-  "dateUpdated": "Dec 6, 2026, 12:34:30 AM",
+  "dateUpdated": "Dec 6, 2026, 11:50:40 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/2d0874ec58968a3116caf4b6187640ae06a74819",
@@ -23,14 +23,14 @@
   "epss": 0.21,
   "enisaIdProduct": [
     {
-      "id": "22571866-4002-3f3c-a9c0-3c22e46a6a8a",
+      "id": "14e5d143-07a1-3632-9ac2-1a64937493ac",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.18.66"
+      "product_version": "2.6.12"
     },
     {
       "id": "2e4515a2-c252-34eb-9898-f5d20930468d",
@@ -43,14 +43,14 @@
       "product_version": "patch: 6.6.164"
     },
     {
-      "id": "58d19f31-32dc-320c-b707-6391f4e7248e",
+      "id": "5f42a5d0-52bb-3f64-872e-91e483013e17",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.12.120"
+      "product_version": "patch: 0"
     },
     {
       "id": "6297a374-9f0e-3d9c-871f-657e53c1b63a",
@@ -61,26 +61,6 @@
         }
       },
       "product_version": "patch: 5.15.227"
-    },
-    {
-      "id": "657d3266-ddf1-3248-9253-131264277901",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.1.194"
-    },
-    {
-      "id": "70574022-b2af-3420-8fe3-84d0cacc176a",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <7.3.7"
     },
     {
       "id": "7321e262-1e8a-33fb-bbb7-62aafa4bf2c7",
@@ -121,26 +101,6 @@
         }
       },
       "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <ae987e804d8c18679b117fd55dd55a5c88b195b5"
-    },
-    {
-      "id": "a0cd15c3-22be-3d61-a409-ea0dc8ec9c21",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <5.15.227"
-    },
-    {
-      "id": "ba427ac2-e43d-32f3-a84d-0fcb82b4e4f9",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <5.10.276"
     },
     {
       "id": "c22e27ac-8c76-33ad-bc3b-3ff1bc269907",
@@ -221,16 +181,6 @@
         }
       },
       "product_version": "patch: 6.18.66"
-    },
-    {
-      "id": "f6b45bcb-dc74-3e9a-8de6-3864496a12b0",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.6.164"
     },
     {
       "id": "fb180b3d-ee31-305d-ab5b-fd5cf4ebc6d2",

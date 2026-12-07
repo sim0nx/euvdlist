@@ -1,0 +1,107 @@
+{
+  "id": "EUVD-2026-146233",
+  "enisaUuid": "67bc1d04-f5a3-3164-98b7-9a8fe1d842f1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: don't use read data that failed signature verification\n\nWhen smb2_readv_callback() finds a bad signature, it sets the error in\nrdata->result but leaves rdata->got_bytes alone. Further down, a short\nread that reaches the remote EOF clears the error again:\n\n    size_t trans = rdata->subreq.transferred + rdata->got_bytes;\n    if (trans < rdata->subreq.len &&\n        rdata->subreq.start + trans >= netfs_read_remote_i_size(inode)) {\n            rdata->result = 0;\n\nand got_bytes is then added to subreq.transferred. So the last part of a\nfile, or all of a small one, is returned even though its signature is\nwrong.\n\nClearing got_bytes is not enough on its own. If the read starts at or\npast the cached remote size, for example because the file has grown on\nthe server since the size was last fetched, the check above still\nmatches and the error turns into EOF, or into a zero-filled tail when\nNETFS_SREQ_CLEAR_TAIL is set.\n\nClear got_bytes when the signature check fails, as the retry path in the\nsame function already does, and only treat a short read as hitting the\nremote EOF when the read itself succeeded. That is what commit\n1da29f2c39b6 (\"netfs, cifs: Fix handling of short DIO read\") describes:\n\"clear the error if a short read occurred without error and the read-to\nfile position is now at the remote inode size\".\n\nFound with a static analysis tool and checked by hand.",
+  "datePublished": "Dec 7, 2026, 1:27:18 AM",
+  "dateUpdated": "Dec 7, 2026, 1:31:56 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/80e80d00b40687245f8de67476b6de44cfd089c3",
+    "https://git.kernel.org/stable/c/a1a0ef3ba8e802060bfc2b0ebf131a2cf98c3b71"
+  ],
+  "aliases": [
+    "CVE-2026-143505"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0d283714-d8e8-3ddc-a37a-72e6dc64bc3e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f3d8e8fde4545db6fda45eec0d42ed002289548e"
+    },
+    {
+      "id": "19e553be-2157-3f2a-9e5b-f7f297e2ba0e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da29f2c39b67b846b74205c81bf0ccd96d34727 <80e80d00b40687245f8de67476b6de44cfd089c3"
+    },
+    {
+      "id": "27d30058-4b00-37fc-aa0c-03b9447bb045",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.11"
+    },
+    {
+      "id": "3dba1ddd-be49-3398-8da6-844081200d03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b2414482-e6d5-3ff0-b15b-b0e9ed32b036",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "ce20c8e0-b72b-3e77-9323-9732d2188dcd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.10.10 <6.11"
+    },
+    {
+      "id": "e8d5cf92-8e03-373e-a52f-3af558a9bc49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da29f2c39b67b846b74205c81bf0ccd96d34727 <a1a0ef3ba8e802060bfc2b0ebf131a2cf98c3b71"
+    },
+    {
+      "id": "f9e8140a-27fa-3bc6-abd5-ce2fea6894e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "e71232dc-73f4-3fe3-9d33-59f87b4fb3ac",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

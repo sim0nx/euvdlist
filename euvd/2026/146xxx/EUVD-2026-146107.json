@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146107",
+  "enisaUuid": "c3cfbaaf-6514-373e-98a0-52ab047eb545",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/vmwgfx: do not hand the embedded sg_table to the PRIME core\n\nvmw_gem_object_get_sg_table() returns vmw_tt->vsgt.sgt when the buffer\nobject has already been DMA mapped.  vmw_ttm_map_dma() sets that field\nto &vmw_tt->sgt, which is a member embedded inside the struct\nvmw_ttm_tt allocation and not a table of its own.\n\nThe core owns whatever .get_sg_table returns.  drm_gem_map_dma_buf()\ntakes the table and drm_gem_unmap_dma_buf() destroys it in full:\n\n\tdma_unmap_sgtable(attach->dev, sgt, dir, DMA_ATTR_SKIP_CPU_SYNC);\n\tsg_free_table(sgt);\n\tkfree(sgt);\n\nBoth are ops of drm_gem_prime_dmabuf_ops, so the core ends up calling\nkfree() on &vmw_tt->sgt, which is not the start of an allocation.  The\npreceding sg_free_table() also destroys a scatterlist that vmwgfx still\nconsiders its own and frees again from vmw_ttm_unmap_dma().\n\ndrm_gem_unmap_dma_buf() runs from dma_buf_detach(), including the\nimporter's error path, so a failed import is enough to reach it:\nexporting a bound buffer with DRM_IOCTL_PRIME_HANDLE_TO_FD and\nimporting it on a second DRM device with DRM_IOCTL_PRIME_FD_TO_HANDLE\nis sufficient.  Both ioctls are DRM_RENDER_ALLOW.\n\nObserved on 6.12.101 with KASAN, as uid 65534:\n\n  BUG: KASAN: invalid-free in drm_gem_unmap_dma_buf+0xb3/0xf0\n  Free of addr ffff888008290450 by task poc_mm04_sgtabl/321\n  CPU: 1 UID: 65534 PID: 321 Comm: poc_mm04_sgtabl Not tainted 6.12.101 #4\n   kasan_report_invalid_free+0x94/0xc0\n   check_slab_allocation+0x116/0x120\n   kfree+0x103/0x360\n   drm_gem_unmap_dma_buf+0xb3/0xf0\n   dma_buf_detach+0x165/0x510\n   drm_gem_prime_import_dev+0x33e/0x430\n  which belongs to the cache kmalloc-192 of size 192\n  The buggy address is located 80 bytes inside of\n   144-byte region [ffff888008290400, ffff888008290490)\n\n80 is offsetof(struct vmw_ttm_tt, sgt) and 144 is sizeof(struct\nvmw_ttm_tt), which identifies the freed pointer as the embedded member.\n\nAlways return a table the core can own, as the other drivers do.\nReusing the cached representation would require copying it into a\nfreshly allocated sg_table, never returning the alias.",
+  "datePublished": "Dec 7, 2026, 1:37:05 AM",
+  "dateUpdated": "Dec 7, 2026, 1:37:05 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/72f5f3bd8e41b83a7856bec86dcd62e29cf51b04",
+    "https://git.kernel.org/stable/c/3826768897dacd3501bfa42dc800f13d7701bac5",
+    "https://git.kernel.org/stable/c/316329b5f3497339b8c3e9238ab12aa4e464cd92",
+    "https://git.kernel.org/stable/c/59b991e87da676ed514826135b867e84b65bffa6",
+    "https://git.kernel.org/stable/c/48401cbf1a6a5c77d09d4e053a4980731372d4e1",
+    "https://git.kernel.org/stable/c/030e6d11d3e5eb7328f7a3e8177737a4b1c30654"
+  ],
+  "aliases": [
+    "CVE-2026-143639"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1230c691-fdb9-3209-b2cf-308f0f5d8f5e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <030e6d11d3e5eb7328f7a3e8177737a4b1c30654"
+    },
+    {
+      "id": "148e08db-68f3-39f8-b181-2472a42e75ad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <3826768897dacd3501bfa42dc800f13d7701bac5"
+    },
+    {
+      "id": "352ebc05-a63b-349f-a787-f5a7a405016d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "3db42202-eb91-3101-a7a6-fef06d27a55d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "43da81ec-46d3-3649-900b-c41e54c5d5b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "5ed44197-1a12-3e20-b097-778757e48505",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <72f5f3bd8e41b83a7856bec86dcd62e29cf51b04"
+    },
+    {
+      "id": "72f06a6d-4f8b-33a2-a2c5-e2e0c17eed87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <316329b5f3497339b8c3e9238ab12aa4e464cd92"
+    },
+    {
+      "id": "8cefe31f-dbb4-39f7-b408-da59923e12d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "965afe90-c986-31ff-9f9f-1d18ab18e0c4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "98448493-ed2a-30a2-a7b2-230fc6f55036",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <59b991e87da676ed514826135b867e84b65bffa6"
+    },
+    {
+      "id": "a12dc92f-e30a-30f8-bf13-fa23b27e9dea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "c9f9d3bc-6744-3188-a392-10177e4a234a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8afa13a0583f94c14607e3041c02f068ac8fb628 <48401cbf1a6a5c77d09d4e053a4980731372d4e1"
+    },
+    {
+      "id": "e0b25f04-94e0-3dbe-84fc-3e0e04655d22",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.17"
+    },
+    {
+      "id": "eeb90ed8-8fbf-3418-baf0-7138f71f9d0a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "fcc8a031-0aad-3cd2-ad4f-ddf2971d4aa3",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

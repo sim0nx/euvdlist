@@ -1,0 +1,198 @@
+{
+  "id": "EUVD-2026-146230",
+  "enisaUuid": "7e405a59-d853-3ec2-a0d0-b12a0c964b36",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: fix busy dentry on unmount from persistent handle reopen\n\nDuring unmount, cifs_kill_sb() waits on cifs_sb->outstanding_rreq for\nin-flight netfs I/O requests and oplock breaks to complete before\nflushing serverclose_wq and fileinfo_put_wq.\n\nWhile cifs_kill_sb() is waiting on outstanding_rreq, any cifsFileInfo\nreferenced by an in-flight request (req->cfile) remains on\ntcon->openFileList. On a mount using persistent handles, if a reconnect\nruns on cifsiod_wq during this window, smb2_reconnect_server() calls\ncifs_reopen_persistent_handles(), which walks tcon->openFileList and\ntakes a new reference on open_file via cifsFileInfo_get() to reopen the\nhandle over the network:\n\n  Thread 1 (umount)      Thread 2 (cifsiod_wq)    Thread 3 (workers)\n  -----------------      ---------------------    ------------------\n  cifs_kill_sb()\n  wait(outstanding_rreq)\n    [blocks: rreq == 1]\n                         smb2_reconnect_server()\n                         cifs_reopen_persistent_handles()\n                           finds open_file on list\n                           cifsFileInfo_get(open_file)\n                           [cfile->count: 1 -> 2]\n                           cifs_reopen_file()\n                                                  cifs_free_request()\n                                                    cifsFileInfo_put()\n                                                    [cfile->count: 2 -> 1]\n                                                    dec(outstanding_rreq)\n    [wakes: rreq == 0]\n  flush(serverclose_wq)\n  flush(fileinfo_put_wq)\n  kill_anon_super(sb)\n    -> generic_shutdown_super()\n       BUG: Dentry still in use (1)\n       VFS: Busy inodes after unmount!\n\nFix this by incrementing cifs_sb->outstanding_rreq when\ncifs_reopen_persistent_handles() takes a reference on open_file and\ndecrementing it after cifsFileInfo_put(open_file), so wait_var_event()\nin cifs_kill_sb() waits for any in-progress persistent handle reopen to\nfinish and queue its final put before draining fileinfo_put_wq.",
+  "datePublished": "Dec 7, 2026, 1:27:15 AM",
+  "dateUpdated": "Dec 7, 2026, 1:31:50 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/fd2b7dbc4726d21bc705921c9b814bf2eaf0ad46",
+    "https://git.kernel.org/stable/c/182cb05e7d0b1dd3c2e93dbcb3b9ceb2d2ae0c1a",
+    "https://git.kernel.org/stable/c/340ca61e9d31c31403013dc9190550d615844828"
+  ],
+  "aliases": [
+    "CVE-2026-143502"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "15f3b203-4238-36f4-b816-59d846b3fa62",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "340cea84f691c5206561bb2e0147158fe02070be <340ca61e9d31c31403013dc9190550d615844828"
+    },
+    {
+      "id": "563fdcf5-aefc-3b0a-b74c-adb86b87b3e1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "30afc6ea72cc6cf7c8d579e79b64232801c38d08"
+    },
+    {
+      "id": "58e73ca6-ac1f-3117-871d-87b5898b3661",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.0"
+    },
+    {
+      "id": "5c7850d4-5344-30d5-8967-3c4b345e3f1a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f655467a9973f964b267871e5fef533ad5014494 <fd2b7dbc4726d21bc705921c9b814bf2eaf0ad46"
+    },
+    {
+      "id": "5f1d5aa9-e397-3128-9f6c-edcd84790611",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0e4b8faaaebe3137bec5723ef2b3cb0437fb38fd"
+    },
+    {
+      "id": "6be62ce8-8057-3520-83d0-b0cf6d422bfb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19.10 <6.20"
+    },
+    {
+      "id": "8b353cac-db83-3904-8481-7a5e7725f032",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "95f98d19-43c1-39cc-8cb4-9677456376ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "a14ec1a8-e62f-3e6e-89a4-dbf9347ef1e0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "a7796edf-0e45-36e9-ac3a-f489ac41fd46",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "708c276f516d27beaded7f372ac8111cee43926c"
+    },
+    {
+      "id": "af0c79e0-af1e-3ef1-86d7-1a1349635b12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "340cea84f691c5206561bb2e0147158fe02070be <182cb05e7d0b1dd3c2e93dbcb3b9ceb2d2ae0c1a"
+    },
+    {
+      "id": "c37d6506-95ef-311b-8fcf-de321375927c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c9f63707-dc62-3c9e-b22b-279a39216eb7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0629a1a187e424373364d681b42b101894bdb548"
+    },
+    {
+      "id": "cddca758-660e-350f-b2d6-10f10e4a131c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.130 <6.7"
+    },
+    {
+      "id": "d2b5ea89-0e11-3e09-ae64-2af96712f823",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.20 <6.18.67"
+    },
+    {
+      "id": "e7c359e3-de92-3c13-bd9d-0c6aa2e0decd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.167 <6.2"
+    },
+    {
+      "id": "fdd7147a-31ee-38a5-baeb-1496d137133f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.78 <6.13"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "7167b3dd-ead6-309d-a120-1d1ccb04d1a7",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

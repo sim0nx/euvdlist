@@ -1,0 +1,118 @@
+{
+  "id": "EUVD-2026-146127",
+  "enisaUuid": "657c6b55-8b66-397f-b08c-0bf936279099",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/vblank: timer: Do not block within critical section\n\nRemove try-to-cancel loop from drm_crtc_vblank_start_timer() to avoid\na possible livelock while spinning within the loop. Hold interval_lock\nwhen starting and forwarding the vblank timer's hrtimer to avoid\nforwarding an already queued timer.\n\nThe vblank helper drm_vblank_disable_and_save() and the vblank IRQ\nhandler hold the spin lock vblank_time_lock at some point. This can\nresult in a deadlock if the vblank timer's disable code in\ndrm_crtc_vblank_cancel_timer() calls hrtimer_cancel() directly: the\nhelper waits for the timer function to complete and the timer function\nwaits for the helper to release vblank_time_lock.\n\ndrm_crtc_vblank_cancel_timer() works around this problem by calling\nhrtimer_try_to_cancel() instead. For re-enabling the vblank timer,\ndrm_crtc_vblank_start_timer() currently waits for the vblank timer\nto stop. It runs into the same locking problem while waiting for the\ntimer function to complete.\n\nResolve the locking problem by removing hrtimer_try_to_cancel() from\ndrm_crtc_vblank_start_timer(). Hold interval_lock while starting or\nforwarding the hrtimer. Without holding interval_lock,\ndrm_crtc_vblank_start_timer() could set an interval and start the\nhrtimer; while a concurrent timer function forwards the timer with the\nold interval. This can corrupt the ordering of the hrtimer's internal\nqueue. Holding the lock prevents this from happening.\n\nWhen starting the vblank timer, it is still possible that an already\nrunning timer sends out a vblank event at the previous vblank interval.\nThis is merely an inconsistency and not critical.",
+  "datePublished": "Dec 7, 2026, 1:37:27 AM",
+  "dateUpdated": "Dec 7, 2026, 1:37:27 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/76f237a181252f9fdc1f0322701d60bc3e2006bb",
+    "https://git.kernel.org/stable/c/e5bf059ad88a45de729b8aad8cf5df36b0146c36",
+    "https://git.kernel.org/stable/c/f02d1f70d361c42d09569e51612d6be5ffceb7d6"
+  ],
+  "aliases": [
+    "CVE-2026-143659"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03f5601e-611e-30eb-86ad-392e9e47feca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "069b104f-0da0-3d34-a52b-9285118408b8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.34 <6.18.67"
+    },
+    {
+      "id": "37bdeb84-db32-307a-b4c6-04d8d40906d1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "74afeb8128502a529041a2566febd26053a7be11 <e5bf059ad88a45de729b8aad8cf5df36b0146c36"
+    },
+    {
+      "id": "931e312e-cca8-30f0-9fc3-892fcf4e7273",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "9c2b9a7b-beba-308c-8a81-798bd4f731f3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "d82f0605-2438-3f08-abf2-568f2f9d2ff1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "d99b0d5b-00c4-39bd-aa4c-e89c36a3ca68",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19"
+    },
+    {
+      "id": "edff7a1a-8471-3bad-8202-968edac0f6e0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "74afeb8128502a529041a2566febd26053a7be11 <f02d1f70d361c42d09569e51612d6be5ffceb7d6"
+    },
+    {
+      "id": "fec9a36f-a5b7-3e1c-bb72-7dcfb5a94f43",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fa4b91eea4331e7c24aa2d7855583d062a73e4ea <76f237a181252f9fdc1f0322701d60bc3e2006bb"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4ad36f75-7ccb-3288-9e47-a68031a14810",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

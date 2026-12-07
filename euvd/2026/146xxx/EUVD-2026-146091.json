@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146091",
+  "enisaUuid": "dabd362a-75b7-3cf3-aba6-f1e8bc38f017",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nASoC: qcom: q6dsp-lpass-clocks: Set driver data before registering clocks\n\nThe clk ops of the q6dsp clock controller look up struct q6dsp_cc with\ndev_get_drvdata(), but q6dsp_clock_dev_probe() sets the driver data only\nafter it has registered the clocks and added the OF clock provider. A\nconsumer that gets and prepares one of the clocks in between\ndereferences a NULL pointer.\n\nfw_devlink does not keep consumers out of that window. The q6prm and\nq6afe clock controllers are described below the ADSP remoteproc node,\nand their devices are only created once the ADSP has booted and its\nGPR/APR services have come up, long after the remoteproc device has\nbound. fw_devlink therefore makes the remoteproc device the supplier of\ntheir consumers. A consumer such as the LPASS LPI pinctrl then just\ndefers until of_clk_get() succeeds, and its retry from the deferred\nprobe worker can run while the clock controller is still in its probe.\n\nThat happened once on a Xiaomi Pad 8 Pro (SM8750). While the LPI pinctrl\nprobe registered its GPIO chip, gpiolib read a GPIO direction, which\nruntime resumed the device and prepared its q6prm vote clocks through\npm_clk. The prepare op then faulted with a NULL pointer dereference at\nvirtual address 0x350 (trimmed):\n\n  pc : clk_vote_q6dsp_block+0x24/0x58 [snd_q6dsp_common]\n  lr : clk_core_prepare+0x7c/0x298\n  Call trace:\n   clk_vote_q6dsp_block+0x24/0x58 [snd_q6dsp_common] (P)\n   clk_core_prepare+0x7c/0x298\n   clk_prepare+0x28/0x44\n   pm_clk_resume+0x10c/0x188\n   pm_generic_runtime_resume+0x2c/0x44\n   ...\n   __pm_runtime_resume+0x50/0x94\n   ...\n   lpi_gpio_get_direction+0x4c/0x8c [pinctrl_lpass_lpi]\n   gpiochip_add_data_with_key+0x7b0/0x10dc\n   devm_gpiochip_add_data_with_key+0x38/0x8c\n   lpi_pinctrl_probe+0x2b8/0x320 [pinctrl_lpass_lpi]\n   ...\n   deferred_probe_work_func+0x88/0xc0\n\n0x350 is the offset of desc in struct q6dsp_cc; the driver data pointer\nit was loaded from was NULL. The oops left the clk prepare_lock held,\nwhich blocks every later clk_prepare(), and the system did not finish\nbooting.\n\nOn mainline the window is short, but it includes a wait for prepare_lock\nin clk_core_reparent_orphans(), which of_clk_add_hw_provider() calls\nright after listing the provider. The kernel that hit this had\nout-of-tree changes to drivers/clk/clk.c that do more work at that\npoint, which makes the window wider.\n\nBoth q6afe-clocks and q6prm-clocks use q6dsp_clock_dev_probe(). Set the\ndriver data before the first clock is registered.\n\nThe oops was analysed and the fix written with the help of an AI coding\nassistant.",
+  "datePublished": "Dec 7, 2026, 1:36:48 AM",
+  "dateUpdated": "Dec 7, 2026, 1:36:48 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/493110cb7eaec85013d06b5683a64eb3d555652e",
+    "https://git.kernel.org/stable/c/d4ce2a90cc8d684d21664587b21fe37f6c083954",
+    "https://git.kernel.org/stable/c/9fa3c6856025197003871e09cd29517228c8a03c",
+    "https://git.kernel.org/stable/c/e639c646ec13b710780a8d97bc52525b2ca59f33",
+    "https://git.kernel.org/stable/c/1826067b4664fffc63f3f0d1db72d52a88d67301",
+    "https://git.kernel.org/stable/c/bd6e011c8121c909daf51c78b56bb3bf7f467889"
+  ],
+  "aliases": [
+    "CVE-2026-143623"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0b9267d1-ee66-340b-9077-09d5cff7ff61",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "428a2190-4788-35f9-b3f6-66942689bdbf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <1826067b4664fffc63f3f0d1db72d52a88d67301"
+    },
+    {
+      "id": "4c0174e0-46d0-3ae2-9797-321001739520",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <9fa3c6856025197003871e09cd29517228c8a03c"
+    },
+    {
+      "id": "4e275e96-9928-3329-994f-94e92c79c3b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "51a9aa02-33a4-3e35-8ca3-92b560d9596d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "548280a0-1780-3d04-b115-96ef200df977",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <e639c646ec13b710780a8d97bc52525b2ca59f33"
+    },
+    {
+      "id": "60fecdbb-0fba-3ef2-90ae-cc53673991ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "848910cf-b619-3e70-9e53-5edf3d89bfc1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <bd6e011c8121c909daf51c78b56bb3bf7f467889"
+    },
+    {
+      "id": "862a0c2d-ae60-36f3-a258-f569a451b2e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <d4ce2a90cc8d684d21664587b21fe37f6c083954"
+    },
+    {
+      "id": "a6c19661-2fab-3fe7-9a6f-3ad85160d30d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "aabc0397-fb5e-39c8-9768-ff420370ff97",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "c6321209-d23f-32f9-a51b-d469da6117e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "dafa10e6-2742-3fcc-820c-c295a521eb7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9ab71ac372407acc93045931ed9da867b9415360 <493110cb7eaec85013d06b5683a64eb3d555652e"
+    },
+    {
+      "id": "e1129f5c-113f-3680-b51d-c93734c24624",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.16"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "004f1704-97ae-36f6-bfb1-6bdd44974f8b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

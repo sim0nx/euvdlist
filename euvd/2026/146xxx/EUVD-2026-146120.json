@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-146120",
+  "enisaUuid": "8b74bf63-0e14-36df-9b67-1798def06976",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdgpu: unwind module init on failure\n\namdgpu_init() registers the ATPX handler with vga_switcheroo and\nallocates the ACPI XCC/NUMA info before it initializes KFD, but its\nerror paths do not undo any of that:\n\n- when amdgpu_amdkfd_init() fails, only amdgpu_sync_fini() is called;\n- when pci_register_driver() fails, its result is returned as is, so\n  KFD, the ATPX handler, the ACPI info and the sync slab cache are all\n  left behind.\n\nA failed module init frees the module, so vga_switcheroo keeps a\npointer to a handler in freed memory and /dev/kfd keeps file operations\nthat point into it. A later amdgpu load cannot register its own ATPX\nhandler, and vga_switcheroo_enable() calls into the stale one.\n\nThe KFD path is easy to reach since KFD init failures are no longer\nignored: kfd_init() returns -EINVAL for an out of range sched_policy or\nmax_num_of_queues_per_device module parameter.\n\nUnwind in the reverse order of initialization, starting from the last\nstep that succeeded, with the same calls and in the same order as\namdgpu_exit().\namdgpu_amdkfd_fini() is a no-op when KFD was not initialized, which\ncovers the ignored -ENOENT case, and amdgpu_unregister_atpx_handler()\nonly removes a handler that amdgpu registered itself.\n\n(cherry picked from commit c2c34905fb40d3bddae0d2539830975781715e25)",
+  "datePublished": "Dec 7, 2026, 1:37:20 AM",
+  "dateUpdated": "Dec 7, 2026, 1:37:20 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/736bec7c41bc5bd1993e4682362a09a003ee5f09",
+    "https://git.kernel.org/stable/c/be94997dd5558a0e53bee97306d659e9327dcab9"
+  ],
+  "aliases": [
+    "CVE-2026-143652"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "11e81f3e-3733-3bac-892a-5f34f6be65a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "373c7b56-7500-35b1-824d-a1c47f727570",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "39d95eeb-5940-3d38-b386-c5f58a969885",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "3cd6f85e-b1d3-3556-9776-83659590c5bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d38ceaf99ed015f2a0b9af3499791bd3a3daae21 <736bec7c41bc5bd1993e4682362a09a003ee5f09"
+    },
+    {
+      "id": "98dc8b9c-8fd6-3a5e-a059-d74881b22bc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d38ceaf99ed015f2a0b9af3499791bd3a3daae21 <be94997dd5558a0e53bee97306d659e9327dcab9"
+    },
+    {
+      "id": "9a8679d3-bf77-36f8-bd7b-907a8992b7a1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.2"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "04997fb2-d595-3a0d-88d1-46a7df92ec4f",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

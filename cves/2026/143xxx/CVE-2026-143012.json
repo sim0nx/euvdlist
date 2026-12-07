@@ -3,7 +3,7 @@
   "enisaUuid": "16a26115-e3cd-356d-816c-fdfef2007680",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndm-raid: bound array_position before indexing failed_devices\n\nsuper_init_validation() reads role = le32_to_cpu(sb2->array_position)\nout of an on-disk dm_raid_superblock and then uses it as a bit index into\nthe failed_devices bitmap via test_bit(role, (void *)failed_devices).\nfailed_devices is a uint64_t[DISKS_ARRAY_ELEMS] (DISKS_ARRAY_ELEMS == 4,\ni.e. 256 bits) living on the stack. The only guard is role < 0, so any\non-disk array_position >= 256 makes test_bit() read past the end of the\nstack array (array_position == 256 reads failed_devices[4], 8 bytes past\nthe object). For a raid1 set the role != raid_disk reorder branch falls\nthrough to the same test_bit().\n\nA crafted dm-raid superblock therefore causes a stack out-of-bounds read\nduring table load. Reachable by anyone able to issue a dmsetup create\nwith attacker-controlled metadata (CAP_SYS_ADMIN in the target\nnamespace); the crash fires in the constructor / analyse_superblocks\npath, before any md_run or array sizing.\n\n  BUG: KASAN: stack-out-of-bounds in super_validate+0x1cd0/0x3390\n  Read of size 8 at addr ffff888007b17828 by task poc/152\n  Call Trace:\n   dump_stack_lvl+0x64/0x80\n   print_report+0xd0/0x630\n   kasan_report+0xe5/0x120\n   kasan_check_range+0x105/0x1b0\n   super_validate+0x1cd0/0x3390        (super_init_validation, inlined)\n   raid_ctr+0x2c4b/0xa0f0\n   dm_table_add_target+0x66f/0xf80\n   table_load+0x2ee/0x780\n   ctl_ioctl+0x362/0x9f0\n   dm_ctl_ioctl+0x9/0x10\n   __x64_sys_ioctl+0x134/0x1c0\n   do_syscall_64+0xe2/0x4b0\n   entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nrole is a device position that must refer to an actual member of the\narray, so reject anything outside [0, rs->raid_disks) instead of only the\nnegative case. rs->raid_disks is always <= the 256-bit capacity of\nfailed_devices, so this both closes the out-of-bounds access and matches\nthe intended semantics.\n\nThis bug was discovered by Artiphishell's vTriage pipeline, which\ngenerated a crafted raid1 superblock (magic \"DmRd\", compat_features=1,\nnum_devices=2, array_position=256, level=1) and a dmsetup-create\nreproducer that reliably triggers the KASAN report on an unpatched kernel\n(the precursor DMINFO \"raid device #256 now at position #0\" is visible in\nthe serial log just before the splat). The fix below was drafted with the\nClaude coding assistant; a userspace reproducer is available on request.",
   "datePublished": "Dec 3, 2026, 9:17:46 AM",
-  "dateUpdated": "Dec 6, 2026, 12:34:53 AM",
+  "dateUpdated": "Dec 6, 2026, 11:50:41 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/df0cc3d675ce42a61f087281e8ed99e8ae7fbdda",
@@ -22,16 +22,6 @@
   "assigner": "Linux",
   "epss": 0.36,
   "enisaIdProduct": [
-    {
-      "id": "0260ae29-4741-390d-b161-edac3e8b1ede",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.1.194"
-    },
     {
       "id": "034aa56e-1413-32dc-8535-a0495816bf91",
       "product": {
@@ -53,16 +43,6 @@
       "product_version": "patch: 6.18.66"
     },
     {
-      "id": "0b5ca466-d53c-3f4e-bf89-921741c45b7b",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <f9c49a7bcd782fb6e98488e734855b16e63c0fa8"
-    },
-    {
       "id": "1201b126-8be7-3b82-bddd-181d4b32df21",
       "product": {
         "name": "Linux",
@@ -73,24 +53,14 @@
       "product_version": "patch: 5.10.276"
     },
     {
-      "id": "1ad0a95f-03f1-3caa-bc23-f9463f088b7b",
+      "id": "2ee48c25-52b2-310d-a589-14a5b8071a12",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <5.15.227"
-    },
-    {
-      "id": "2f71ea94-bdbd-3d60-bddd-15d290117c6a",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.6.164"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <f9c49a7bcd782fb6e98488e734855b16e63c0fa8"
     },
     {
       "id": "325eec40-55b6-3fde-9163-1120559241e2",
@@ -103,14 +73,14 @@
       "product_version": "patch: 6.1.194"
     },
     {
-      "id": "3533757e-a13f-3e06-b39c-93b2fb20988f",
+      "id": "3371b634-7817-343f-8f71-2b286231a460",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <a3022863639bcb4890da952a73aba7f96e3e4e92"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <3feb0cd0bb23a75d9ff5e727bbf7cf3841311444"
     },
     {
       "id": "41d39702-94ed-3c1a-ae89-d13df58765ee",
@@ -123,54 +93,34 @@
       "product_version": "patch: 6.6.164"
     },
     {
-      "id": "5edbdd95-4de7-31ad-934e-a8809fcfb8eb",
+      "id": "5d24320c-95cd-326f-a97d-5a17423e298c",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.7"
+      "product_version": "4.8"
     },
     {
-      "id": "7c315526-a8ab-3455-b4d5-85372785ecbc",
+      "id": "792f3089-06e8-3dd9-bdce-d36cb9cc2b3a",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.18.66"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <11b5cd14c0eecae458cecbe53d21a3dbc10190f5"
     },
     {
-      "id": "7eb14190-4280-3987-b9f7-db8512e935fb",
+      "id": "7a854e8c-ddbf-3ce1-bbe4-0906bae1fee7",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <3feb0cd0bb23a75d9ff5e727bbf7cf3841311444"
-    },
-    {
-      "id": "85dfa7a3-8f9e-33c2-b8a8-cf64e996bad3",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <727686c4e145b41594f064f0ed712ee778d9f892"
-    },
-    {
-      "id": "85fa80fa-5b77-30ab-a03c-5dd7f99db757",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <11b5cd14c0eecae458cecbe53d21a3dbc10190f5"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <a3022863639bcb4890da952a73aba7f96e3e4e92"
     },
     {
       "id": "895c279f-93ef-30dd-afd8-152f7670b339",
@@ -183,24 +133,24 @@
       "product_version": "patch: 7.3.7"
     },
     {
-      "id": "968c5573-9abf-3b85-9f2b-de7503367185",
+      "id": "90a81e66-5467-37f3-a3e9-16b1fd29a55a",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <5.10.276"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <ba1f45e8624e62e32603c65bcf3eb31f77f5d9e0"
     },
     {
-      "id": "a2558cc1-1c1e-31c7-93e9-ac182e9c953b",
+      "id": "aad769b4-e63e-3899-a2be-060fae2d1155",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.12.120"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <df0cc3d675ce42a61f087281e8ed99e8ae7fbdda"
     },
     {
       "id": "ad0fc006-499d-38e4-8a05-2d2b82e8beca",
@@ -213,6 +163,16 @@
       "product_version": "patch: 7.4-rc3"
     },
     {
+      "id": "cb326d08-749a-392b-b298-303dec74abf6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <5d9908dcbe0e1ed3e2807488fe703b83fdf11552"
+    },
+    {
       "id": "d2f0acf1-fe0e-366d-b487-043516df83f9",
       "product": {
         "name": "Linux",
@@ -223,34 +183,24 @@
       "product_version": "patch: 5.15.227"
     },
     {
-      "id": "d4a692f7-34bf-3894-a568-95cc2199776e",
+      "id": "d5f059f4-0c82-35d0-bdc9-371d49c5a294",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <df0cc3d675ce42a61f087281e8ed99e8ae7fbdda"
+      "product_version": "patch: 0"
     },
     {
-      "id": "e174c54d-1824-3ce3-a11c-462ca2548a34",
+      "id": "e8165425-b051-35ae-9108-c75b265d05ac",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <ba1f45e8624e62e32603c65bcf3eb31f77f5d9e0"
-    },
-    {
-      "id": "fcbd1563-9264-35b2-b275-e195d169da32",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <5d9908dcbe0e1ed3e2807488fe703b83fdf11552"
+      "product_version": "33e53f06850f44ec9722e08a993ecf8816e447a5 <727686c4e145b41594f064f0ed712ee778d9f892"
     }
   ],
   "enisaIdVendor": [

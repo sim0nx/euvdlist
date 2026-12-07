@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-146083",
+  "enisaUuid": "2d60510e-c2a1-3c1c-b1ba-6db21739778e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndma: swiotlb: Properly tear down the default pool on exit\n\nWith CONFIG_SWIOTLB_DYNAMIC enabled, the default memory pool is added to\nthe io_tlb_default_mem.pools RCU list during initialization. When an IOMMU\ntakes over DMA translation, swiotlb_exit() tears the default pool down and\nclears it with memset(), but leaves its node on the pools list. The list\nthen contains a zeroed entry with a NULL next pointer, and any later walk\nof the list, for example mem_used() when reading the io_tlb_used debugfs\nfile, dereferences an invalid pointer and crashes.\n\nswiotlb_exit() also leaves the io_tlb_default_mem fields that describe\nthe pool. io_tlb_default_mem.nslabs and can_grow stay set, so\nis_swiotlb_allocated() and is_swiotlb_active() keep returning true, and\nswiotlb_find_slots() can schedule dynamic pool allocation after teardown.\nWithout CONFIG_SWIOTLB_DYNAMIC, a later mapping can reach the zeroed\ndefpool and hit BUG_ON(area_index >= pool->nareas). Before the pool data\nwas split out of struct io_tlb_mem, swiotlb_exit() cleared the whole\nstructure, including nslabs.\n\nClear can_grow and cancel any pending dyn_alloc work, then remove the\ndefault pool from the list and subtract its slots from nslabs, and wait\nfor an RCU grace period before clearing it, so that no reader can still\nsee it. Without CONFIG_SWIOTLB_DYNAMIC, reset nslabs directly.\n\nAs a result, with CONFIG_SWIOTLB_DYNAMIC swiotlb no longer silently keeps\nworking through dynamic or transient pools after an IOMMU has turned it\noff, so for example dma-iommu bouncing for untrusted devices reports that\nbounce buffers are inactive, as it did before the dynamic pools support.",
+  "datePublished": "Dec 7, 2026, 1:36:38 AM",
+  "dateUpdated": "Dec 7, 2026, 1:36:38 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5484fb8735563c4cb8e9fd8a9c62578d73645f51",
+    "https://git.kernel.org/stable/c/3b748490490ea813a1544b907be7c01a8a855644",
+    "https://git.kernel.org/stable/c/e06f2f919e34100e280fd0f97b30645b8532dc48",
+    "https://git.kernel.org/stable/c/9893f37b4b71b68663ca67d781761a2567cfc54f",
+    "https://git.kernel.org/stable/c/7d4a177d0d9bc0ca04caec9293ccb902a853cc47"
+  ],
+  "aliases": [
+    "CVE-2026-143615"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "12d7d871-8991-3bd0-b936-df2c1503c4aa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "1b9055c0-fb3f-3b9d-b870-4a26c04c0239",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "158dbe9c9a3d36da824139e5304169326550c6c9 <7d4a177d0d9bc0ca04caec9293ccb902a853cc47"
+    },
+    {
+      "id": "27da53d3-d92e-38e8-921f-4ce9097fdff2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "158dbe9c9a3d36da824139e5304169326550c6c9 <5484fb8735563c4cb8e9fd8a9c62578d73645f51"
+    },
+    {
+      "id": "295be820-4cb9-3ee9-a7a4-aab9661e7252",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "3a0b5150-504a-3eaf-8bc4-a06a0cb41c3c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "158dbe9c9a3d36da824139e5304169326550c6c9 <3b748490490ea813a1544b907be7c01a8a855644"
+    },
+    {
+      "id": "3ebc91b9-7295-3367-8faa-fabbf6e9a3b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "41b03a1b-8b0c-3680-aded-ae9eb7d1b413",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "8745961f-0cd6-34f8-ab29-e4f526aca746",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "158dbe9c9a3d36da824139e5304169326550c6c9 <9893f37b4b71b68663ca67d781761a2567cfc54f"
+    },
+    {
+      "id": "966f7e93-2b9a-30b8-80ab-f90232597fc6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a49d3a6f-f91f-3169-96a6-2b5001f3192c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    },
+    {
+      "id": "a778ce07-0d78-3f57-8251-ca0ba9777880",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "a9e36216-375d-3c0e-b42c-d61beb02c8d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "158dbe9c9a3d36da824139e5304169326550c6c9 <e06f2f919e34100e280fd0f97b30645b8532dc48"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c4c0185f-51a0-3077-9534-ecf475febf16",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

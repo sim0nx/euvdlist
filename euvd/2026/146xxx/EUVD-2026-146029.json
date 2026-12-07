@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-146029",
+  "enisaUuid": "92029557-8aab-3a74-878b-224146e0abd1",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/shmem: fix swapin livelock on a mismatched large swap cache folio\n\nOn a SWP_SYNCHRONOUS_IO swap device, a large shmem folio can be left in\nthe swap cache over swap slots that another file now uses.  Reading that\nother file then loops forever in shmem_get_folio_gfp():\nshmem_swapin_folio() finds the large folio, rounds the index and the swap\nentry down to the folio's size, finds no matching entry in the file and\nreturns -EEXIST, and the retry finds the same folio again.  Since the task\nkeeps the mapping locked, a munmap() of the same mapping waits forever.\n\nThe folio is left behind when the slots are freed and reused while the\nswapin is still allocating it:\n\n  Task A (reads X)                      Task B\n  ----------------                      ------\n  shmem_swapin_folio()\n    allocate a large folio\n    for X's slots\n                                        punch a hole in X\n                                        /* X's slots freed */\n                                        swap out file Y\n                                        /* Y reuses those slots */\n    add the folio to the swap\n    cache over those slots\n    shmem_confirm_swap() fails\n    /* -EEXIST, the folio stays\n       in the swap cache */\n\n  Task C (reads Y)\n  ----------------\n  shmem_swapin_folio()\n    finds the large folio\n    rounds down to its start,\n    where Y has no entry\n    /* -EEXIST, retried forever */\n\nBefore commit c246d236b18b (\"mm/shmem: never bypass the swap cache for\nSWP_SYNCHRONOUS_IO\"), a direct swapin that failed this way freed its folio\ninstead of leaving it in the swap cache.\n\ndo_swap_page() already drops a large swap cache folio that does not fit\nfor anonymous memory.  Do the same in shmem_swapin_folio() and on a\n-EEXIST, remove a large folio that is not anonymous/dirty/under-writeback\nfrom the swap cache so that the retry swaps in a folio that fits.\n\nThe reproducer below fills a small brd swap device so that a 64K shmem\nfolio and the 4K pages of another file land in the same slots, and races a\nread of the first file with a hole punch and a swapout of the second. \nThis bug was identified and confirmed with the help of a deterministic\nhypervisor currently under development, but the non-deterministic C\nreproducer can typically trigger it in the 2-4s time range.  With the fix,\nnothing is triggered after 600 seconds.",
+  "datePublished": "Dec 7, 2026, 1:28:17 AM",
+  "dateUpdated": "Dec 7, 2026, 1:34:48 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5b5a235ff8dd7064761982bfe41b4bea85e6b78e",
+    "https://git.kernel.org/stable/c/fc2c19648d681cc5fb00efa938b78460c2e5b44d"
+  ],
+  "aliases": [
+    "CVE-2026-143562"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "24cbfd08-449f-3e16-b3b3-5901bbd42d2d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c246d236b18befdfeb82ce2a01e23d45cb5eeea6 <5b5a235ff8dd7064761982bfe41b4bea85e6b78e"
+    },
+    {
+      "id": "250390ff-5b6a-36fc-9b22-efaa136dbc25",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "2cd8693d-0f71-3623-ba07-ff9fc7f4d279",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "454627c4-e388-3f68-8a88-0572777c02d1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c5f31dab-0458-3b53-8275-439455db1401",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c246d236b18befdfeb82ce2a01e23d45cb5eeea6 <fc2c19648d681cc5fb00efa938b78460c2e5b44d"
+    },
+    {
+      "id": "f152fcaa-839b-36a6-92ce-0e03e18b3e8d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "b2e2e087-75a3-3490-b4fb-4e089824f43f",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

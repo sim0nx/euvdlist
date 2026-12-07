@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146021",
+  "enisaUuid": "54cdd719-ffa8-389c-8052-64c1fbc62226",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nRDMA/siw: Fix use-after-free in siw_mem_id2obj()\n\nsiw_mem_id2obj() finds a siw_mem with xa_load() under rcu_read_lock()\nand then takes a reference with kref_get_unless_zero(). This is only\nsafe if the object stays allocated until RCU readers are done with it.\nsiw_free_mem() frees it with kfree() as soon as the last reference is\ndropped, so a lookup that races with the final put reads freed memory.\n\nThis happens when an MR is deregistered while an incoming RDMA WRITE\nlooks up its STag:\n\n  BUG: KASAN: slab-use-after-free in siw_mem_id2obj+0xe5/0x310\n  Read of size 4 at addr ff110001042aed88 by task repro-rcu2/90\n  Call Trace:\n   <IRQ>\n   siw_mem_id2obj+0xe5/0x310\n   siw_proc_write+0x282/0x430\n   siw_tcp_rx_data+0x12e/0xbf0\n   __tcp_read_sock+0x12c/0x440\n   siw_qp_llp_data_ready+0x147/0x260\n  Allocated by task 89:\n   siw_mr_add_mem+0xb2/0x2a0\n   siw_reg_user_mr+0x19f/0x380\n   ib_uverbs_reg_mr+0x2a7/0x4c0\n  Freed by task 89:\n   kfree+0x301/0x530\n   siw_dereg_mr+0x31/0x50\n   ib_dereg_mr_user+0xb9/0x200\n\nFree siw_mem with kfree_rcu(). A lookup that loses the race then sees\na zero refcount and fails. The umem or PBL is still released at the\nlast put, since a failed lookup never touches it.",
+  "datePublished": "Dec 7, 2026, 1:28:08 AM",
+  "dateUpdated": "Dec 7, 2026, 1:34:32 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e90e990d7bd8bc61368c9b7dfcc973af5a46daea",
+    "https://git.kernel.org/stable/c/98b50482fa3fd810da7cc7185cc311cf625d803f",
+    "https://git.kernel.org/stable/c/c08bef6987987fa20e652963709675943f657552",
+    "https://git.kernel.org/stable/c/f2661bf43133a82c03fae4fa214620a1cbbd3c8d",
+    "https://git.kernel.org/stable/c/a9dea1b18aba2fef64de55ba7459c70da71c209e",
+    "https://git.kernel.org/stable/c/a70672b9b3ac7d8945f67cd199c1bb680d5d5f64"
+  ],
+  "aliases": [
+    "CVE-2026-143554"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "02d58ced-16dd-3b77-a60e-e49766a8d1d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <f2661bf43133a82c03fae4fa214620a1cbbd3c8d"
+    },
+    {
+      "id": "039226ce-12da-36e4-9a88-72ad6b2c230a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "28235da2-b556-3541-9ad1-32b9e70f1d6b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <e90e990d7bd8bc61368c9b7dfcc973af5a46daea"
+    },
+    {
+      "id": "3bf439d5-2aea-33b7-b8d4-16845067b83f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <a9dea1b18aba2fef64de55ba7459c70da71c209e"
+    },
+    {
+      "id": "45740590-5d1c-3e5e-acd0-32fe85642c7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "53508a9e-4c8c-3840-b9a1-e229d24f4866",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "6684b631-93aa-372f-bacf-8d33cc0958fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "ac109629-3a1a-30c6-8139-a2523d4003cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c0146b50-9a34-32c2-978c-c68bef1d7035",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <a70672b9b3ac7d8945f67cd199c1bb680d5d5f64"
+    },
+    {
+      "id": "c4661091-6ef1-3b87-9b21-df5e4502e49d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "daa4ecbd-c7cb-36a3-8443-e2b054857d2b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.3"
+    },
+    {
+      "id": "e7506c78-2669-32b4-a94c-1b9e996e2427",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "ed9efe95-c1c4-3605-afd5-6c432a99b540",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <c08bef6987987fa20e652963709675943f657552"
+    },
+    {
+      "id": "f5b53eb9-82c3-3f9e-9c00-484ffa80c289",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2251334dcac9eb337575d8767e2a6a7e81848f7f <98b50482fa3fd810da7cc7185cc311cf625d803f"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ea0f693b-884a-36b2-a563-c5b5c59e2cbb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

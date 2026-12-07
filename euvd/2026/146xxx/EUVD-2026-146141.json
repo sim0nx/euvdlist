@@ -1,0 +1,169 @@
+{
+  "id": "EUVD-2026-146141",
+  "enisaUuid": "fed13a2d-7c42-3874-bef1-c553b338ad73",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nperf: Fix sigtrap for software events\n\nperf_sigtrap() contains:\n\n\tWARN_ON_ONCE(event->ctx->task != current)\n\nThe warning assumes that an event's ctx->task always matches the task\nthat ends up running the pending task_work. That assumption can be\nbroken by the context fast-swap path.\n\nThe failure sequence is:\n\n  1. A -> B switch, perf_event_context_sched_out() takes the fast path\n     and does WRITE_ONCE(ctx->task, next) / WRITE_ONCE(next_ctx->task, task).\n     An NMI then hits while the context is swapped, and\n     __perf_event_overflow() queues pending task_work on the *current*\n     task (A), even though the event now belongs to B's swapped-in\n     context view.\n\n  2. B -> A switch. Because A now has pending task_work,\n     nr_no_switch_fast is non-zero, so the slow path is taken and\n     ctx->task is *not* swapped back.\n\n  3. A returns to user mode, task_work runs perf_pending_task() ->\n     perf_sigtrap(), and event->ctx->task no longer equals current,\n     tripping the WARN_ON_ONCE().\n\nThe nr_no_switch_fast bits hard rely on perf_pmu_disable() actually working. It\nturns out the software events do not implement the pmu::pmu_{dis,en}able()\nmethods and generally ignore the state, making the above scenario worse in that\nan overflow can happen in the middle of swapping task contexts, making it\nimpossible to reconstruct state.\n\nEnsure software and tracepoint events respect the disable state.",
+  "datePublished": "Dec 7, 2026, 1:37:42 AM",
+  "dateUpdated": "Dec 7, 2026, 1:37:42 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/13afa931b329e3fd3a9103b82db3991faf13a070",
+    "https://git.kernel.org/stable/c/f339fe0f594c4636c7f1f52eab0635904c81c59b",
+    "https://git.kernel.org/stable/c/5a0463734a6be9dbc039cf5c052278e9a5641383",
+    "https://git.kernel.org/stable/c/38606d2911f7f2fe80388315da0c4a7fc98af0f8"
+  ],
+  "aliases": [
+    "CVE-2026-143673"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "08d97b23-8c5e-3631-8c0c-57cac8c0a775",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "179a40ae-1e9a-3216-af1a-a749bc95e0bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "34532003-d1c6-331b-a739-f353f10b78c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "42dc20a6-b16a-30eb-af6c-5a3dfe8613e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.0.7 <6.1"
+    },
+    {
+      "id": "4ed702c1-04ce-36db-b4ca-d1aa4b1114a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "078c12ccf1fb943cc18c84894c76113dc89e5975"
+    },
+    {
+      "id": "5a500963-9738-3a99-9703-659000757a37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca6c21327c6af02b7eec31ce4b9a740a18c6c13f <f339fe0f594c4636c7f1f52eab0635904c81c59b"
+    },
+    {
+      "id": "609d1002-9559-3938-b9a4-4680f29a296e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca6c21327c6af02b7eec31ce4b9a740a18c6c13f <38606d2911f7f2fe80388315da0c4a7fc98af0f8"
+    },
+    {
+      "id": "80d8c165-4523-3d4f-9d3e-7e4dc2530ca4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "91693ab9-1b59-37fa-ab7e-ce6dee9ccf91",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca7b0a10287e2733bdafb01ef0d4038536625fe3"
+    },
+    {
+      "id": "c122a7c6-6421-3060-a590-b5101577e849",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca6c21327c6af02b7eec31ce4b9a740a18c6c13f <5a0463734a6be9dbc039cf5c052278e9a5641383"
+    },
+    {
+      "id": "c9ac56d8-1cb7-3f69-bcbd-5abf9963c9b5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ca6c21327c6af02b7eec31ce4b9a740a18c6c13f <13afa931b329e3fd3a9103b82db3991faf13a070"
+    },
+    {
+      "id": "d2c97448-e5b2-3987-b9da-3fd37b50edff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.77 <5.16"
+    },
+    {
+      "id": "d6072b26-ea7c-33b2-b440-052f67f6fd45",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f918b29c-8e2f-3b30-b4d0-7afa89ecd83e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5f72e51d-0db0-3163-98b0-33f0a7791fbf",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

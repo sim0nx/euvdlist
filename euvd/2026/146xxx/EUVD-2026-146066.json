@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-146066",
+  "enisaUuid": "bf9bb137-a9fc-35a4-8ce2-39141d73b4fa",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngpio: mlxbf2: Disable interrupts around the chip lock in direction ops\n\nmlxbf2_gpio_lock_acquire() takes the generic GPIO chip lock with\ngpio_generic_chip_lock(), a plain raw_spin_lock() that leaves\ninterrupts enabled. The same lock is also taken with the irqsave\nvariant by the IRQ callbacks (irq_set_type, irq_enable, irq_disable),\nwhich run with the IRQ descriptor lock held.\n\nThis creates a possible deadlock that lockdep reports as an IRQ lock\ninversion:\n\n  CPU0                              CPU1\n  ----                              ----\n  lock(&chip->lock)                 lock(irq_desc->lock)\n  <GPIO interrupt>                  lock(&chip->lock)\n    lock(irq_desc->lock)\n\nIf a GPIO interrupt arrives on CPU0 while it holds the chip lock during\na direction change, the interrupt handler spins on the descriptor lock\nthat CPU1 holds, while CPU1 spins on the chip lock held by CPU0.\n\nThis was seen during probe of pwr-mlxbf. acpi_dev_gpio_irq_get() sets\nthe pin to input through mlxbf2_gpio_direction_input(), and then\nirq_set_irq_type() runs with the descriptor lock held.\n\nUse the irqsave variant for the chip lock in mlxbf2_gpio_lock_acquire()\nand its release counterpart, and pass the saved flags from\nmlxbf2_gpio_direction_input() and mlxbf2_gpio_direction_output(). This\nmatches the IRQ callbacks, so interrupts stay disabled for the whole\nModeX update.",
+  "datePublished": "Dec 7, 2026, 1:29:18 AM",
+  "dateUpdated": "Dec 7, 2026, 1:36:11 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/dd9ff867ccc3929d8c155ec3a28277143da77d22",
+    "https://git.kernel.org/stable/c/9dcd5cdcd1ab696006a135ccbf95b8349527a4aa",
+    "https://git.kernel.org/stable/c/f95bdff1d53471159e3c7112c5de4f6240772521"
+  ],
+  "aliases": [
+    "CVE-2026-143599"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3ef86192-b82c-39cd-9ae6-ca67d8baa33f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.16"
+    },
+    {
+      "id": "466d0006-a373-33ef-9c13-7051a6e4484c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b725265cb08d6a0001bf81631ccb5728d095229 <9dcd5cdcd1ab696006a135ccbf95b8349527a4aa"
+    },
+    {
+      "id": "4eec161e-368d-3e6c-80f5-2a32ce96afe0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "7a74fe74-b6e4-374d-80e6-36c40f9e0526",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "93c19a8d-6ab6-3360-907f-973f7540ac4c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b725265cb08d6a0001bf81631ccb5728d095229 <f95bdff1d53471159e3c7112c5de4f6240772521"
+    },
+    {
+      "id": "aff4397f-1bcf-32eb-8128-9158676f4b53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "cd8db45b-6781-3656-a287-007c1ae0a044",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b725265cb08d6a0001bf81631ccb5728d095229 <dd9ff867ccc3929d8c155ec3a28277143da77d22"
+    },
+    {
+      "id": "f43f244e-672b-31e2-82e6-d2e5a85f6a8f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6b82d55b-d84e-3b84-a60c-caee4003d315",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

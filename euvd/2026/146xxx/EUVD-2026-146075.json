@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146075",
+  "enisaUuid": "c88cf26d-8394-352b-8bb9-6da1e5c44c97",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfbdev: smscufx: keep the usb_device alive while ufx_data is in use\n\nufx_usb_probe() stores the usb_device pointer in dev->udev without\ntaking a reference, and ufx_usb_disconnect() does not wait for in-flight\ncontrol transfers.  A mode set or blank request that runs while the\ndevice is being unplugged - through ufx_ops_set_par() or ufx_ops_blank()\non an open /dev/fbN file - keeps issuing synchronous control messages for\nthe whole ufx_set_vid_mode() sequence, including two msleep(1) delays in\nufx_config_pix_clk().  Once the disconnect callback returns, the USB core\nmay release the usb_device, and the next ufx_reg_write()/ufx_reg_read()\ndereferences dev->udev through __create_pipe():\n\n  general protection fault, probably for non-canonical address\n  0xdffffc0000000006: 0000 [#1] SMP\n  KASAN: null-ptr-deref in range [0x0000000000000030-0x0000000000000037]\n  RIP: __create_pipe include/linux/usb.h:2031\n  Call Trace:\n   ufx_set_vid_mode\n   ufx_ops_set_par\n   fb_set_var\n   fb_set_var_from_user\n   store_rotate\n\nTake a reference to the usb_device in ufx_usb_probe() and drop it in\nufx_free(), so dev->udev and dev->gdev stay valid until the last\nufx_data user is gone.  The control transfers then fail with -ENODEV\ninstead of dereferencing freed memory.\n\nAlso return early from ufx_set_vid_mode() while the device is inactive,\nmatching the other transmit paths.  That check alone is not enough,\nbecause it is not serialized against ufx_usb_disconnect() and the\ntransfer sequence continues after it; it only avoids a long series of\nfailing transfers.",
+  "datePublished": "Dec 7, 2026, 1:29:28 AM",
+  "dateUpdated": "Dec 7, 2026, 1:36:29 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/012df810c5f1416948e710da56614ad4478e5dfb",
+    "https://git.kernel.org/stable/c/ba111912ee06377d5ad901298c0c041b4aaa8f18",
+    "https://git.kernel.org/stable/c/12214cebc3829780bfd235ff4fead03334ffcc81",
+    "https://git.kernel.org/stable/c/795a11d3063918747e51044d1d085689997c27a8",
+    "https://git.kernel.org/stable/c/ad5748202d3035b1aa8a46932d5592b7412d9330",
+    "https://git.kernel.org/stable/c/e8645fe7419828fd95a90171149c565c1bb72911"
+  ],
+  "aliases": [
+    "CVE-2026-143608"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "066d2fa5-6a13-3131-9ef1-b7a4a0203fcb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <12214cebc3829780bfd235ff4fead03334ffcc81"
+    },
+    {
+      "id": "19b66c58-eff2-39c1-9604-4af13425a92a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <012df810c5f1416948e710da56614ad4478e5dfb"
+    },
+    {
+      "id": "20f87a2d-0a81-33a8-aae4-97bcf5d34b5f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "28a4e461-1a07-39f0-80ad-adb9159e55be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "555286c0-09e4-3cbe-b1b6-41fb13ae6e6b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "5e9992ac-d2d1-3bcb-96a9-bd0dffbbb3b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "8f6d4e0d-c757-379a-a44e-d52d731a43d2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <795a11d3063918747e51044d1d085689997c27a8"
+    },
+    {
+      "id": "934d4e50-6d3d-37da-8492-91f148ded53c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <ad5748202d3035b1aa8a46932d5592b7412d9330"
+    },
+    {
+      "id": "9d7491e3-4dba-3783-a42e-37938fc44c4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "c67e3330-191a-34da-8736-28d1e4a59f51",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <ba111912ee06377d5ad901298c0c041b4aaa8f18"
+    },
+    {
+      "id": "df07d643-adcf-32ff-ab20-b87cc62bedff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.2"
+    },
+    {
+      "id": "e211ba5a-c898-38da-970c-0a428be0e7b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "e53752da-09a8-3834-b948-01c01f9f7665",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "e6b0a611-8c46-3d6a-9133-07f0e8e2fb21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c8a63e22a0802fd56380f6ab305b419f18eb6f5 <e8645fe7419828fd95a90171149c565c1bb72911"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "dfaf69a9-86f0-36a9-8cc0-defe646c0aa2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

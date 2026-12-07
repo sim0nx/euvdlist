@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-145996",
+  "enisaUuid": "98fe9acc-ade2-3d50-93b3-68af76c526fa",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvirtiofs: fix use-after-free of fs->tag on device removal\n\nThe virtio_fs object is refcounted via its kobject, so a mount can keep it\nalive well beyond the lifetime of the virtio device binding.  The tag\nstring, however, was allocated with devm_kmalloc() and is therefore freed\nby devres_release_all() as soon as the device is unbound, i.e. right after\nvirtio_fs_remove() returns (see device_unbind_cleanup() in\ndrivers/base/dd.c).\n\nvirtio_fs_get_tree() looks up the instance, takes a kobject reference and\nthen drops virtio_fs_mutex before doing the sleepable part of the mount\n(allocations, fuse_conn_init(), sget_fc()).  A concurrent device removal\ncan complete in that window:\n\n  CPU 0 (mount)                         CPU 1 (remove)\n  -------------                         --------------\n  virtio_fs_get_tree()\n    virtio_fs_find_instance()\n    // reference taken, mutex dropped\n                                        virtio_fs_remove()\n                                          list_del_init(&fs->list);\n                                        // driver core unbinds device\n                                        // devres frees fs->tag\n  virtio_fs_fill_super()\n    mutex_lock(&virtio_fs_mutex);\n    if (list_empty(&fs->list))\n            pr_info(... fs->tag);   <-- use-after-free\n\nThe virtio_fs object itself is still valid here, only its tag has been\nfreed behind its back.\n\nFix the lifetime mismatch at the source: allocate the tag with kmalloc()\nand free it from virtio_fs_ktype_release(), so that it lives exactly as\nlong as the object embedding it.  All probe error paths already drop the\nfinal kobject reference, so they are covered.  Merely dropping the tag\nfrom the error message would paper over this instance while leaving a\ndevres pointer embedded in an object that routinely outlives its device.\n\nThe other readers of fs->tag are unaffected: tag_show() is fenced off by\nthe kobject_del() in virtio_fs_remove(), the automatic KOBJ_REMOVE uevent\nis emitted from __kobject_del() while the device is still bound, and both\nvirtio_fs_add_instance() and virtio_fs_find_instance() only walk instances\nstill on virtio_fs_instances.",
+  "datePublished": "Dec 7, 2026, 1:27:42 AM",
+  "dateUpdated": "Dec 7, 2026, 1:32:44 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/aee676a2599c406697f88745215e577df3e0db60",
+    "https://git.kernel.org/stable/c/b4ba6c70edc869e11709df1e66019254a140b91c",
+    "https://git.kernel.org/stable/c/c467652f687e5be0ef4140c6f9d0ddd6209299ab",
+    "https://git.kernel.org/stable/c/6df984631391616dafd9b989a3505d93ca4fd235"
+  ],
+  "aliases": [
+    "CVE-2026-143529"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "12c65933-c976-3775-a706-40e1e4e06d10",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "1bd63c6e-e978-3bfc-b07f-e949c23490ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "2923846d-d550-364a-ba94-8912202ce067",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a62a8ef9d97da23762a588592c8b8eb50a8deb6a <6df984631391616dafd9b989a3505d93ca4fd235"
+    },
+    {
+      "id": "46846a30-c668-3bac-8f6e-814d2f2631ba",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a62a8ef9d97da23762a588592c8b8eb50a8deb6a <c467652f687e5be0ef4140c6f9d0ddd6209299ab"
+    },
+    {
+      "id": "92813c1b-f9b1-3461-aba5-c4a2b4718255",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4"
+    },
+    {
+      "id": "a67b64b6-d18b-35a1-bdf5-62d44ed4a042",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "aa2fde6b-0fd3-3049-a329-31eced9fa246",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a62a8ef9d97da23762a588592c8b8eb50a8deb6a <b4ba6c70edc869e11709df1e66019254a140b91c"
+    },
+    {
+      "id": "b65b5d90-af4e-3984-819a-dcaf2393cb3f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "d30e06bb-bfc3-3111-a8c2-5d0f018f8d2a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a62a8ef9d97da23762a588592c8b8eb50a8deb6a <aee676a2599c406697f88745215e577df3e0db60"
+    },
+    {
+      "id": "fbbdd1ec-ceb6-3403-a3c2-2c65ab3765a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "22d2ca13-adc7-3ab7-89c5-6384e856d4ba",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
