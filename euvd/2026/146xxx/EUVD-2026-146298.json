@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146298",
+  "enisaUuid": "8127d28c-2972-372b-b7c1-b80ee3d5b408",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: mgmt: Fix mesh transmission locking and lifetime\n\nThe mesh_pending list is modified under hdev->lock by Mesh Send, but the\ncmd_sync callbacks and Mesh Send Cancel add/remove entries and touch\nhdev->adv_instances without it, which corrupts the list and the advertising\ninstances. In addition the queued mesh_send_sync entry holds a raw pointer\nto the mesh_tx which a cancel of the transmission can free while the entry\nis running, leading to use-after-free.\n\nFix this by:\n - taking hdev->lock around every mesh_pending/adv_instances access in the\n   cmd_sync callbacks and Mesh Send Cancel, but never across HCI commands;\n - queueing the cmd_sync entries with the transmission handle and looking\n   it up under the lock instead of passing the pointer;\n - always sending the first transmission, tracked by HCI_MESH_SENDING which\n   is only cleared together with the removal of the transmission so Mesh\n   Send can't start another one in between, and making sure none is left\n   stranded if queueing fails;\n - cancelling a transmission by dequeuing its entry, and the done entry if\n   it is the one in progress, stopping the done timer, which is queued\n   with hdev->lock held so a cancel can't miss it;\n - not taking hdev->lock from callbacks invoked with -ECANCELED since\n   those run with the cmd_sync lock held, the transmission is removed by\n   whoever cancelled the entry;\n - flushing the transmissions left, dequeuing the entries still queued for\n   them and clearing HCI_MESH_SENDING, when the controller is closed (also\n   when auto powered off) or the index is removed, as nothing is going to\n   send them and the stale entries would act on the ones started after\n   the controller is powered on again, and not accepting Mesh Send while\n   the controller is not powered so none can be left behind;\n - not reporting the completion of a transmission that failed to be queued\n   by Mesh Send itself since userspace wasn't told about its handle;\n - not reusing the handle of a transmission still pending when the handle\n   counter wraps around, now that it is what identifies a transmission.",
+  "datePublished": "Dec 7, 2026, 1:39:33 AM",
+  "dateUpdated": "Dec 7, 2026, 1:39:33 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d7968fb541943067f7ba783246bd76f3c01d9aa8",
+    "https://git.kernel.org/stable/c/6a8c5585a4bbd936e3f1c80175e4665f082e2ef6",
+    "https://git.kernel.org/stable/c/b0fbe8a9fc8fb9479c24ac6a9a89dd4005779ad5",
+    "https://git.kernel.org/stable/c/1a305ce38e0d20cc16a74bb524c1fa5edd3aa0d8",
+    "https://git.kernel.org/stable/c/b8f345727e4a2267cf3dc7bd537077ab5874eadc",
+    "https://git.kernel.org/stable/c/1d7a527788584e4a88ccc532ed73bfdacd0b1e74"
+  ],
+  "aliases": [
+    "CVE-2026-143769"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2645f9a3-c34f-3796-a3a9-344eb89f4223",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <6a8c5585a4bbd936e3f1c80175e4665f082e2ef6"
+    },
+    {
+      "id": "32877d6f-c683-326f-b4d0-c962090b8028",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "3f1bbc24-9f7c-3c09-a932-0c0c1cfa1e65",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <d7968fb541943067f7ba783246bd76f3c01d9aa8"
+    },
+    {
+      "id": "3fae0caa-8321-34ef-ba13-65a8df7ecb54",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "50874e55-6eaa-34f0-a5c3-da1516f669b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "6fbc0f58-7f4f-3bf9-a8b9-accac7ba5c8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "90d91f11-3fef-3475-896d-f671f93ebb4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <1d7a527788584e4a88ccc532ed73bfdacd0b1e74"
+    },
+    {
+      "id": "a9e56224-d04f-3253-a5ed-5f07102830b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "b845b256-184e-33b2-bb3a-33cff0cb6407",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <1a305ce38e0d20cc16a74bb524c1fa5edd3aa0d8"
+    },
+    {
+      "id": "c916734d-8d74-3723-8f0f-a2945aa1b4d8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <b8f345727e4a2267cf3dc7bd537077ab5874eadc"
+    },
+    {
+      "id": "cbe47c18-cedb-398e-a491-574213231874",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "d0d0ab38-8d5c-3d5c-8518-9137341805a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b338d91703fae6f6afd67f3f75caa3b8f36ddef3 <b0fbe8a9fc8fb9479c24ac6a9a89dd4005779ad5"
+    },
+    {
+      "id": "ecf52c9b-3e07-36bc-a039-ca2f1d701b96",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "ee8a25d9-72bc-3dbf-b440-796c44837d24",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c1c4285b-cab4-3cf4-8c5e-493101985c5c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-146258",
+  "enisaUuid": "ef3a2fe7-9e0b-3786-be62-6b81fd6bc1bf",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: wait for a grace period before freeing a new device\n\nKASAN reports a slab-use-after-free in btrfs_statfs() walking\nfs_devices->devices. btrfs_init_new_device() publishes the new device\nwith list_add_rcu() and can fail afterwards, for example with -ENOSPC\nin init_first_rw_device() when a user with CAP_SYS_ADMIN adds a device\nthat is too small to a seeding filesystem mounted read-only. The error\npath removes the entry with list_del_rcu() and frees the object in\nbtrfs_free_device() without waiting for a grace period, while\nbtrfs_calc_avail_data_space() and btrfs_ioctl_fs_info() keep reading\nthe device list under rcu_read_lock().\n\nBUG: KASAN: slab-use-after-free in btrfs_statfs+0x11af/0x14a0\nRead of size 8 at addr ffff8880096be858 by task poc/252\nCall Trace:\n <TASK>\n dump_stack_lvl+0x53/0x70\n print_report+0xd0/0x630\n ? __pfx__raw_spin_lock_irqsave+0x10/0x10\n ? filename_lookup+0x1a9/0x540\n ? btrfs_statfs+0x11af/0x14a0\n kasan_report+0xce/0x100\n ? btrfs_statfs+0x11af/0x14a0\n btrfs_statfs+0x11af/0x14a0\n statfs_by_dentry+0x117/0x1e0\n user_statfs+0xac/0x130\n ? __pfx_user_statfs+0x10/0x10\n __do_sys_statfs+0x80/0xe0\n ? __pfx___do_sys_statfs+0x10/0x10\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nAllocated by task 256:\n kasan_save_stack+0x33/0x60\n kasan_save_track+0x14/0x30\n __kasan_kmalloc+0x8f/0xa0\n __kmalloc_cache_noprof+0x158/0x370\n btrfs_alloc_device+0xad/0x3e0\n btrfs_init_new_device+0x3e8/0x36e0\n btrfs_ioctl+0x150d/0x6c20\n __x64_sys_ioctl+0x134/0x1c0\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nFreed by task 256:\n kasan_save_stack+0x33/0x60\n kasan_save_track+0x14/0x30\n kasan_save_free_info+0x3b/0x60\n __kasan_slab_free+0x43/0x70\n kfree+0x121/0x380\n btrfs_init_new_device+0x4a0/0x36e0\n btrfs_ioctl+0x150d/0x6c20\n __x64_sys_ioctl+0x134/0x1c0\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nFix by waiting for an RCU grace period after the device is removed\nfrom the list and before it is freed.Place the synchronize_rcu() after\ndropping the mutexes and before the `error_trans` label.",
+  "datePublished": "Dec 7, 2026, 1:38:47 AM",
+  "dateUpdated": "Dec 7, 2026, 1:38:47 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/369337be7fcd22ac896ee807081c75033884c8e4",
+    "https://git.kernel.org/stable/c/524417ed73424bf963cb90950cdfdf19519a4f50",
+    "https://git.kernel.org/stable/c/7b1219d81dc4f37e2c61ebc5e9b9cd169a6f5ac5",
+    "https://git.kernel.org/stable/c/178d7afd1a9d366eb1fb3df38fb684e9c7839a78",
+    "https://git.kernel.org/stable/c/4d85c99cbc8f15a8499eab745b31477bb728d50d",
+    "https://git.kernel.org/stable/c/38c94b99f8743a5b9aab864a12ecf9a06d36aeb4"
+  ],
+  "aliases": [
+    "CVE-2026-143729"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "01d661b5-10b3-3efe-afa0-dad0c986c3e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.0"
+    },
+    {
+      "id": "05a7d464-bb2d-3ab4-8a44-5e6bb41765e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "0a38fdfa-692e-311b-8720-a90fc8d6520e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <4d85c99cbc8f15a8499eab745b31477bb728d50d"
+    },
+    {
+      "id": "192ddf4f-f535-30ff-9ea9-90488debc714",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <369337be7fcd22ac896ee807081c75033884c8e4"
+    },
+    {
+      "id": "28aa6763-22c2-3acb-a3d3-186c6a0e1c12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <178d7afd1a9d366eb1fb3df38fb684e9c7839a78"
+    },
+    {
+      "id": "2dbda9bf-1843-3f81-a398-f943ba4e3e17",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <524417ed73424bf963cb90950cdfdf19519a4f50"
+    },
+    {
+      "id": "49638a3b-4f30-3f59-9b4c-ff578e77edc0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <38c94b99f8743a5b9aab864a12ecf9a06d36aeb4"
+    },
+    {
+      "id": "7d90341a-87b4-384e-8792-0abdf3029616",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "98aedb3e-6308-3bab-94be-94671ffd2b87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "9eb00898-1b37-3221-947d-c48965d2a529",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "ad1aad9b-3dab-3d7d-be14-43d2139cac24",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "aeb5a839-7249-337a-8447-8a6a404181fe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1f78160ce1b1b8e657e2248118c4d91f881763f0 <7b1219d81dc4f37e2c61ebc5e9b9cd169a6f5ac5"
+    },
+    {
+      "id": "b36d4dbd-0630-3d41-a81b-08c8f25f1b0a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "d61a777b-553e-3431-8b59-cb65c24c4375",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6580f17f-0141-3e00-80dc-1796a7676924",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

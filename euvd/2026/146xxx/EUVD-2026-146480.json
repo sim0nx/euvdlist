@@ -1,0 +1,167 @@
+{
+  "id": "EUVD-2026-146480",
+  "enisaUuid": "09f18759-27cf-3207-b0aa-d2d9f3831494",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: L2CAP: return LE credits from recvmsg under the conn lock\n\nl2cap_chan_le_send_credits() allocates an ident from conn->tx_ida, sends\nL2CAP_LE_CREDITS and frees the ident right away, since the command has\nno response. The RX path frees idents in l2cap_put_ident() under\nconn->lock. That only works if the credits path holds conn->lock too,\nso that no response can be processed between the allocation and the\nfree.\n\nThe RX path does, but l2cap_sock_recvmsg() calls l2cap_publish_rx_avail()\n-> l2cap_chan_rx_avail() -> l2cap_chan_le_send_credits() with only the\nsocket lock held. If the remote answers the credits packet with\nL2CAP_COMMAND_REJ, l2cap_put_ident() can free the ident first, and the\ncredits path then frees it again:\n\n  ida_free called for id=3 which is not allocated.\n  WARNING: lib/idr.c:594 at ida_free+0x24c/0x2d4 lib/idr.c:594\n  Call trace:\n   ida_free+0x24c/0x2d4 lib/idr.c:594\n   l2cap_chan_le_send_credits+0x17c/0x29c net/bluetooth/l2cap_core.c:7113\n   l2cap_chan_rx_avail+0xb4/0x134 net/bluetooth/l2cap_core.c:7126\n   l2cap_publish_rx_avail+0x110/0x168 net/bluetooth/l2cap_sock.c\n   l2cap_sock_recvmsg+0x280/0x7b8 net/bluetooth/l2cap_sock.c:1317\n\nThe same unlocked call also updates chan->rx_credits and reads chan->sdu\nconcurrently with the RX path.\n\nPublish rx_avail from recvmsg under conn->lock and chan->lock, taken with\nl2cap_chan_lock_conn() as l2cap_sock_defer() already does, before taking\nthe socket lock to keep the conn->lock -> chan->lock -> sk_lock order.\nAssert conn->lock in l2cap_chan_le_send_credits() so that an unlocked\ncaller is caught by lockdep.",
+  "datePublished": "Dec 7, 2026, 1:39:49 AM",
+  "dateUpdated": "Dec 7, 2026, 1:39:49 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/06a8fef41e099165402fb592b0890b68ac03a46d",
+    "https://git.kernel.org/stable/c/5beb86f98c3d45f6d64be5b6d6c77480487b41b4"
+  ],
+  "aliases": [
+    "CVE-2026-143784"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1c3d6746-32fd-3265-8df4-38ff1678d5e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0a2b0c81f112540a337cde1c20251bf05ddf1da"
+    },
+    {
+      "id": "306f9997-0336-35b6-b044-9baf582b0a02",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b8a32a5fc915b024c60f18d51b6cffd2bd64d4a6"
+    },
+    {
+      "id": "46152fd6-5b23-3d95-96e1-7419077f0569",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c602cb8f148a36bfb39c25ade400bdadc023c4f"
+    },
+    {
+      "id": "6a60c515-da12-38b8-b3fb-7b61fa9c12e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "77033227-e851-35e9-9ab0-d35f4accc454",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6e1930ece855a4c256f1c7e6632d634cfb9888b5 <06a8fef41e099165402fb592b0890b68ac03a46d"
+    },
+    {
+      "id": "7920f31a-dbb8-344b-ac4d-b7735d9d1a98",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    },
+    {
+      "id": "9378d46b-6c78-39f2-96dc-c363a335a0f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1.5 <7.2"
+    },
+    {
+      "id": "9a242b4f-d2d2-379b-893a-c128713aeee3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "9ec77d76-a678-32e3-bfe2-7428db540e88",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "ab9e39b1-9fad-34bb-bda4-c06b67b7407c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd1e01170341291292fd4c46b5f6949da282ca6c"
+    },
+    {
+      "id": "b949a1be-6851-3c29-830a-36ca96d24382",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6e1930ece855a4c256f1c7e6632d634cfb9888b5 <5beb86f98c3d45f6d64be5b6d6c77480487b41b4"
+    },
+    {
+      "id": "bde073d6-3d68-3cfc-99b6-ac8895b25176",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.40 <6.19"
+    },
+    {
+      "id": "d806eab3-af96-370b-ae4c-9e50e9ed8f47",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.97 <6.13"
+    },
+    {
+      "id": "f05b0b2c-3441-35e6-8f83-16af3cabd048",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.178 <6.2"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f63fd17d-23a4-369b-a192-239562c7783f",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
