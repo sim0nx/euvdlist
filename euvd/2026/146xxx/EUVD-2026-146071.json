@@ -3,8 +3,10 @@
   "enisaUuid": "78c9a91a-0e68-39c6-b00f-898a2bb7afd7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfuse: fix possible UAF in fuse_direntplus_link()\n\nIn fuse_direntplus_link() a use-after-free occurs on struct fuse_inode when\nlinking a newly allocated in-lookup dentry during FUSE_READDIRPLUS\nprocessing fails inside d_splice_alias().\n\nWhen d_in_lookup(dentry) is true, fuse_iget() returns an inode with an\nincremented reference count and fi->nlookup, which is then passed to\nd_splice_alias(). Inside d_splice_alias_ops(), if the directory inode has\nan existing alias and splicing fails with -ELOOP in d_ancestor() or -ESTALE\nin __d_unalias(), the function drops the alias reference via dput(new) and\nunconditionally consumes the caller's inode reference via iput(inode)\nbefore returning the error pointer.\n\nIf the existing alias is concurrently unhashed and dropped, iput(inode)\ndrops the final inode reference and evicts the inode immediately via\nfuse_evict_inode(), sending a FUSE_FORGET request for fi->nlookup and\nfreeing struct fuse_inode via RCU. Because fuse_direntplus_link()\nsubsequently checks !IS_ERR(inode) outside an RCU read-side critical\nsection, it dereferences the freed inode to acquire fi->lock and decrement\nfi->nlookup, and its caller parse_dirplusfile() then invokes\nfuse_force_forget() on the error return, issuing a duplicate FUSE_FORGET\nrequest to the server.",
   "datePublished": "Dec 7, 2026, 1:29:24 AM",
-  "dateUpdated": "Dec 7, 2026, 1:36:21 AM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 7, 2026, 12:30:54 PM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/ac9bf7f0a618127e42cce5da062d791be81216f8",
     "https://git.kernel.org/stable/c/7c3ceff79a9f927415a14ef06958eb3526c19714",
