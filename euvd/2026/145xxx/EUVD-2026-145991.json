@@ -2,8 +2,8 @@
   "id": "EUVD-2026-145991",
   "enisaUuid": "fa54550e-f300-3971-840e-83f0425f2af7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: gianfar: clear the pending Rx skb when freeing the Rx ring\n\ngfar_clean_rx_ring() keeps a frame that spans several Rx buffers in\nrx_queue->skb between NAPI polls. When the interface is stopped (close,\nMTU change, reset), free_skb_rx_queue() frees that skb but leaves the\npointer set, and nothing clears it when the rings are set up again.\n\nAfter the restart, gfar_clean_rx_ring() picks up the stale pointer. The\nfirst buffer it sees has RXBD_FIRST set, so the overrun handling frees\nthe skb a second time. By then the skb has usually been reallocated, so\nthe second free releases another owner's skb and data while they are\nstill in use.\n\nClear rx_queue->skb after freeing it.\n\nHit during development, as intermittent kernel panics in our automated\nregression on an NXP LS1021A board (eTSEC), in an L2 Ethernet traffic\ntest that shuts and re-enables ports. It was seen on 6.6, 6.12 and\n6.18 based kernels, crashing in unrelated places such as\nkmem_cache_alloc() called from build_skb() in gfar_poll_rx_sq().\nWith the fix, the same test ran 90 bounces with no warnings or crashes.",
-  "datePublished": "Dec 7, 2026, 1:27:37 AM",
-  "dateUpdated": "Dec 7, 2026, 1:32:34 AM",
+  "datePublished": "Dec 7, 2026, 3:30:44 AM",
+  "dateUpdated": "Dec 7, 2026, 3:30:45 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/05937a0c18079cf7752cf7344a3d40cce0d2dca5",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/dc2cac0c7d1956206099fae56061824324cfe86b",
     "https://git.kernel.org/stable/c/0e2aec986ad3ce65d9ec6abcf48ac929c96603d5",
     "https://git.kernel.org/stable/c/4eeee54b4e4cf8fc2a3ad9c2b5a614cd765a1858",
-    "https://git.kernel.org/stable/c/c35761f43c582460b45429f51be5c2a0f07ed9af"
+    "https://git.kernel.org/stable/c/c35761f43c582460b45429f51be5c2a0f07ed9af",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143524"
   ],
   "aliases": [
+    "GHSA-wmw3-82hg-ghq2",
     "CVE-2026-143524"
   ],
   "assigner": "Linux",

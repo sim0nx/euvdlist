@@ -2,8 +2,8 @@
   "id": "EUVD-2026-146018",
   "enisaUuid": "cd017a2e-df91-37bd-a0c3-c58697c2fd3e",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nRDMA/srpt: widen the indirect RDMA context counters\n\nsrpt_send_ioctx::n_rdma and ::n_rw_ctx are u8, and neither of the values\nstored in them is bounded by 255.\n\nn_rw_ctx counts the INDIRECT descriptors a command carries, and the count\nguard in srpt_get_desc_tbl() admits data_out_desc_cnt plus\ndata_in_desc_cnt, so up to 510. At 256 descriptors n_rw_ctx wraps to\nzero, and srpt_release_cmd() frees the contexts only when it is non-zero,\nso every scatterlist and RDMA context the command allocated leaks.\n\nn_rdma is not a descriptor count at all. It is the sum of the\nrdma_rw_ctx_init() return values, which is the number of work requests\neach context needs, accumulated by ioctx->n_rdma += ret. A handful of\ndescriptors for large transfers can pass 255 on their own, with no\nunusual descriptor count involved. A wrapped n_rdma is then handed to\natomic_sub_return(ioctx->n_rdma, &ch->sq_wr_avail) and tested by\nWARN_ON(ioctx->n_rdma <= 0), so the send queue work request accounting\ndrifts too.\n\nMake both counters int, the type the values they accumulate already have.",
-  "datePublished": "Dec 7, 2026, 1:28:05 AM",
-  "dateUpdated": "Dec 7, 2026, 1:34:26 AM",
+  "datePublished": "Dec 7, 2026, 3:30:49 AM",
+  "dateUpdated": "Dec 7, 2026, 3:30:49 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/543dcbf914a681abd984f5bf8aea9f087f8bcc4e",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/71dd4f0bc1732c9b58379b9b5827e10bc7c6859a",
     "https://git.kernel.org/stable/c/cec10eab37a9a76c125a18821f4deae0d12c22c5",
     "https://git.kernel.org/stable/c/eafafeb2f9cf99f044729ea5747771fd614a1ef8",
-    "https://git.kernel.org/stable/c/013eb66a8ef25ef531bf41d79815948ab4938571"
+    "https://git.kernel.org/stable/c/013eb66a8ef25ef531bf41d79815948ab4938571",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143551"
   ],
   "aliases": [
-    "CVE-2026-143551"
+    "CVE-2026-143551",
+    "GHSA-2gqp-5x3p-jvrp"
   ],
   "assigner": "Linux",
   "epss": 0.0,

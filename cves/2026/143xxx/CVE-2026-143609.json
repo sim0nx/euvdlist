@@ -2,8 +2,8 @@
   "id": "EUVD-2026-146076",
   "enisaUuid": "a7391dc1-e411-3385-88ca-ecb2c3d7919c",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfbdev: smscufx: don't free registered framebuffer on probe error\n\nregister_framebuffer() can return an error after the framebuffer has\nalready been installed: do_register_framebuffer() bumps info->count,\ncreates /dev/fbN and stores the fb_info in registered_fb[] before it\nreturns the result of the console takeover, and that takeover may fail.\nufx_usb_probe() treats any error as \"nothing was registered\" and unwinds\nthrough reset_active, which releases the fb_info and drops both\nreferences to struct ufx_data, freeing @dev.\n\nThe framebuffer stays registered and can still be opened, so the next\nopen() of /dev/fbN reaches ufx_ops_open() with info->par pointing at\nfreed memory:\n\n  refcount_t: addition on 0; use-after-free.\n  WARNING: lib/refcount.c:25 at refcount_warn_saturate\n  Call Trace:\n   kref_get\n   ufx_ops_open    drivers/video/fbdev/smscufx.c:1033\n   fb_open         drivers/video/fbdev/core/fb_chrdev.c:351\n   chrdev_open\n   ...\n  refcount_t: underflow; use-after-free.\n  WARNING: lib/refcount.c:28 at refcount_warn_saturate\n  Call Trace:\n   ufx_ops_release drivers/video/fbdev/smscufx.c:1135\n   fb_release       drivers/video/fbdev/core/fb_chrdev.c:378\n   __fput\n\nReuse the \"has this fb_info been registered\" test that ufx_setup_modes()\nalready uses: take the error path only when refcount_read(&info->count)\nsays the core did not register the framebuffer.  A failed console\ntakeover is not fatal for the driver, so report it and keep the\nframebuffer registered; the disconnect callback will unregister it\nnormally.",
-  "datePublished": "Dec 7, 2026, 1:29:30 AM",
-  "dateUpdated": "Dec 7, 2026, 1:36:31 AM",
+  "datePublished": "Dec 7, 2026, 3:31:03 AM",
+  "dateUpdated": "Dec 7, 2026, 3:31:04 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/5dceb673c7a19238999c1a8503c7859caccb768e",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/447c50bed0bf305fb4b556b63ed08a54153b782a",
     "https://git.kernel.org/stable/c/8a9bbb11cdafd369f2b031e6fbcf694796fd3905",
     "https://git.kernel.org/stable/c/9b475df6ac3a4c23bf5b44adf2ac2f3962d20702",
-    "https://git.kernel.org/stable/c/ed52e47133f72195f246a9f70c98e47431bb566d"
+    "https://git.kernel.org/stable/c/ed52e47133f72195f246a9f70c98e47431bb566d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143609"
   ],
   "aliases": [
+    "GHSA-6288-cpqp-j46j",
     "CVE-2026-143609"
   ],
   "assigner": "Linux",

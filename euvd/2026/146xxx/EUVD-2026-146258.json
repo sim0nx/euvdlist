@@ -2,8 +2,8 @@
   "id": "EUVD-2026-146258",
   "enisaUuid": "ef3a2fe7-9e0b-3786-be62-6b81fd6bc1bf",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: wait for a grace period before freeing a new device\n\nKASAN reports a slab-use-after-free in btrfs_statfs() walking\nfs_devices->devices. btrfs_init_new_device() publishes the new device\nwith list_add_rcu() and can fail afterwards, for example with -ENOSPC\nin init_first_rw_device() when a user with CAP_SYS_ADMIN adds a device\nthat is too small to a seeding filesystem mounted read-only. The error\npath removes the entry with list_del_rcu() and frees the object in\nbtrfs_free_device() without waiting for a grace period, while\nbtrfs_calc_avail_data_space() and btrfs_ioctl_fs_info() keep reading\nthe device list under rcu_read_lock().\n\nBUG: KASAN: slab-use-after-free in btrfs_statfs+0x11af/0x14a0\nRead of size 8 at addr ffff8880096be858 by task poc/252\nCall Trace:\n <TASK>\n dump_stack_lvl+0x53/0x70\n print_report+0xd0/0x630\n ? __pfx__raw_spin_lock_irqsave+0x10/0x10\n ? filename_lookup+0x1a9/0x540\n ? btrfs_statfs+0x11af/0x14a0\n kasan_report+0xce/0x100\n ? btrfs_statfs+0x11af/0x14a0\n btrfs_statfs+0x11af/0x14a0\n statfs_by_dentry+0x117/0x1e0\n user_statfs+0xac/0x130\n ? __pfx_user_statfs+0x10/0x10\n __do_sys_statfs+0x80/0xe0\n ? __pfx___do_sys_statfs+0x10/0x10\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nAllocated by task 256:\n kasan_save_stack+0x33/0x60\n kasan_save_track+0x14/0x30\n __kasan_kmalloc+0x8f/0xa0\n __kmalloc_cache_noprof+0x158/0x370\n btrfs_alloc_device+0xad/0x3e0\n btrfs_init_new_device+0x3e8/0x36e0\n btrfs_ioctl+0x150d/0x6c20\n __x64_sys_ioctl+0x134/0x1c0\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nFreed by task 256:\n kasan_save_stack+0x33/0x60\n kasan_save_track+0x14/0x30\n kasan_save_free_info+0x3b/0x60\n __kasan_slab_free+0x43/0x70\n kfree+0x121/0x380\n btrfs_init_new_device+0x4a0/0x36e0\n btrfs_ioctl+0x150d/0x6c20\n __x64_sys_ioctl+0x134/0x1c0\n do_syscall_64+0xf9/0x540\n entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\nFix by waiting for an RCU grace period after the device is removed\nfrom the list and before it is freed.Place the synchronize_rcu() after\ndropping the mutexes and before the `error_trans` label.",
-  "datePublished": "Dec 7, 2026, 1:38:47 AM",
-  "dateUpdated": "Dec 7, 2026, 1:38:47 AM",
+  "datePublished": "Dec 7, 2026, 3:31:29 AM",
+  "dateUpdated": "Dec 7, 2026, 3:31:30 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/369337be7fcd22ac896ee807081c75033884c8e4",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/7b1219d81dc4f37e2c61ebc5e9b9cd169a6f5ac5",
     "https://git.kernel.org/stable/c/178d7afd1a9d366eb1fb3df38fb684e9c7839a78",
     "https://git.kernel.org/stable/c/4d85c99cbc8f15a8499eab745b31477bb728d50d",
-    "https://git.kernel.org/stable/c/38c94b99f8743a5b9aab864a12ecf9a06d36aeb4"
+    "https://git.kernel.org/stable/c/38c94b99f8743a5b9aab864a12ecf9a06d36aeb4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143729"
   ],
   "aliases": [
-    "CVE-2026-143729"
+    "CVE-2026-143729",
+    "GHSA-7jh9-8crx-wr6p"
   ],
   "assigner": "Linux",
   "epss": 0.0,

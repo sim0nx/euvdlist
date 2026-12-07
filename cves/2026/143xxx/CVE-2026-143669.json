@@ -2,15 +2,17 @@
   "id": "EUVD-2026-146137",
   "enisaUuid": "5339f4a1-4451-31dd-b0cb-3ed6fa34f535",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Reject kernel threads in bpf_task_work_schedule()\n\nbpf_task_work_schedule_signal() on a kernel thread sets\nTIF_NOTIFY_SIGNAL, but the thread never returns to user space, so\nnothing clears it and signal_pending() stays true. Interruptible sleeps\nin the thread return immediately.\n\nFor kthreadd this means spinning at 100% CPU. io_ring_exit_work() waits\non ctx->ref_comp interruptibly, assuming a kworker gets no signals. If a\nprog running in that kworker schedules task work on current, the wait\nreturns -ERESTARTSYS and the ctx is freed while ctx->refs is still\nswitching to atomic:\n\n  WARNING: lib/percpu-refcount.c:114 at __percpu_ref_exit+0x77/0x110\n  Workqueue: iou_exit io_ring_exit_work\n  ...\n  BUG: KASAN: slab-use-after-free in rcu_cblist_dequeue+0xd3/0x120\n\nThe callback can't run before the thread exits anyway. Reject kernel\nthreads with -EPERM, as bpf_send_signal() does.",
-  "datePublished": "Dec 7, 2026, 1:37:38 AM",
-  "dateUpdated": "Dec 7, 2026, 1:37:38 AM",
+  "datePublished": "Dec 7, 2026, 3:31:16 AM",
+  "dateUpdated": "Dec 7, 2026, 3:31:17 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/32a49b6067e09f8f013e1d9d50332cebd84711ea",
     "https://git.kernel.org/stable/c/29907ceae7d5babfe47dc4018e8bb04f27ee6198",
-    "https://git.kernel.org/stable/c/3c625090b46b0d683112465a07d95bf5ff71174f"
+    "https://git.kernel.org/stable/c/3c625090b46b0d683112465a07d95bf5ff71174f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-143669"
   ],
   "aliases": [
+    "GHSA-q4c7-8g58-xc99",
     "CVE-2026-143669"
   ],
   "assigner": "Linux",
