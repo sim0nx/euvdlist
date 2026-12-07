@@ -2,14 +2,13 @@
   "id": "EUVD-2026-146231",
   "enisaUuid": "6b735316-a73e-33c0-9471-9a71adba6b2b",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: fix busy dentry and inode on unmount from late oplock break\n\nDuring unmount, cifs_kill_sb() flushes cifsoplockd_wq and deferredclose_wq\nbefore waiting on cifs_sb->outstanding_rreq for in-flight netfs I/O\nrequests to finish their cleanup_work in cifs_free_request().\n\nWhile cifs_kill_sb() is waiting on outstanding_rreq, any cifsFileInfo\nreferenced by an in-flight request (req->cfile) still has cfile->count >= 1\nand remains on tcon->openFileList. If the SMB server sends a lease or\noplock break for that file during this window, the demultiplex thread\n(cifsd) finds cfile on tcon->openFileList and calls\ncifs_queue_oplock_break(cfile), which takes a new reference on cfile and\nqueues cfile->oplock_break onto cifsoplockd_wq after cifsoplockd_wq was\nalready flushed:\n\n  Thread 1 (umount)      Thread 2 (cifsd)       Thread 3 (workers)\n  -----------------      ----------------       ------------------\n  cifs_kill_sb()\n  flush(cifsoplockd_wq)\n  flush(deferredclose_wq)\n  wait(outstanding_rreq)\n    [blocks: rreq == 1]\n                         SMB2 Lease Break\n                         finds cfile on list\n                         cifs_queue_oplock_break()\n                           queue(cifsoplockd_wq)\n                           cifsFileInfo_get(cfile)\n                           [cfile->count: 1 -> 2]\n                                                cifs_oplock_break()\n                                                  ihold(inode)\n                                                cifs_free_request()\n                                                  cifsFileInfo_put()\n                                                  [cfile->count: 2 -> 1]\n                                                  dec(outstanding_rreq)\n    [wakes: rreq == 0]\n  flush(serverclose_wq)\n  flush(fileinfo_put_wq)\n  kill_anon_super(sb)\n    -> generic_shutdown_super()\n       BUG: Dentry still in use (1)\n       VFS: Busy inodes after unmount!\n\nFurthermore, cifs_oplock_break() itself holds the inode via ihold() after\ndropping cfile and may initiate writeback via filemap_fdatawrite(),\nspawning new netfs I/O requests.\n\nFix this by counting queued oplock breaks in cifs_sb->outstanding_rreq\nfrom when cifs_queue_oplock_break() queues the work until\ncifs_oplock_break() finishes, so wait_var_event() in cifs_kill_sb() waits\nfor both in-flight I/O requests and any late oplock breaks to complete.",
-  "datePublished": "Dec 7, 2026, 3:30:38 AM",
-  "dateUpdated": "Dec 7, 2026, 3:30:38 AM",
+  "datePublished": "Dec 7, 2026, 1:27:16 AM",
+  "dateUpdated": "Dec 7, 2026, 1:31:52 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/2cdde4edb301dc4e8dfd3e6b4ebb15ecb6c85f12",
     "https://git.kernel.org/stable/c/58441721c22999829ef24a43185d7d8008adc85e",
-    "https://git.kernel.org/stable/c/a10ec8dba77799a0460a4b3dfcac040ac452a325",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143503"
+    "https://git.kernel.org/stable/c/a10ec8dba77799a0460a4b3dfcac040ac452a325"
   ],
   "aliases": [
     "CVE-2026-143503",

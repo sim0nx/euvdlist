@@ -2,15 +2,14 @@
   "id": "EUVD-2026-146142",
   "enisaUuid": "223ba174-d058-3eea-bdd2-ed4c058bd950",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nperf: Prevent duplicate sigtrap task work enqueue\n\nThe sigtrap handling in __perf_event_overflow() checks\nevent->pending_work before calling task_work_add(), but only sets\npending_work after the task work has been queued.\n\nThis leaves a window where an NMI can interrupt task_work_add() and\nre-enter __perf_event_overflow() for the same (software/tracepoint)\nevent. Since pending_work is still zero, the nested invocation can\nenqueue the same pending_task again.\n\nThe re-entrant call path looks like this:\n\n  __perf_event_overflow()\n    task_work_add()\n      <NMI>\n        __perf_event_overflow()\n          task_work_add()\n\nThe nested invocation may enqueue pending_task before the outer\ninvocation does. When the outer invocation resumes, it inserts the\nsame task work entry again, potentially creating a cycle in the task\nwork list.\n\nAs a result, perf_pending_task() may be executed repeatedly, leading\nto unbalanced event reference counting.\n\nFix this by atomically claiming pending_work with cmpxchg_local()\nbefore calling task_work_add(). This ensures that only one invocation\ncan enqueue the task work, even when another overflow occurs\nre-entrantly from an NMI.\n\nNotably: sigtrap events must be per-task, meaning that the there is no\nconcurrency, only re-entrancy.\n\n[peterz: clarify and rewrite]",
-  "datePublished": "Dec 7, 2026, 3:31:16 AM",
-  "dateUpdated": "Dec 7, 2026, 3:31:17 AM",
+  "datePublished": "Dec 7, 2026, 1:37:43 AM",
+  "dateUpdated": "Dec 7, 2026, 1:37:43 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/dd933f4d07d99ae53432b300bd229952a84ccc1d",
     "https://git.kernel.org/stable/c/fdd9379a1301951a8ffb8951b5335b4295b975c5",
     "https://git.kernel.org/stable/c/198c0d563279b2aaef2de60ad2ed5cc0632528f5",
-    "https://git.kernel.org/stable/c/e4c5112f01816b0ac6d74724545eca1195788c38",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-143674"
+    "https://git.kernel.org/stable/c/e4c5112f01816b0ac6d74724545eca1195788c38"
   ],
   "aliases": [
     "GHSA-vgpj-q6wf-jfgf",
