@@ -3,7 +3,7 @@
   "enisaUuid": "797dc32b-b412-3263-8887-6a3f1c0964ba",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: signal: protect regs->status RMW from concurrent preemption\n\n__fstate_clean() performs a non-atomic read-modify-write (RMW) on\ntask_pt_regs(current)->status to clear the FS bits. This RMW is\nunprotected - it runs with preemption enabled and IRQs on during\nsignal delivery (setup_rt_frame -> fstate_save) and sigreturn\n(restore_fp_state -> fstate_restore).\n\nIf a reschedule IPI or timer interrupt triggers preemption between\nthe load and store of this RMW, __switch_to_vector() calls\nriscv_v_vstate_set_restore() which modifies the VS bits of the\nsame regs->status. When the preempted task resumes, it stores back\nthe stale value captured before preemption, overwriting the VS\nupdate and restoring VS=DIRTY while TIF_RISCV_V_DEFER_RESTORE\nremains set - a combination that should never occur and leads to\nvector state corruption.\n\nThe race window:\n\n  __fstate_clean (signal path)      set_restore (schedule path)\n  -----------------------------     -----------------------------\n  ld  a0, regs->status  // VS=DIRTY, FS=DIRTY\n                                     <- preempted (reschedule IPI)\n                                     regs->status VS = INITIAL\n                                     set TIF_RISCV_V_DEFER_RESTORE\n                                     <- resumed\n  andi a0, ~FS\n  ori  a0, FS_CLEAN     // stale a0 still has VS=DIRTY\n  sd   a0, regs->status // overwrites VS=INITIAL with VS=DIRTY\n  -> result: VS=DIRTY + DEFER -> ANOMALY\n\nFix by adding preempt_disable/enable in fstate_save() and\nfstate_restore(), which covers the RMW in __fstate_clean(), and\naround the RMW in fstate_off(). Add fstate_{save,restore}_preempt_off()\nfor code that already runs with preemption disabled (the scheduler and\nkernel_mode_fpu).\n\nriscv_v_vstate_set_restore() has the identical hazard: it is called\nfrom __restore_v_state() (sigreturn path) with preemption enabled, and\nit can race the same way against the scheduler's own call to\nriscv_v_vstate_set_restore() for the same task in __switch_to_vector().\nWrap that call site with preempt_disable/enable as well.\n\nAdd WARN_ON_ONCE(preemptible()) to riscv_v_vstate_restore()\nto catch any future unprotected callers at development time.",
   "datePublished": "Dec 7, 2026, 1:27:59 AM",
-  "dateUpdated": "Dec 7, 2026, 1:34:14 AM",
+  "dateUpdated": "Dec 8, 2026, 12:08:20 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/f80542af3e1a57b4ce60c80ebbc7394d06e4c55e",
@@ -38,24 +38,14 @@
       "product_version": "patch: 6.18.67"
     },
     {
-      "id": "19b16fbc-c1ab-3221-aafa-debb9b9ac94f",
+      "id": "3b631105-d56c-3905-84fd-54d5b260ae8f",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.18.67"
-    },
-    {
-      "id": "2d93c470-a440-3b59-9fb4-bac63292f2b6",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <018fe0700c569b50465b27d68deee7e9157e8e5f"
+      "product_version": "patch: 0"
     },
     {
       "id": "3e35a182-eb34-3384-8a53-108b10f98ed6",
@@ -68,34 +58,44 @@
       "product_version": "patch: 7.4-rc4"
     },
     {
-      "id": "3ef5eaa5-c2ab-399f-8633-2b5e89f21660",
+      "id": "5bdc70db-0c96-361c-8b0c-a23ad52f2883",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <893dcade95f99e0b777d4cf787307636f2a735d6"
+      "product_version": "7df56cbc27e4239807b5d8860f79a7350d63a741 <018fe0700c569b50465b27d68deee7e9157e8e5f"
     },
     {
-      "id": "4a34896f-6114-3632-ab47-57c138a7b362",
+      "id": "8fcc7b5d-41e2-39e2-bc84-fe5ccbd9a75e",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.8"
+      "product_version": "6.8"
     },
     {
-      "id": "72500c1d-9913-3255-8c67-e4de4e7444f4",
+      "id": "c9b2ae13-ca9f-3a80-8575-6aa9763109fa",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <f80542af3e1a57b4ce60c80ebbc7394d06e4c55e"
+      "product_version": "7df56cbc27e4239807b5d8860f79a7350d63a741 <893dcade95f99e0b777d4cf787307636f2a735d6"
+    },
+    {
+      "id": "ee03977a-083b-3624-bf71-ed01b81736c1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7df56cbc27e4239807b5d8860f79a7350d63a741 <f80542af3e1a57b4ce60c80ebbc7394d06e4c55e"
     }
   ],
   "enisaIdVendor": [
