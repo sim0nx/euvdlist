@@ -1,0 +1,49 @@
+{
+  "id": "EUVD-2026-151641",
+  "enisaUuid": "0405cd66-3cb7-39f0-bd99-fbd17ff074ed",
+  "description": "The syscall verification handlers z_vrfy_hwinfo_get_reset_cause() and z_vrfy_hwinfo_get_supported_reset_cause() in drivers/hwinfo/hwinfo_handlers.c declare an uninitialized local uint32_t on the kernel stack, pass its address to the driver implementation, and then unconditionally copy it to the caller's user-space buffer with k_usermode_to_copy(), regardless of the implementation's return value.\n\nWhenever the implementation does not write the output, the stale stack contents are disclosed to user mode. This happens with the weak default implementations in drivers/hwinfo/hwinfo_weak_impl.c (which simply return -ENOSYS and are used on every platform whose hwinfo driver only supports device IDs, such as SAM, SAM0, i.MX RT, PSoC6 and Renesas RA), on driver error paths (e.g. hwinfo_andes.c), and in drivers that leave the value unset for unrecognized reset sources (e.g. hwinfo_cc13xx_cc26xx.c). Both functions are __syscalls requiring no kernel-object permission, so any user-mode thread on a CONFIG_USERSPACE build can trigger the leak repeatedly.\n\nEach call discloses 4 bytes of uninitialized supervisor-stack memory left over from earlier kernel execution on that thread's privileged stack, which may include kernel pointers or data processed in kernel mode. There is no integrity or availability impact. The fix zero-initializes both locals before calling the implementation.",
+  "datePublished": "Dec 9, 2026, 3:57:41 PM",
+  "dateUpdated": "Dec 9, 2026, 3:57:41 PM",
+  "baseScore": 3.3,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+  "references": [
+    "https://github.com/zephyrproject-rtos/zephyr/commit/b98e1c75d262ac57fc1e16ceaffece46e2ba8687",
+    "https://github.com/zephyrproject-rtos/zephyr/security/advisories/GHSA-9g2j-5v76-m6f3"
+  ],
+  "aliases": [
+    "CVE-2026-110174"
+  ],
+  "assigner": "zephyr",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1c4f742f-c468-3900-a327-584aa0dd176a",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "4.4.0 <4.5.0"
+    },
+    {
+      "id": "58053926-4a7f-3431-a77e-1d18313782df",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "2.7.0 <4.3.2"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "49e42189-6ef3-311c-aac7-7512ef53557e",
+      "vendor": {
+        "name": "zephyrproject"
+      }
+    }
+  ]
+}
