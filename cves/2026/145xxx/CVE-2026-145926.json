@@ -2,12 +2,11 @@
   "id": "EUVD-2026-152591",
   "enisaUuid": "e490894c-fb4b-3646-9c91-90e2190d3a4f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxen-netback: reset the hash configuration when the control ring goes away\n\nThe hash configuration (algorithm, hash types, key and mapping size) is\nset up by the frontend through the control ring, but it is kept when the\ncontrol ring is disconnected. xenvif_disconnect_ctrl() only flushes the\nhash cache, and only if a control ring was connected.\n\nWhether to provide a control ring is up to the frontend on every\nconnection: connect_ctrl_ring() simply skips it when the frontend has\nnot published \"ctrl-ring-ref\". If the frontend connects again without a\ncontrol ring and with more than one queue, xenvif_select_queue() keeps\nhashing packets with the old algorithm and hash types and populates the\nhash cache. Nothing flushes the cache when that connection goes away,\nbecause there is no control ring. When the frontend later connects with\na control ring again, xenvif_init_hash() finds a non-empty cache and\nhits BUG_ON(vif->hash.cache.count).\n\nThe configuration has outlived the control ring since the control\nprotocol was added. Commit c0fcded2e687 (\"xen-netback: only\ndeinitialized hash if it was initialized\") made the flush conditional on\na connected control ring, and commit a2288d4e3559 (\"xen-netback: don't\npopulate the hash cache on XenBus disconnect\") added the BUG_ON() that\nnow fires. With the stale algorithm, the backend also keeps passing hash\nvalues to a frontend that has not enabled hashing on the new connection.\n\nReset the hash configuration in xenvif_deinit_hash(), right after the\ncache has been flushed. In xenvif_disconnect_ctrl(), unbind the control\ninterrupt before calling xenvif_deinit_hash(), so that no control\nrequest still being handled can set the configuration again. A\nconnection without a control ring then no longer hashes packets into\nthe cache, and the cache is empty when the next control ring is\nconnected.\n\nThis is XSA-547.",
-  "datePublished": "Dec 10, 2026, 9:32:33 AM",
-  "dateUpdated": "Dec 10, 2026, 9:32:33 AM",
+  "datePublished": "Dec 10, 2026, 8:51:15 AM",
+  "dateUpdated": "Dec 10, 2026, 8:51:15 AM",
   "baseScore": 0.0,
   "references": [
-    "https://git.kernel.org/stable/c/d369d8cad458e6d1cc66b92a3f9e03c7286b7b45",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-145926"
+    "https://git.kernel.org/stable/c/d369d8cad458e6d1cc66b92a3f9e03c7286b7b45"
   ],
   "aliases": [
     "GHSA-726c-3qv6-rr5p",
