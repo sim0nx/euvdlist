@@ -1,0 +1,50 @@
+{
+  "id": "EUVD-2026-156133",
+  "enisaUuid": "37e8bab7-c1e4-3d46-b0ae-be909d1952cb",
+  "description": "ptp_msg_alloc() in subsys/net/lib/ptp/msg.c allocates every PTP message from a fixed k_mem_slab (CONFIG_PTP_MSG_POLL_SIZE, 10 by default) with K_FOREVER. Allocations and the release of retained messages both happen on the single PTP thread. If the pool is empty, the thread blocks in the allocation and nothing else can free a block, so it deadlocks. The NULL/fault handling in every caller is dead code.\n\nReceived Announce messages are retained in the foreign timeTransmitter records. ptp_port_add_foreign_tt() keeps up to three per sender, and CONFIG_PTP_FOREIGN_TIME_TRANSMITTER_RECORD_SIZE defaults to 5 records. ptp_port_best_foreign() does not reliably release records that compare worse. An unauthenticated sender on the PTP UDP ports 319/320, either multicast or unicast to the device, can therefore send Announces from a handful of spoofed source port identities. Those messages fill the pool, and the next allocation in ptp_port_event_gen() or on any transmit path blocks forever.\n\nThe PTP stack then stops permanently: it sends no Announce, Sync or Delay messages and does no further receive processing until the device is rebooted, even after the attacker stops sending. Other threads are unaffected. The fix allocates with K_NO_WAIT, so the receive path reports a port fault, and the port reset releases the retained messages.",
+  "datePublished": "Dec 14, 2026, 10:55:33 PM",
+  "dateUpdated": "Dec 14, 2026, 10:55:33 PM",
+  "baseScore": 7.5,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+  "references": [
+    "https://github.com/zephyrproject-rtos/zephyr/commit/cf34a95251527294c22f725d78e2cfa8398fdada",
+    "https://github.com/zephyrproject-rtos/zephyr/commit/62f05dec64aebaf2d377d17c66edc68837bed51e",
+    "https://github.com/zephyrproject-rtos/zephyr/security/advisories/GHSA-fxj5-w8m7-8hqq"
+  ],
+  "aliases": [
+    "CVE-2026-112928"
+  ],
+  "assigner": "zephyr",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "a4ce3c86-550c-3729-9caa-84e5dd1a03c6",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "3.7.0 <4.3.2"
+    },
+    {
+      "id": "dae3b1ce-3000-30a2-9dab-0aa374e5bf54",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "4.4.0 <4.5.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "69f5650b-73e3-3eed-83ec-5f6559bcced3",
+      "vendor": {
+        "name": "zephyrproject"
+      }
+    }
+  ]
+}
