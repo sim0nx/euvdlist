@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158401",
   "enisaUuid": "f04e7def-fdb2-3d26-9bbc-6f41bb9f3da8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/mmzone: read each zoneref slot once when filtering by nodemask\n\n__next_zones_zonelist() tests a slot's zone for NULL, then reads the\nslot again to look up the zone's node. Offlining a zone's last block\nrebuilds the zonelists in place, so the second read can return the\nterminator:\n\n  CPU 0                             CPU 1\n  __next_zones_zonelist(nodemask)\n    zonelist_zone(slot 1) = NORMAL\n                                    offline_pages()\n                                      build_all_zonelists()\n                                        [MOVABLE, NORMAL, NULL]\n                                        -> [NORMAL, NULL]\n    zref_in_nodemask(slot 1)\n      zone_to_nid(NULL)\n\nCurrent GCC and clang merge the two reads, but nothing requires it.\nWith mm/mmzone.o built with -fno-inline -fno-ipa-sra, holding a\nnodemask allocation between the reads while the node's last movable\nblock goes offline oopses every time:\n\n  BUG: kernel NULL pointer dereference, address: 0000000000000060\n  RIP: 0010:zone_to_nid+0x0/0x10\n  Call Trace:\n   zref_in_nodemask+0x9/0x20\n   __next_zones_zonelist+0x23/0x70\n   prepare_alloc_pages.constprop.0+0x16c/0x190\n   __alloc_frozen_pages_noprof+0xaf/0x330\n\nRead the slot once and test that zone. A NULL zone still ends the walk.\nTo achieve that, rename zref_in_nodemask() to zone_in_nodemask() and\npass a zone instead of zoneref pointer.",
-  "datePublished": "Dec 16, 2026, 3:17:41 PM",
-  "dateUpdated": "Dec 16, 2026, 3:17:41 PM",
+  "datePublished": "Dec 16, 2026, 6:33:03 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:04 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/74e3a3b790f64f5aaa136d33bb5a148063cc6882",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/542c8f5a25a794d17191ebdea5986894f5d439e4",
     "https://git.kernel.org/stable/c/9fd3d9e3c8085f496941b9b97cd5702f7fa55fd3",
     "https://git.kernel.org/stable/c/5c9c3f7591547ecc8414fbf966183864bddd7b64",
-    "https://git.kernel.org/stable/c/e55119ab611a0e47595db7e1d2ac1e69f7a73ff0"
+    "https://git.kernel.org/stable/c/e55119ab611a0e47595db7e1d2ac1e69f7a73ff0",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-145945"
   ],
   "aliases": [
-    "CVE-2026-145945"
+    "CVE-2026-145945",
+    "GHSA-95gc-5rxj-vprr"
   ],
   "assigner": "Linux",
   "epss": 0.0,

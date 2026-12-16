@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158436",
   "enisaUuid": "0dbb2a10-bd66-34e8-b1a9-f9a546d0c3ba",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/mediatek: dsi: Don't let a signal cut the IRQ wait short\n\nmtk_dsi_wait_for_irq_done() waits for the DSI IRQ with\nwait_event_interruptible_timeout(). If it returns early, for example\nwith -ERESTARTSYS when a signal is pending, both callers still treat the\ncommand as done, because they only handle a return value of 0 as a\nfailure.\n\nOn an MT8196 board this led to a hard lockup during shutdown. The wait\nreturned before the IRQ arrived, the panel disable sequence went on and\nrestarted video mode, and the late CMD_DONE interrupt was then handled\nby mtk_dsi_irq(). The handler writes RACK and loops until DSI_BUSY\nclears, but DSI_BUSY stays set while video mode is running, so the CPU\nnever leaves the handler until the watchdog fires. Forcing the wait to\nreturn early reproduces the lockup every time, and it no longer\nhappens once the wait cannot return early.\n\nThe wait synchronises the driver with the hardware, and it is bounded by\nits timeout. Use wait_event_timeout() so that it only ends on the IRQ or\nthe timeout.\n\nwake_up_interruptible() cannot wake a task in uninterruptible sleep, so\nswitch mtk_dsi_irq() to wake_up(). Without it every wait would last\nuntil its timeout.",
-  "datePublished": "Dec 16, 2026, 4:02:23 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:23 PM",
+  "datePublished": "Dec 16, 2026, 6:33:38 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:39 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9bfb51de9f8dae1ba2b1e091749d0a31b14ae2c7",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/fe11c2c23a629b8c253a9435994e1959e6ffc00c",
     "https://git.kernel.org/stable/c/39a030dfa096f5518332dd566de6e800f6f93604",
     "https://git.kernel.org/stable/c/b3b20c3f85cfa974d81fcb3a038f166e6d446a66",
-    "https://git.kernel.org/stable/c/fae85bb910f1c5c70d49d7d72e699ee1783902eb"
+    "https://git.kernel.org/stable/c/fae85bb910f1c5c70d49d7d72e699ee1783902eb",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146077"
   ],
   "aliases": [
+    "GHSA-cv54-v973-87h7",
     "CVE-2026-146077"
   ],
   "assigner": "Linux",

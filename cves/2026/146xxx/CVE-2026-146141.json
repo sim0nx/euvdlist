@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158500",
   "enisaUuid": "1e838eed-9029-3e69-ba53-914a76ea2e87",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: RFCOMM: Fix slab-use-after-free in rfcomm_dev_add()\n\n__rfcomm_dev_add() inserts the newly allocated struct rfcomm_dev into\nrfcomm_dev_list and releases rfcomm_dev_lock while holding only the\ninitial tty_port reference. Back in rfcomm_dev_add(), the device is\nregistered with tty_port_register_device() and further initialized\n(dev->tty_dev assignment, reparenting, drvdata, sysfs attributes, and\nreading dev->id).\n\nWhen RFCOMM_RELEASE_ONHUP is set, a concurrent task can open and close\nthe RFCOMM TTY device as soon as it becomes visible on rfcomm_dev_list.\nrfcomm_tty_install() takes over the initial reference by setting\nRFCOMM_TTY_OWNED, and rfcomm_tty_cleanup() drops it to zero, freeing\ndev via rfcomm_dev_destruct() while rfcomm_dev_add() is still running:\n\n  BUG: KASAN: slab-use-after-free in rfcomm_dev_add\n  Write of size 8 at addr ffff88800e85b3e0 by task rfcomm_uaf_poc/179\n\nHold an extra tty_port reference in __rfcomm_dev_add() before dropping\nrfcomm_dev_lock, and release it at the end of rfcomm_dev_add() after\ncaching dev->id. On the tty_port_register_device() failure path, use\ntest_and_set_bit(RFCOMM_TTY_OWNED, &dev->status) before dropping the\ninitial reference to match __rfcomm_release_dev() and prevent a leak or\ndouble-put if a concurrent open took ownership.",
-  "datePublished": "Dec 16, 2026, 4:02:57 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:57 PM",
+  "datePublished": "Dec 16, 2026, 6:33:53 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:54 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/453907455fcf84c6c4791f9857537b441ac20cac",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/6d1af69bdf8569d1dc1a41af6b049d4f9b42bf1f",
     "https://git.kernel.org/stable/c/036bdb64780ec667f510bbac74e2c8c456e87f06",
     "https://git.kernel.org/stable/c/4595eec52c24a193259c97224075ca0d8735c54a",
-    "https://git.kernel.org/stable/c/cc0b0a62cbdec439eb67fd94dd6e7e2c061c62eb"
+    "https://git.kernel.org/stable/c/cc0b0a62cbdec439eb67fd94dd6e7e2c061c62eb",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146141"
   ],
   "aliases": [
-    "CVE-2026-146141"
+    "CVE-2026-146141",
+    "GHSA-5242-3mwf-8r7r"
   ],
   "assigner": "Linux",
   "epss": 0.0,

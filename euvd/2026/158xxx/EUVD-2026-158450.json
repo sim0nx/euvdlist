@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158450",
   "enisaUuid": "ba901225-5d97-3b72-beeb-8c11401df559",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvlan: drop the promisc/allmulti references on the real device on delete\n\nSince commit 27b918007d96 (\"net: vlan: don't propagate flags on open\"),\nvlan_dev_change_rx_flags() passes IFF_PROMISC and IFF_ALLMULTI changes\non to the real device whether or not the VLAN device is up, and\nvlan_dev_open()/vlan_dev_stop() no longer take or drop those references.\nNothing drops them when the VLAN device is deleted, so the real device\nstays promiscuous or allmulti for good:\n\n  ip link add link veth0 name vlan10 type vlan id 10\n  ip link set vlan10 promisc on\n  ip link del vlan10\n  ip -d link show veth0    # promiscuity 1\n\nDrop them in vlan_dev_uninit(). The device flags are still set there,\nand no instance lock is held, so this does not bring back the recursive\nlocking that the commit above removed.\n\nAfter that, stop passing flag changes on to the real device. When a\nVLAN and a VLAN stacked on it are deleted in one batch\n(\"ip link del group N\"), the upper VLAN's vlan_dev_uninit() can run\nafter the lower one's and clear its IFF_PROMISC or IFF_ALLMULTI, which\nwould drop the real device's reference a second time.",
-  "datePublished": "Dec 16, 2026, 4:02:30 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:30 PM",
+  "datePublished": "Dec 16, 2026, 6:33:40 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:40 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/07a80d34529b208e23bbb2ea609881b763f47362",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/151d17f744dc91c05de476828ab9a4ccaa9d7df8",
     "https://git.kernel.org/stable/c/38a025514426fed46d8aa1531f0ca6ab2a3ce1dc",
     "https://git.kernel.org/stable/c/3bbc5bb98e27f8d7a892a29b020b2b35a1397b87",
-    "https://git.kernel.org/stable/c/04ca6fe63d63bafec1e97c187c108f2ddf2328ce"
+    "https://git.kernel.org/stable/c/04ca6fe63d63bafec1e97c187c108f2ddf2328ce",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146091"
   ],
   "aliases": [
+    "GHSA-w84p-2c5j-whp4",
     "CVE-2026-146091"
   ],
   "assigner": "Linux",

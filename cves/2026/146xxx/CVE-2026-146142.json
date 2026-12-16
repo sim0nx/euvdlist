@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158501",
   "enisaUuid": "93c5a947-bf9b-316c-a4a6-e716088344d8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: hci_sync: invoke destroy callbacks outside lock\n\nhci_cmd_sync_clear() cancels queued command-sync entries while holding\ncmd_sync_work_lock. Cancellation invokes entry->destroy(), and\nadd_ext_adv_params_complete() takes hdev->lock. In the opposite direction,\nle_conn_complete_evt() holds hdev->lock while hci_update_passive_scan()\nqueues work and acquires cmd_sync_work_lock. This creates the circular\nlocking dependency reported by lockdep during controller teardown.\n\nDetach the queued entries to a local list under cmd_sync_work_lock, then\nrun the cancellation callbacks after releasing the mutex. This keeps\nqueue updates serialized without invoking callbacks under the mutex.\n\nTesting:\n- Lockdep-enabled QEMU baseline: reproducer completed twice and emitted\n  the circular-locking warning once.\n- Patched QEMU kernel: reproducer completed five times with no such\n  warning.\n- Bluetooth ECDH and SMP self-tests passed in both kernels.\n- Both kernels built; baseline build logged a timestamp clock-skew\n  warning. checkpatch.pl --strict reported no errors or warnings.",
-  "datePublished": "Dec 16, 2026, 4:02:58 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:58 PM",
+  "datePublished": "Dec 16, 2026, 6:33:53 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:54 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/838f20820dc30d74d41fdc47af9f0b1396ebd442",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/0fde707326eac662fa707421a1926dca36fc6b4c",
     "https://git.kernel.org/stable/c/781bfb5719fde432a920bc0938b270ca013fa2fe",
     "https://git.kernel.org/stable/c/54518c1aa9d341ef63d4f0ddeb888504024fdb7d",
-    "https://git.kernel.org/stable/c/f99caa0d2467c1b7f467a8acb8fc8dd006e48a8f"
+    "https://git.kernel.org/stable/c/f99caa0d2467c1b7f467a8acb8fc8dd006e48a8f",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146142"
   ],
   "aliases": [
+    "GHSA-h3f7-364p-gc2p",
     "CVE-2026-146142"
   ],
   "assigner": "Linux",

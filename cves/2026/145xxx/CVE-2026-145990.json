@@ -2,14 +2,16 @@
   "id": "EUVD-2026-158619",
   "enisaUuid": "2f31b56c-a1f4-3ee3-9798-ada104a579ef",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: typec: tcpm: don't wait for the VDM discovery work\n\nmod_vdm_discovery_cancel_delayed_work() calls kthread_cancel_work_sync()\nwith port->lock held, and tcpm_vdm_discovery_work() starts by taking\nthat lock.  This is fine as long as the caller runs on the kthread\nworker of the port, like the work.  But tcpm_reset_port() is also\nreached from tcpm_tcpc_reset(), which tcpci_irq() calls from its\ninterrupt thread.  If the work is running, it waits for the lock while\nthe holder of the lock waits for the work.\n\nUse a flag instead, protected by port->lock, which is set when the work\nis scheduled and cleared when it is cancelled.  The work returns at once\nif the flag is not set.\n\ntcpm_unregister_port() calls tcpm_reset_port() after it has destroyed\nthe worker.  Commit 98d00deb6ae4 (\"usb: typec: tcpm: fix use-after-free\nof the kthread worker on port unregister\") put a test of port->wq in\nfront of the cancel for that case.  Nothing is cancelled any more, so\nthe test goes.",
-  "datePublished": "Dec 16, 2026, 4:01:35 PM",
-  "dateUpdated": "Dec 16, 2026, 4:01:35 PM",
+  "datePublished": "Dec 16, 2026, 6:33:16 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:16 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0fd18a41afcbc500604495cffe8a36805e975a49",
-    "https://git.kernel.org/stable/c/b1c46affc9961efabd8548013cd4197688ee489e"
+    "https://git.kernel.org/stable/c/b1c46affc9961efabd8548013cd4197688ee489e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-145990"
   ],
   "aliases": [
+    "GHSA-h8vh-rw3j-pxxw",
     "CVE-2026-145990"
   ],
   "assigner": "Linux",

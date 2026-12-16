@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158621",
   "enisaUuid": "15d4c10a-9551-398f-b0cb-c234ed0721b9",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: renesas_usbhs: link URBs with interrupts disabled\n\nusb_hcd_link_urb_to_ep() and usb_hcd_unlink_urb_from_ep() are to be\ncalled under the lock of the host controller driver, with interrupts\ndisabled. They take hcd_urb_list_lock with a plain spin_lock().\n\nusbhsh_urb_enqueue() calls the first one without any lock, with\ninterrupts enabled if the URB was submitted from process context.\nusbhsh_queue_done() calls the second one, mostly from the interrupt\nhandler of the controller.\n\nThe host mode is used on a uniprocessor board, where the spinlock is\nnothing. There the interrupt for a finished URB can come in the middle of\nthe list_add_tail() for the next URB of the same endpoint, and its\nlist_del_init() leaves the list of the endpoint corrupted. On an SMP\nkernel the CPU would wait for itself instead.\n\nusbhsh_queue_done() is also called from usbhsh_urb_dequeue() with\ninterrupts enabled.\n\nTake the lock of the driver around both calls.",
-  "datePublished": "Dec 16, 2026, 4:01:36 PM",
-  "dateUpdated": "Dec 16, 2026, 4:01:36 PM",
+  "datePublished": "Dec 16, 2026, 6:33:17 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:17 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/f071106660b2b43788c116a22c309fd499a76d1a",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/0536596654785c3479f82b4d79b01c965ef425bc",
     "https://git.kernel.org/stable/c/61abac047b131133cd109e1b5b2c65176793e30e",
     "https://git.kernel.org/stable/c/6e4e797d0adf3b8aa4e8f86d1084a5811d60d755",
-    "https://git.kernel.org/stable/c/7b7f7dd39b967156dfbd49631a8ca3ff641b3653"
+    "https://git.kernel.org/stable/c/7b7f7dd39b967156dfbd49631a8ca3ff641b3653",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-145992"
   ],
   "aliases": [
+    "GHSA-2whq-prcx-29pm",
     "CVE-2026-145992"
   ],
   "assigner": "Linux",

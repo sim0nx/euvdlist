@@ -2,18 +2,20 @@
   "id": "EUVD-2026-158452",
   "enisaUuid": "72a387f3-b6f0-3fd9-8f0d-c7d66ebe8edb",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/mlx5e: TC, Fix parse_attr leak on branch attr alloc failure\n\nalloc_branch_attr() gets the branch attribute from\nmlx5e_clone_flow_attr_for_post_act(), which also allocates its\nparse_attr. When the branch action cannot be offloaded, the error path\nfrees the attribute but not its parse_attr, leaking it.\n\nThis happens, for example, when a police action's conform and exceed\nactions are both jumps: the exceed action fails with \"Cannot offload\nflows with nested jumps\".\n\nFree the parse_attr too.\n\nFound by LLM-assisted code inspection, while reviewing a fix for a\ndouble free on the same error path.\n\nReproduced on ConnectX-6 Dx in switchdev mode, with kmemleak, by\nfailing 50 times to offload such a filter on the uplink representor:\n\n  tc filter add dev $UPLINK ingress protocol ip flower skip_sw \\\n          dst_ip 192.0.2.2 action police rate 1mbit burst 20k \\\n          conform-exceed jump 1 / jump 1 action pass action drop\n\nWithout this patch, kmemleak reported 29 unreferenced 4096-byte\nobjects, all allocated by mlx5e_clone_flow_attr_for_post_act() from\nalloc_branch_attr(). With it, kmemleak reported none.",
-  "datePublished": "Dec 16, 2026, 4:02:32 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:32 PM",
+  "datePublished": "Dec 16, 2026, 6:33:40 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:41 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e48292e127bd524fc76e54411ad017dce4d68108",
     "https://git.kernel.org/stable/c/5886d6ba355badd26c7e1a75f28a2548542ff21b",
     "https://git.kernel.org/stable/c/64772864a9f7af2970b8043295c0cc7a3317d7df",
     "https://git.kernel.org/stable/c/07837787e5e7039f4970ef04b4fefeab729dd651",
-    "https://git.kernel.org/stable/c/ce0791c3406eebf7e969c635da3b2feb30c302b5"
+    "https://git.kernel.org/stable/c/ce0791c3406eebf7e969c635da3b2feb30c302b5",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146093"
   ],
   "aliases": [
-    "CVE-2026-146093"
+    "CVE-2026-146093",
+    "GHSA-478q-96c7-f44x"
   ],
   "assigner": "Linux",
   "epss": 0.0,

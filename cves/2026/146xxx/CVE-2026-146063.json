@@ -2,14 +2,16 @@
   "id": "EUVD-2026-158421",
   "enisaUuid": "20ed5551-da1f-3084-b634-c6a48b78d6a0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Destroy inode storage after an RCU grace period\n\nBPF inode storage hits a use-after-free on the inode if an RCU path walk\ncreates an element after security_inode_free().\n\nbpf_local_storage_destroy() expects that BPF programs and syscalls can no\nlonger add or delete elements. But bpf_inode_storage_free() calls it from\nsecurity_inode_free(), and an RCU path walk can still run a BPF LSM\nprogram on that inode until a grace period has passed:\n\n    RCU path walk                       evict()\n    =============                       =======\n    security_inode_permission()\n                                        security_inode_free()\n                                          bpf_inode_storage_free()\n      bpf_inode_storage_get(F_CREATE)\n        storage->owner = inode\n                                        call_rcu(i_callback)\n\nbpf_local_storage_map_free() later dereferences the stale storage->owner.\n\nThe fix used here is to destroy the storage from the\ninode_free_security_rcu() hook, and to make the LSM blob its owner.",
-  "datePublished": "Dec 16, 2026, 4:02:15 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:15 PM",
+  "datePublished": "Dec 16, 2026, 6:33:34 PM",
+  "dateUpdated": "Dec 16, 2026, 6:33:34 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/93aa8823bb59a5ef40ca67f1eea408b4ef6973f0",
-    "https://git.kernel.org/stable/c/f6f85b59efbda05fcc03472f57012759879f9875"
+    "https://git.kernel.org/stable/c/f6f85b59efbda05fcc03472f57012759879f9875",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146063"
   ],
   "aliases": [
+    "GHSA-9gx8-v6vj-jf4g",
     "CVE-2026-146063"
   ],
   "assigner": "Linux",

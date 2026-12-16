@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158535",
   "enisaUuid": "a0bb690d-882c-3c07-a911-b0468f5ac254",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nUSB: cdc-acm: refuse writes after disconnect\n\nCommit 7fb57a019f94 (\"USB: cdc-acm: Fix potential deadlock (lockdep\nwarning)\") stopped clearing acm->dev in acm_disconnect() and replaced\nACM_READY() with acm->disconnected, but left the write path checking\n!acm->dev and dropped the disconnect check from acm_tty_write_room().\nBecause acm_disconnect() frees the write buffers with\nusb_free_coherent() and acm_probe() only pins acm->control, a late\nacm_tty_write() call dereferences freed memory.\n\nThis can happen when a CDC-ACM device disconnects while a file\ndescriptor remains open with a line discipline such as mctp-serial\nattached. Hangup closes the line discipline, but a subsequent reopen of\nthe hung-up TTY calls tty_reopen() -> tty_ldisc_reinit() from the saved\nc_line before acm_tty_open() fails with -ENODEV. Because the original\ndescriptor keeps tty->count non-zero, the reinitialized mctp-serial\ninstance stays attached and faults in memcpy() inside acm_tty_write() on\nthe freed wb->buf when transmitting.\n\nPin acm->data alongside acm->control until acm_port_destruct() so the\nunlocked dev_vdbg() in acm_tty_write() stays valid across disconnect,\ncheck acm->disconnected at the start of the write_lock critical section,\nreport zero room in acm_tty_write_room() once disconnected, and set\nacm->disconnected under write_lock in acm_disconnect() so any concurrent\nwriter finishes before the URBs are poisoned and the buffers are freed.",
-  "datePublished": "Dec 16, 2026, 4:03:17 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:17 PM",
+  "datePublished": "Dec 16, 2026, 6:34:01 PM",
+  "dateUpdated": "Dec 16, 2026, 6:34:02 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/5cc3ff361f44fdda3d66d95e3c149dc4f2ffee2d",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/2b23d89862b44766cec0f55c976e64e21837a6da",
     "https://git.kernel.org/stable/c/5be0feb98a5d730a78143b3709b21ea5e517162c",
     "https://git.kernel.org/stable/c/e054edce8b3b8b150cf3e91defb48ec673da624c",
-    "https://git.kernel.org/stable/c/b92566b2648c5661a571f693336dba7a32d5dc3b"
+    "https://git.kernel.org/stable/c/b92566b2648c5661a571f693336dba7a32d5dc3b",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146176"
   ],
   "aliases": [
-    "CVE-2026-146176"
+    "CVE-2026-146176",
+    "GHSA-qx43-r8cq-hcqw"
   ],
   "assigner": "Linux",
   "epss": 0.0,
