@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-158554",
+  "enisaUuid": "c8feea72-81d9-3414-948d-7d57699d052b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/hugetlb: fix mremap() racing with page migration\n\nMigration of anon hugetlb folios walks the anon_vma, so the file's\ni_mmap_rwsem does not serialize it against move_hugetlb_page_tables().\n\nThere are various issues with that. Most importantly, move_huge_pte()\nreleases both page table locks before the TLB is flushed. Migration can\nthen find the destination entry and finish migration, reusing the old\nfolio while the TLB still has entries cached.\n\nHold the anon_vma write lock across the move and the final TLB flush.\nThis also prevents concurrent rmap walks from missing entries moved\nduring rollback.\n\nWhen we must allocate a destination page table, flush the TLB before\ndropping the anon_vma lock, then reacquire it after allocation.\n\nDropping the lock only works around lockdep: hugetlb folios are not\nreclaimed or migrated by allocation compaction, but their anon_vmas\nshare the lock class used by ordinary anonymous memory. Having a\nseparate lock class for hugetlb's anon_vma (like already done for\ni_mmap_rwsem via hugetlbfs_i_mmap_rwsem_key) requires more thought.\n\nThere is a concern that this can block page migration of anonymous\nfolios quite a while ... which is not really different to what happens\nto page-cache folios today. If ever a problem, we can temporarily\nrelease the lock.\n\nSo let's keep it simple for now.\n\nIt is a shame that hugetlb has to implement everything core-mm implements\nin a different way that just screams for problems.\n\n\n mm/hugetlb.c |   21 ++++++++++++++++++++-\n 1 file changed, 20 insertions(+), 1 deletion(-)",
+  "datePublished": "Dec 16, 2026, 4:03:28 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:28 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/81f976ffb7b603f70fe423c5491029b2911b63a5",
+    "https://git.kernel.org/stable/c/f55efada8e10705dc728eb53e26f6f5892542b90",
+    "https://git.kernel.org/stable/c/85116c717048209559c178dfd3e449bf263cb6a1",
+    "https://git.kernel.org/stable/c/1937e35b685addf6c1fdfb42a0cff65918cbc7f8",
+    "https://git.kernel.org/stable/c/39e0ae8bf7291d0ab46b2323acb927dd132ce6ca"
+  ],
+  "aliases": [
+    "CVE-2026-146195"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "05dab7ff-7e92-3ebd-b1fa-b11bae880967",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "104329f2-b477-324d-9d54-9340b5b8db83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "11eba997-0a4e-3457-bdc5-29977159eaa2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "2c253560-ec8e-30ba-b69b-383224b0ef94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <39e0ae8bf7291d0ab46b2323acb927dd132ce6ca"
+    },
+    {
+      "id": "2e6a329d-ed85-3205-91f7-6b32d1b7e87b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "39c7a195-6dbd-3a64-b253-6c966a63440a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <81f976ffb7b603f70fe423c5491029b2911b63a5"
+    },
+    {
+      "id": "4a9b1a4a-401f-31df-b965-79ddd9acc585",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <85116c717048209559c178dfd3e449bf263cb6a1"
+    },
+    {
+      "id": "4e2181b7-870a-374f-b135-7b6a409cf40e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <f55efada8e10705dc728eb53e26f6f5892542b90"
+    },
+    {
+      "id": "98cf319f-a2fd-34ec-a9c7-e6fa3d0c70c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.16"
+    },
+    {
+      "id": "b561c4cb-3ca2-3f10-af5e-f9d61a0e53a7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "c8c39a50-9016-3952-ae5c-f319dd3b0676",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "f9a9a9df-8d23-3cc8-b086-6895e1e01068",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <1937e35b685addf6c1fdfb42a0cff65918cbc7f8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "81bdb506-34ac-3f27-8df5-107574c096b9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

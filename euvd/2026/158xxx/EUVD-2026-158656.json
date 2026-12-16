@@ -1,0 +1,270 @@
+{
+  "id": "EUVD-2026-158656",
+  "enisaUuid": "da9254d0-c9f0-3b80-964e-aae939ef8978",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nselinux: reject a 65535-byte xfrm context that ctx_len cannot hold\n\nCommit 86c8db86af43 (\"selinux: fix selinux_xfrm_alloc_user() to set\ncorrect ctx_len\") made ctx_len count the terminating NUL. ctx_len is a\n__u16 and selinux_xfrm_alloc_user() only rejects str_len >= PAGE_SIZE.\nWith 64K pages, str_len = 65535 passes, and ctx_len = str_len + 1 wraps\nto 0 (kmalloc_flex() stores the same truncated value first).\n\nctx_str[] is __counted_by(ctx_len), so the following memcpy() of\nstr_len bytes is checked against a buffer of size 0. With\nCONFIG_FORTIFY_SOURCE this ends in __fortify_panic():\n\n  memcpy: detected buffer overflow: 65535 byte write of buffer size 0\n  kernel BUG at lib/string_helpers.c:1044!\n  ...\n   selinux_xfrm_state_alloc+0x18/0x24\n   security_xfrm_state_alloc+0x3c/0x6c\n\nThe memory written stays inside the allocation (65536 bytes for the\nstring); without FORTIFY_SOURCE the context is stored with ctx_len 0.\n\nA user context of 65535 bytes can reach this hook through PF_KEY\n(af_key.c only limits sadb_x_ctx_len to PAGE_SIZE); the xfrm netlink\npath cannot, because there uctx->len (a __u16) includes the header.\n\nReject a str_len that does not leave room for the NUL in ctx_len.\n\nFound while surveying callers of kmalloc_flex() whose __counted_by()\ncounter is narrower than the count, with the help of an AI coding\nassistant (Claude); I reviewed the analysis and the fix. Tested on\nv7.4-rc2, arm64 with ARM64_64K_PAGES, FORTIFY_SOURCE and SELinux, under\nQEMU (GCC 15.2.0), with a KUnit case that passes a 65535-byte context to\nsecurity_xfrm_state_alloc(): the unpatched kernel hits the BUG above,\nthe patched one returns -ENOMEM. The PF_KEY path itself was not\nexercised.",
+  "datePublished": "Dec 16, 2026, 4:01:55 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:55 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/81fd17c03294a9fada6e645fcb8b160140a56146",
+    "https://git.kernel.org/stable/c/13d461036c9da30d8c7992dd47f1f30c91f4c5ca",
+    "https://git.kernel.org/stable/c/cbd73d7a06a2ead972805af2387f281696eb2fa7",
+    "https://git.kernel.org/stable/c/64b34aa88b619a8e586b4c4d5053c4f4d741f626",
+    "https://git.kernel.org/stable/c/ccdf17db1bca87a0a8cce47d51a3cb21290b8536"
+  ],
+  "aliases": [
+    "CVE-2026-146026"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0484d068-e89c-38f2-a973-0adee145aac1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.186 <5.16"
+    },
+    {
+      "id": "0a031667-bb50-3723-a20a-eae1fdcd5506",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "0a103a2f-5ce7-30ce-a7b3-1196448fd04a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86c8db86af43f52f682e53a0f2f0828683be1e52 <64b34aa88b619a8e586b4c4d5053c4f4d741f626"
+    },
+    {
+      "id": "11122dbf-a2e8-3b16-bbc9-01acf33fc33e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "226f7fe7-122e-3acd-86f6-8684dc96f590",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "85d98254ea187b24280e3102a5e03363ff09e717"
+    },
+    {
+      "id": "290dd11c-d0da-3b34-9313-0ebd554afb5f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a21966e594ecc7d30421df0e1e336516ef0f9ee5"
+    },
+    {
+      "id": "29e19517-85eb-3af2-823f-1b3ab8fda1cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.95 <6.6.165"
+    },
+    {
+      "id": "2addf60d-47fe-3e6a-9d54-0d90e9ae6611",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.16"
+    },
+    {
+      "id": "2bc10c3b-1904-3c9d-b7f7-0ea0a265588d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.142 <6.2"
+    },
+    {
+      "id": "2fbbab07-e69f-3409-a03d-684d30ad7eba",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "210a7737031f06e1ea93297c88ede9a43c55a4d6"
+    },
+    {
+      "id": "36115adc-35b0-3875-9a96-d18216dd4b3f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2753481c40af6feb897944369dd1279d7e2596d5 <81fd17c03294a9fada6e645fcb8b160140a56146"
+    },
+    {
+      "id": "54b1f575-4b5e-35f1-8aaa-0a4b7dea7a9c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "60c1f177-7221-3dfc-b244-eda253b8465e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "77ce73fc-e997-349d-8c9f-f4880ad1f838",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e825daf0b2b1da827ed28cd795c9e80dc34f6ede"
+    },
+    {
+      "id": "83c10c77-0ca8-370b-b1dd-fcfab5f053a7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6500f360a435256e77a5ee8792db81c86438bc97"
+    },
+    {
+      "id": "8737c494-7b28-3e40-a625-f64e02b7d8da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4.295 <5.5"
+    },
+    {
+      "id": "87e0cb4f-2070-3e41-895a-85a1e9e20a63",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86c8db86af43f52f682e53a0f2f0828683be1e52 <cbd73d7a06a2ead972805af2387f281696eb2fa7"
+    },
+    {
+      "id": "b1d31ae3-e179-3af0-951e-ce7fb526592e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.15.4 <6.16"
+    },
+    {
+      "id": "bb155b70-ade1-3aff-ade4-c87b86821eb9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "e5c55bac-9484-3876-bfd7-b07c707a3781",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.35 <6.12.122"
+    },
+    {
+      "id": "e76346b5-eb2d-3ebd-a958-bbf669a2bd21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10.239 <5.11"
+    },
+    {
+      "id": "e823fb89-ea42-35c9-ab20-46c316be8f1b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "870dd7e7840cd9cd7147cfb67034d01c338f8292 <13d461036c9da30d8c7992dd47f1f30c91f4c5ca"
+    },
+    {
+      "id": "f0d7457d-0d7d-3bab-b9ed-998e90f5b40f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "fc2d118d-cae4-37e8-aa40-125e90121396",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "86c8db86af43f52f682e53a0f2f0828683be1e52 <ccdf17db1bca87a0a8cce47d51a3cb21290b8536"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "4bc94aef-1fab-321e-a2fa-46a95d4c2edf",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

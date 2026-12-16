@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-158543",
+  "enisaUuid": "c7815e89-4110-31c0-981c-af37cc210147",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/migrate_device: allocate THP deferred split heads\n\nA THP that device migration maps into an empty PMD can end up on the wrong\ndeferred split list when it is later queued for a deferred split.\n\nThis occurs if the memcg has no heads yet (resulting in a warning if\nCONFIG_DEBUG_VM is set), where deferred_split_folio() will then queue the\nfolio on the parent's list.\n\nOnce a later THP fault in the same memcg allocates the heads,\n__folio_unqueue_deferred_split() and the split path resolve folio_memcg()\nto the memcg's own, now existing, list and take its lock.  They then\nlist_del_init() a folio that is linked on the parent's list, racing with\nanything holding the parent's lock, and both lists' nr_items counts go\nwrong.\n\nResolve the issue by calling folio_memcg_alloc_deferred() after the charge\nin migrate_vma_insert_huge_pmd_page() and falling back like a failed charge\nif that fails, as __do_huge_pmd_anonymous_page() does.\n\nThis was originally discovered by code inspection.\n\n[ ljs: tweak commit message, remove unnecessary comment ]",
+  "datePublished": "Dec 16, 2026, 4:03:21 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:21 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/211b1e222ae23f27af2f02d5a18adb94e439944f",
+    "https://git.kernel.org/stable/c/e983389736f21f3818dc060a986582f13454442e"
+  ],
+  "aliases": [
+    "CVE-2026-146184"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "490ad32e-280b-3aa0-b03f-8df1977aabc1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fafaeceb89a5e2e856ff04c2cacb6cae4a2ecb67 <211b1e222ae23f27af2f02d5a18adb94e439944f"
+    },
+    {
+      "id": "4c04fcab-5434-3e93-b457-6d84a63590b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "83e92945-a610-355e-9097-3861219e27bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "902ca6be-63d0-3a43-a69f-4c85e455333d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9eb6cc7e-2238-3f46-8781-94df58c53230",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fafaeceb89a5e2e856ff04c2cacb6cae4a2ecb67 <e983389736f21f3818dc060a986582f13454442e"
+    },
+    {
+      "id": "fea705c3-a843-327f-b1f6-bc549104a6ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ebd2b71e-d9d9-37d7-85d8-b2b3bec79e70",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

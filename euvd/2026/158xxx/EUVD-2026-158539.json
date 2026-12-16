@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-158539",
+  "enisaUuid": "3739295e-5cd2-34c1-b048-083adac80ec2",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/migrate_device: fix use-after-free of the anon rmap\n\nA munmap() of anonymous memory can result in a use-after-free of the\nanonymous rmap if a concurrent device memory migration occurs and the\nmigration runs without the mmap_lock held.\n\nThis can occur for a long-term pin of device-coherent memory, or a driver\nevicting its device memory by PFN.\n\nConsider:\n\n    eviction                        munmap()\n    ========                        ========\n    migrate_device_range()\n      migrate_device_unmap()\n        try_to_migrate()\n                                    zap the migration entry\n                                    unlink_anon_vmas()\n                                      last VMA: free the anon_vma\n    migrate_device_finalize()\n      remove_migration_ptes()\n        /* locks and walks the freed anon_vma */\n\nIf munmap() runs before try_to_migrate() instead, the folio is no longer\nmapped and gets no migration entry. The walk still runs, and follows the\nstale folio->mapping to the freed anon_vma.\n\nResolve this by pinning the anon rmap of each folio which possesses one in\nmigrate_device_range(), migrate_device_pfns() and\nmigrate_device_coherent_folio() before its PTEs are replaced, and\nunpinning it once the walk is done.\n\nA folio which is no longer mapped cannot be pinned and has no migration\nentries to remove, so skip it rather than migrating it.",
+  "datePublished": "Dec 16, 2026, 4:03:19 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cfef6eb14bd4017a7b924c5d40815bb615e8d6c0",
+    "https://git.kernel.org/stable/c/693bfdb961c82074e16cbe36434078f39f6fbf80",
+    "https://git.kernel.org/stable/c/11990871862e699dd41f16a77cd5bcefe33883db"
+  ],
+  "aliases": [
+    "CVE-2026-146180"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "38529c19-fc0f-3c7a-abba-3c6bc273c468",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7c5f8f32-fe45-3edc-b904-ece71262936e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "82d93d8d-98a6-3932-b36b-e727d1c3dae9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "9e9c545e-3b86-3d51-81b5-49d6bf6caa03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "c22de5f9-1e3d-323d-b37b-13452c02f626",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e778406b40dbb1342a1888cd751ca9d2982a12e2 <693bfdb961c82074e16cbe36434078f39f6fbf80"
+    },
+    {
+      "id": "c25a552f-7132-3e86-b27e-d529ef3dab94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "c3a03917-209b-3c95-a362-c61b24f666fe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e778406b40dbb1342a1888cd751ca9d2982a12e2 <cfef6eb14bd4017a7b924c5d40815bb615e8d6c0"
+    },
+    {
+      "id": "e0e8cc68-0c26-3ca1-b8eb-26db97ec5cec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e778406b40dbb1342a1888cd751ca9d2982a12e2 <11990871862e699dd41f16a77cd5bcefe33883db"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f784f8b8-d513-3a55-b5f6-0af3c18a84e1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

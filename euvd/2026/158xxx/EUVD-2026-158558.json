@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158558",
+  "enisaUuid": "3e5b9e06-9275-376f-9aa9-83486a67bc2e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfork: clear p->mm when copy_process() fails\n\nWhen copy_process() fails after copy_mm(), the error path drops the mm\nreference but leaves p->mm set. Perf and BPF can still reach the\ntask, and take a reference on the already freed mm through get_task_mm()\nor bpf_find_vma(), resulting in a use-after-free:\n\n    copy_process()               PERF_EVENT_IOC_SET_FILTER\n    ==============               =========================\n    perf_event_init_task(p)\n    copy_mm(p)\n    a later step fails\n    mmput(p->mm)\n      /* frees the mm */\n                                 perf_event_addr_filters_apply()\n                                   get_task_mm(p)\n                                     /* use-after-free */\n\nSimilarly, a BPF program on the task_free LSM hook can call bpf_find_vma(p)\nbefore the task is freed.\n\nFix it by clearing p->mm under task_lock() before dropping the reference,\njust like exit_mm() does.\n\nFurther, if copy_process() fails before copy_mm(), p->mm is still the\nparent's mm pointer copied by dup_task_struct(), without having taken a\nreference. While nobody can access it concurrently, there is the\nchance that it might get accessed later when a BPF program is attached\nto free_task().\n\nWith CONFIG_MEMCG the task is freed after an RCU grace period, so the\nparent might already be gone and p->mm in the child points at something\nthat was already freed. So let's just clear p->mm before freeing the\ntask. No lock is required as there cannot be concurrent access (and we\nmight not even have the lock initialized yet).\n\nThis has medium urgency.\n\n[ david: simplify description and comments ]",
+  "datePublished": "Dec 16, 2026, 4:03:31 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:31 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/8a16add1c50a3748acb01fd345d10918a46e5b7e",
+    "https://git.kernel.org/stable/c/497a324d244a0c5963846a824fbdd64d99e51950",
+    "https://git.kernel.org/stable/c/5d703551925b722ef331ad27addbc1631e1ab05c",
+    "https://git.kernel.org/stable/c/b5cc4fddc57d5d6a8a8bf54383065b5313283ed3",
+    "https://git.kernel.org/stable/c/efbf28c9c6979a8f150a2e80f381f6188b9526d5",
+    "https://git.kernel.org/stable/c/dab101c9414da2c0efed8b8db07ba79d88fe2fbe"
+  ],
+  "aliases": [
+    "CVE-2026-146199"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "058d8e35-de73-3146-a94b-9fb23d001296",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "251cb305-64bd-36b8-818d-994ae89f533f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <efbf28c9c6979a8f150a2e80f381f6188b9526d5"
+    },
+    {
+      "id": "36ffcd1f-1e43-33b3-b116-a91a4fdc7e59",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <497a324d244a0c5963846a824fbdd64d99e51950"
+    },
+    {
+      "id": "3ca43154-f06e-32e1-aaa2-7d6b892e6d70",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <b5cc4fddc57d5d6a8a8bf54383065b5313283ed3"
+    },
+    {
+      "id": "5133035a-8b5e-3add-98d2-a012f3c47934",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <8a16add1c50a3748acb01fd345d10918a46e5b7e"
+    },
+    {
+      "id": "7a6e8509-9666-3392-8ad8-f014f665f59e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "829ceaad-20cc-33da-8979-7e20ba42d436",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "c68a1cd4-c0fb-3155-aa34-10a792bbe43d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "c6986853-0bc4-3df0-bc55-901a52b534b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "c8e7d35e-d488-3104-99f2-b786448d4d7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "dd2025e0-9907-30c5-8417-ad2548c0573d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "e55c4178-f3d5-3761-8546-b3906585f156",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <dab101c9414da2c0efed8b8db07ba79d88fe2fbe"
+    },
+    {
+      "id": "e950fdbd-e707-3216-b03a-f3605672ff62",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.7"
+    },
+    {
+      "id": "fdd3c0b3-264e-3fa3-a0a9-7aed79769d40",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "375637bc524952f1122ea22caf5a8f1fecad8228 <5d703551925b722ef331ad27addbc1631e1ab05c"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "941cf0a1-cd18-32e2-ae8b-059e5f906ab0",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158677",
+  "enisaUuid": "491c1a05-ecf7-3c2d-a6a6-aeb39eabfe93",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxfrm: esp: reset outer TCP GSO metadata on espintcp input\n\nWhen ESP packets are received over TCP (RFC 8229 espintcp), strparser\nslices individual length-prefixed ESP records from the outer TCP stream by\ncloning the incoming TCP skb(s) in __strp_recv().\n\nIf the outer TCP skb was GRO-coalesced before reaching strparser, its\nskb_shinfo carries the outer TCP stream's GSO metadata (gso_size, gso_segs,\nand gso_type). When an ESP record spans two outer TCP segments, strparser\nchains the spillover clone onto skb_shinfo(head)->frag_list.\n\nSubsequently in esp_input() and esp6_input(), skb_cow_data() unshares the\nhead skb via pskb_expand_head() (preserving the outer TCP gso_size and\ngso_type in the new private skb_shinfo) and calls skb_copy() on each cloned\nfrag_list member, which copies the outer TCP GSO fields via\nskb_copy_header() onto a linear frag_list child skb allocated from slab\nwith head_frag == 0.\n\nFurthermore, on kernels with TCP fraglist GRO support, if an outer TCP GRO\naggregate carrying SKB_GSO_FRAGLIST reaches the espintcp socket unsegmented\n(for example, when rx-gro-list is enabled on a device in an outer netns\nwhere tcp4/6_check_fraglist_gro() finds no local socket and the aggregate\nis forwarded across a NETIF_F_GSO_FRAGLIST-capable veth device into the\nnetns hosting the espintcp socket) and is chained onto\nskb_shinfo(head)->frag_list by __strp_recv(), skb_cow_data() invokes\nskb_copy() / skb_copy_expand() on that frag_list member and hits\nWARN_ON_ONCE(skb_shinfo(skb)->gso_type & SKB_GSO_FRAGLIST), failing with\n-ENOMEM before decryption even begins. (On older stable trees without TCP\nfraglist GRO, the pre-pass is a no-op.)\n\nAfter ESP decryption and header removal, the resulting single inner packet\nstill has skb_is_gso(skb) == true with the stale outer TCP gso_size, while\nskb_headlen(head_skb) is now smaller than that gso_size due to stripping\nthe outer framing and ESP header. When this packet passes through\ngro_cells_receive() (which flushes frag_list packets via GRO_NORMAL\nwithout resetting gso_size) and is forwarded, validate_xmit_skb() invokes\ntcp_gso_segment() -> skb_segment(). Because head_skb is shorter than the\nstale gso_size and SKB_GSO_DODGY is not set, skb_segment() attempts to map\nthe slab-backed frag_list member as a scatter-gather page fragment where\nlist_skb->head_frag == 0. On current mainline kernels, skb_segment()\ntriggers DEBUG_NET_WARN_ON_ONCE(1) and fails with -EINVAL, causing\nvalidate_xmit_skb() to drop all multi-segment espintcp packets. On stable\nkernels prior to the removal of BUG_ON(!list_skb->head_frag) in\nskb_segment() (such as 6.12.94 where this trace was captured), it crashes\nthe kernel:\n\n  Internal error: Oops - undefined instruction: 0 [#1] SMP ARM\n  PC is at skb_segment+0x574/0xd20\n  LR is at skb_segment+0x884/0xd20\n  Call trace:\n   skb_segment from tcp_gso_segment\n   tcp_gso_segment from inet_gso_segment\n   inet_gso_segment from skb_mac_gso_segment\n   skb_mac_gso_segment from __skb_gso_segment\n   __skb_gso_segment from validate_xmit_skb\n   validate_xmit_skb from __dev_queue_xmit\n   __dev_queue_xmit from ip_finish_output2\n   ip_finish_output2 from ip_output\n   ip_output from ip_sublist_rcv_finish\n   ip_sublist_rcv_finish from ip_sublist_rcv\n   ip_list_rcv from __netif_receive_skb_list_core\n   __netif_receive_skb_list_core from __netif_receive_skb_list\n   __netif_receive_skb_list from gro_normal_list\n   gro_normal_list from gro_cell_poll\n\nSimilarly, if a decrypted inner packet with a frag_list later takes the\nip_do_fragment() frag_list fast path, each detached frag_list member is\ntransmitted as a standalone IP fragment and would still carry the stale\nouter TCP GSO state when reaching validate_xmit_skb(). And even when an\nESP record does not have a frag_list, leaving the stale outer TCP gso_size\non the decrypted inner skb prevents dev_gro_receive() from initializing\ngso_size to the inner packet's skb_gro_l\n---truncated---",
+  "datePublished": "Dec 16, 2026, 4:02:06 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:06 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/07fd12cce7ac516ca9281fa839f857b88bd67894",
+    "https://git.kernel.org/stable/c/d565b0fe3c9d9be53ec84efa88bb0dc5a63fd6dc",
+    "https://git.kernel.org/stable/c/c08e82345cfbda47185f576e4e5aeb58702b0912",
+    "https://git.kernel.org/stable/c/3df9f78a31fbd38acac1bde5c1b168ce98535d21",
+    "https://git.kernel.org/stable/c/625558a9c44b5d2119d1611cf800bccba3f31573",
+    "https://git.kernel.org/stable/c/49d6c6c88b9d6f495f45dcf622f86de65ade5eaa"
+  ],
+  "aliases": [
+    "CVE-2026-146046"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2235ecdc-cb5e-301f-8ee9-abe5373c9f48",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.6"
+    },
+    {
+      "id": "3b2ee2f2-995d-34a0-bd06-f8b3732c609a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <49d6c6c88b9d6f495f45dcf622f86de65ade5eaa"
+    },
+    {
+      "id": "3f7bdc54-59f4-315a-bb22-88a999fcd1e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "4f512bec-0529-3376-bce9-a7c4e62f421d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <d565b0fe3c9d9be53ec84efa88bb0dc5a63fd6dc"
+    },
+    {
+      "id": "557e6f76-13fa-34a2-978a-a2c979cf9d45",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "840c2961-a3c3-397d-b272-341242c2a1cf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <07fd12cce7ac516ca9281fa839f857b88bd67894"
+    },
+    {
+      "id": "97eb1754-9a09-3b1e-9dfa-a4798abeb22d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <c08e82345cfbda47185f576e4e5aeb58702b0912"
+    },
+    {
+      "id": "98c7d284-ca63-32fa-ae80-47f3e2edaf66",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "aaa1564f-9dc7-3ff6-abad-ae2531c26cdd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "b6a5b080-583c-3ecd-b3e1-2d2974349475",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "c2a1cffa-ee93-3f59-8c70-b1adc5058e9a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <3df9f78a31fbd38acac1bde5c1b168ce98535d21"
+    },
+    {
+      "id": "c45b2114-c4d9-3c63-ac3d-9caf985192ee",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e27cca96cd68fa2c6814c90f9a1cfd36bb68c593 <625558a9c44b5d2119d1611cf800bccba3f31573"
+    },
+    {
+      "id": "d225fac3-26e3-35b0-92f2-26045b7a3e57",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "e9a2cbdb-7728-3132-9759-468d4f561433",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5cf7819b-d302-3c50-8734-3da528d7f516",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

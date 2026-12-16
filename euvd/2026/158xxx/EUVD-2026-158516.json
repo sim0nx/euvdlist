@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-158516",
+  "enisaUuid": "6ee0d76e-e0e1-348c-9edb-755e958537d5",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nlsm: put the copy up creds when an LSM hook fails\n\nsecurity_inode_copy_up() leaks a struct cred when one LSM allocates new\ncreds for an overlayfs copy up and a later LSM then denies the copy up.\nOne such pair is SELinux and a BPF LSM program that denies\ninode_copy_up. Enabling both LSMs and loading the program requires\nroot. After that, each denied copy up leaks one struct cred, no matter\nwhich user triggers it.\n\nThe hook calls each enabled LSM in turn. SELinux or Smack allocates the\ncreds and returns them through a pointer argument of the hook. A later\nLSM can still return an error, and the hook then returns that error with\nthe creds still allocated. Its kernel-doc does not say that the caller\nowns them on error, and the only caller, overlayfs, does not put them.\n\nReproduced with SELinux and such a BPF LSM program: 36000 failed opens\nand chmods by an unprivileged user on an overlayfs mount left 36000\nstruct cred objects allocated, which kmemleak reported.\n\nFix this by putting the creds in security_inode_copy_up() when the hook\nfails, so the caller gets either creds that it owns or none.\n\n[amir: put the creds in security_inode_copy_up() instead of in overlayfs]",
+  "datePublished": "Dec 16, 2026, 4:03:07 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:07 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/590da51a8df35292321835c564616095b86356bc",
+    "https://git.kernel.org/stable/c/23587f14f9a267450dc1fe6e2d36b0c790a679c7",
+    "https://git.kernel.org/stable/c/25b9db2f61fdd51decf4cf897c25dcfd6aa355da",
+    "https://git.kernel.org/stable/c/1868b4bac64325bf0059bd141d0185c0de5469c7"
+  ],
+  "aliases": [
+    "CVE-2026-146157"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03c18d0e-466f-3579-8970-42f737832083",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <23587f14f9a267450dc1fe6e2d36b0c790a679c7"
+    },
+    {
+      "id": "14239bca-4f72-3bc4-a75a-de1f28d1ff0c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <1868b4bac64325bf0059bd141d0185c0de5469c7"
+    },
+    {
+      "id": "39f4fe41-b414-32ea-bb1c-c99cc33ededc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <25b9db2f61fdd51decf4cf897c25dcfd6aa355da"
+    },
+    {
+      "id": "3b5a05f3-2228-3f27-a57e-14b8d962a306",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "878197d9-89ad-364b-b9b2-029738911d21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "95458e3c-4122-34fd-9ee4-726d5efc74f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "aae325f0-41c0-39f5-af31-dbdfb6a2498f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.9"
+    },
+    {
+      "id": "ca790fdf-d461-38d1-a8b9-7ac9cec7298f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "d172961c-a01c-39ca-83c6-6aeed133ee28",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <590da51a8df35292321835c564616095b86356bc"
+    },
+    {
+      "id": "d3db41c3-cfcc-3630-a4d9-6402c4c1917c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0573fc13-5f3d-3ef8-92b3-a2d7617cb50e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

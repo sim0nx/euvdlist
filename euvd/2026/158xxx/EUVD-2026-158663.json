@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158663",
+  "enisaUuid": "8e11b4b5-ae77-339c-9d89-20ae54e11828",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnetfilter: conntrack: skip unconfirmed entries in /proc/net/nf_conntrack\n\nct_seq_show() takes a reference on a conntrack it found by a lockless\nwalk of the hash table, but never checks that the conntrack is\nconfirmed.  nf_conntrack is SLAB_TYPESAFE_BY_RCU, so between\nct_get_next() and refcount_inc_not_zero() the entry can be freed and\nits slot reused by init_conntrack() for a new, unconfirmed conntrack.\nThe increment then succeeds and the dump prints a conntrack that is not\nin any table.  nf_ct_key_equal(), gc_worker_skip_ct() and early_drop()\nreject unconfirmed entries for this reason.\n\nSince commit 2ad9d7747c10 (\"netfilter: conntrack: free extension area\nimmediately\") this is also a use-after-free.  An unconfirmed conntrack\ncan still grow its extension area, for example when an nft ct helper\nobject attaches a helper, and nf_ct_ext_add() then frees the old\nct->ext through krealloc().  seq_print_acct() and ct_show_delta_time()\nread ct->ext without a lock, so the dump can read the freed buffer and\nprint what it finds there as counters or a time delta.\n\nSkip entries that are not confirmed.\n\nFound with afb-afl, an LLM-driven kernel audit/repro pipeline; the fix\nand this changelog were also drafted with LLM assistance.  Reproduced\non a KASAN build of mainline (v7.4-rc3+) that carried timing counters\nin ct_seq_show() (two ktime_get() per entry) but no added delay: an\nunprivileged user in its own user and network namespace churns UDP\nflows through an nft ct helper object while reading\n/proc/net/nf_conntrack, and KASAN reported a slab-use-after-free in\nct_seq_show() after 9 and 41 minutes in two runs.  The same build with\nthis patch ran the reproducer for 60 minutes with no report.  With only\nthis patch applied to a KASAN build, the conntrack_resize.sh selftest,\nwhich compares /proc/net/nf_conntrack with ctnetlink dumps, passed in\nthree runs.",
+  "datePublished": "Dec 16, 2026, 4:01:59 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:59 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ad4284896f5658d7cbf0866137bdb6d6fe08b088",
+    "https://git.kernel.org/stable/c/f46d69c4b5c721e4cf4b1d7a3f03ce4945be6090",
+    "https://git.kernel.org/stable/c/004de63865d17619aa6ac49253ccee633ce6cb88",
+    "https://git.kernel.org/stable/c/53e4548f36eb233039f40b787fa0e3677e77e377",
+    "https://git.kernel.org/stable/c/2f75ee6da742756af7e4451bdc15fe990360b9f7",
+    "https://git.kernel.org/stable/c/09ef4f3696ff1ef50ff5fcf521ac33a7d4317246"
+  ],
+  "aliases": [
+    "CVE-2026-146033"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "059e4763-e076-3ce4-a86f-b67c54437e73",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.30"
+    },
+    {
+      "id": "0d0b9787-4f65-32cc-8f39-387c921e20e3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <f46d69c4b5c721e4cf4b1d7a3f03ce4945be6090"
+    },
+    {
+      "id": "0ef9b72e-ad4c-3b66-9933-acdfc30ec070",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "1ed702b4-9297-3462-acea-9b421d68c041",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <2f75ee6da742756af7e4451bdc15fe990360b9f7"
+    },
+    {
+      "id": "2b9e8649-1c83-3ae3-9e5a-c4d3d58e23e5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <004de63865d17619aa6ac49253ccee633ce6cb88"
+    },
+    {
+      "id": "50559445-6c4e-33bd-a422-42237484a1b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "812b3bc5-a7db-30db-bad4-ceff0982adaa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <ad4284896f5658d7cbf0866137bdb6d6fe08b088"
+    },
+    {
+      "id": "845bd99f-72f1-3b78-9889-7f5ac2768a5e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "84967f28-afcd-383a-9263-4327ad10c72d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <53e4548f36eb233039f40b787fa0e3677e77e377"
+    },
+    {
+      "id": "8dbb1f72-3b3b-34e2-a2e2-b07c30378237",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ea781f197d6a835cbb93a0bf88ee1696296ed8aa <09ef4f3696ff1ef50ff5fcf521ac33a7d4317246"
+    },
+    {
+      "id": "ac105ade-cdb8-3bc0-9e98-2d976375a0ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "c57b2702-0557-3ab9-8c29-53fba10c66f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "d0b9654f-0ec9-3e99-bc90-31912f33a05c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "d78cdb1b-bba7-348c-8cbc-78dfbc3dc641",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "90523810-e7bd-39d3-a383-b7b7e2e94045",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

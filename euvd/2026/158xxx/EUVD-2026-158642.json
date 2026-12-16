@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158642",
+  "enisaUuid": "388b299a-1797-3f9a-a08a-7838b13297b4",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: don't send a FIN before the pending data on fallback\n\nWhen an MPTCP connection falls back to TCP after having been shut down,\nthe data that is still in the write queue of the MPTCP socket is lost:\na FIN is sent at fallback time, and this data cannot be sent after it.\nThis can happen with TCP Fast Open (TFO), when a server writes data and\nshuts the connection down before the third ACK, and this ACK has no\nMPTCP options.\n\nWhen the MPTCP socket has been shut down, mptcp_try_fallback() also\nshuts the subflow down: if the DATA_FIN had already been sent, nothing\nwould send a FIN on this subflow otherwise. The commit introducing this\nonly considered the case where all the data had already been pushed to\nthe subflow.\n\nThe fix used here is to only shut the subflow down at fallback time if\nno new data is pending, i.e. if all the data before the DATA_FIN has\nalready been sent. Otherwise, mptcp_check_send_data_fin() will do it\nonce this data has been pushed, e.g. by the previous commit. Pending\ndata that has been reinjected, e.g. after the failure of another\nsubflow, is not new: it is already in this subflow.\n\nThis issue has been found by an AI code review agent, while reviewing\nthe code of the previous commit, and confirmed with a new Packetdrill\ntest, where the server writes data and shuts the connection down before\nthe third ACK, from which the MPTCP options are removed. Without this\npatch, a FIN was sent right after this ACK, and the data was never\nsent:\n\n  inbound injected packet:  0.240127 . 501:501(0) ack 4103187975 win 450\n  outbound sniffed packet:  0.240207 F. 4103187975:4103187975(0) ack 501 win 1050\n  outbound sniffed packet:  1.347800 F. 4103187975:4103187975(0) ack 501 win 1050\n  outbound sniffed packet:  2.499829 F. 4103187975:4103187975(0) ack 501 win 1050\n  outbound sniffed packet:  4.739843 F. 4103187975:4103187975(0) ack 501 win 1050\n  server-tfo-fallback-shutdown-before-3rd-ack.pkt:27: error handling packet: Timed out waiting for packet",
+  "datePublished": "Dec 16, 2026, 4:01:48 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:48 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a211b01b6406f98bd43ca37cfb3ca587b1652900",
+    "https://git.kernel.org/stable/c/679da5e53e1cb9aca34b476f946df6cd02cd4e65",
+    "https://git.kernel.org/stable/c/4b605863b58eef3548789297dc51286010c872d6",
+    "https://git.kernel.org/stable/c/2684d25b98ff77479ee00437f9c4d2a08cb64b61",
+    "https://git.kernel.org/stable/c/541f7020125547b5f9f861957a532d6c7ee2e6fe",
+    "https://git.kernel.org/stable/c/d0e88ecfae68043ac9ed2c6991f001830af7ebdd"
+  ],
+  "aliases": [
+    "CVE-2026-146012"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "15a7f668-28ae-3acb-a351-8266b3d3b028",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "24aef232-982c-35ec-8cfb-f1789dbb9a6f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "28ebb853-4018-3f2b-a373-048b7caae5de",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <541f7020125547b5f9f861957a532d6c7ee2e6fe"
+    },
+    {
+      "id": "3651c258-dec8-31bd-82ff-b039d9ab0e26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <a211b01b6406f98bd43ca37cfb3ca587b1652900"
+    },
+    {
+      "id": "45a79ed8-f048-3348-a2c3-7ff387d55015",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "48c47a1f-992e-3777-97b9-680d2cae2363",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    },
+    {
+      "id": "66282751-90c1-35c5-9d63-7882c7678807",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <4b605863b58eef3548789297dc51286010c872d6"
+    },
+    {
+      "id": "746e2260-28d0-3a39-ae85-ff54bc5e6f20",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "8ddba020-3a2e-3e10-bc2b-58cff2bf6882",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "91aa4534-356a-38e0-83c8-eb1f9770a4e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <d0e88ecfae68043ac9ed2c6991f001830af7ebdd"
+    },
+    {
+      "id": "acef520b-3795-3667-a3c2-77d48069a02b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "b8b120ce-716d-3708-9f6f-dfc75699dfa6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e224ca66-abfe-3ce3-8a26-0713621e1fd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <2684d25b98ff77479ee00437f9c4d2a08cb64b61"
+    },
+    {
+      "id": "f4174660-8222-3d70-a5f5-a5c7dd0ea66c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d51991e2e31477853e5b9c1005ac617707077286 <679da5e53e1cb9aca34b476f946df6cd02cd4e65"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "060e2d88-6e84-3c0d-950b-cfe14e320ee3",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

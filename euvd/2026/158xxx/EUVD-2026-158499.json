@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158499",
+  "enisaUuid": "e3fe230e-a601-3cb3-bfa7-980e6386b6af",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: RFCOMM: Hold the listener across child unlink\n\nrfcomm_sk_state_change() saves the listener pointer, unlinks a closed\nunaccepted child, and then notifies the listener. Once the child is no\nlonger on the accept queue, listener release can finish without waiting\nfor that callback:\n\n  RFCOMM callback                   Listener release\n  lock child socket\n  save parent\n  bt_accept_unlink(child)\n                                    drain the empty accept queue\n                                    drop the last listener reference\n  parent->sk_data_ready(parent)\n\nTake a listener reference before unlinking and release it after the\nnotification. Track that reference separately from SOCK_ZAPPED so a\ndifferent state does not release a reference it never acquired. Drop\nthe DLC lock before either socket can be destroyed.\n\nThe excerpt below retains the headline and stack traces.\n\nKeep the socket reference across accept-queue unlink, as commit\n4bd0b274054f (\"Bluetooth: fix UAF in bt_accept_dequeue()\") does for\nthe dequeued socket.\n\nKASAN report as below:\n\n    BUG: KASAN: slab-use-after-free in rfcomm_sk_state_change+0x3a4/0x3f0\n    Read of size 8 at addr ffff88810bc8b188 by task krfcommd/75\n\n    Call Trace:\n     <TASK>\n     dump_stack_lvl+0x93/0xd0\n     print_report+0xce/0x630\n     ? rfcomm_sk_state_change+0x3a4/0x3f0\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __virt_addr_valid+0x20d/0x410\n     ? rfcomm_sk_state_change+0x3a4/0x3f0\n     kasan_report+0xe0/0x110\n     ? rfcomm_sk_state_change+0x3a4/0x3f0\n     rfcomm_sk_state_change+0x3a4/0x3f0\n     __rfcomm_dlc_close+0x1a6/0x6d0\n     rfcomm_run+0x1b7c/0x5390\n     ? __pfx_rfcomm_run+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_woken_wake_function+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_release+0xc8/0x280\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? trace_hardirqs_on+0x18/0x160\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __kthread_parkme+0x175/0x220\n     ? __pfx_rfcomm_run+0x10/0x10\n     kthread+0x34f/0x460\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_kthread+0x10/0x10\n     ret_from_fork+0x659/0x940\n     ? __pfx_ret_from_fork+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __switch_to+0x74f/0xf80\n     ? __pfx_kthread+0x10/0x10\n     ret_from_fork_asm+0x1a/0x30\n     </TASK>\n\n    Allocated by task 513:\n     kasan_save_stack+0x33/0x60\n     kasan_save_track+0x14/0x30\n     __kasan_kmalloc+0xaa/0xb0\n     __kmalloc_noprof+0x2d7/0x770\n     sk_prot_alloc+0x13e/0x260\n     sk_alloc+0x37/0xb40\n     bt_sock_alloc+0x40/0x3b0\n     rfcomm_sock_alloc.constprop.0+0x56/0x290\n     rfcomm_sock_create+0xe6/0x170\n     bt_sock_create+0x171/0x330\n     __sock_create+0x2c4/0x730\n     __sys_socket+0x141/0x210\n     __x64_sys_socket+0x77/0xc0\n     do_syscall_64+0x115/0x6a0\n     entry_SYSCALL_64_after_hwframe+0x77/0x7f\n\n    Freed by task 515:\n     kasan_save_stack+0x33/0x60\n     kasan_save_track+0x14/0x30\n     kasan_save_free_info+0x3b/0x60\n     __kasan_slab_free+0x5f/0x80\n     kfree+0x307/0x580\n     __sk_destruct+0x64f/0x790\n     sk_destruct+0xb3/0xd0\n     __sk_free+0xdd/0x370\n     sk_free+0x51/0x80\n     rfcomm_sock_kill+0x108/0x310\n     rfcomm_sock_release+0x122/0x1a0\n     __sock_release+0xb8/0x270\n     sock_close+0x21/0x30\n     __fput+0x39f/0xa60\n     fput_close_sync+0xff/0x200\n     __x64_sys_close+0x8c/0xf0\n     do_syscall_64+0x115/0x6a0\n     entry_SYSCALL_64_after_hwframe+0x77/0x7f",
+  "datePublished": "Dec 16, 2026, 4:02:57 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:57 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ddae71ab2973b2d8c80b87054f6d34b8cb53b0c9",
+    "https://git.kernel.org/stable/c/33f9190a018a66e7a5ae15c3faea46955ff91097",
+    "https://git.kernel.org/stable/c/07f4edd56bd87a17ce9e5d3fdbd3b04fd822d4d1",
+    "https://git.kernel.org/stable/c/ba4890108b3922c180c456a78b83b2c36f763f93",
+    "https://git.kernel.org/stable/c/45db63f49ac4300a57b236b091a532783ec8cb0a",
+    "https://git.kernel.org/stable/c/22d1972f683493227c5c07da3c90daa232e644f8"
+  ],
+  "aliases": [
+    "CVE-2026-146140"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "101a47e2-38e5-38a8-bf2f-b879103f5c34",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "2e8a999f-2be7-3e10-873b-ced56cab9d62",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.12"
+    },
+    {
+      "id": "42b260a5-c670-30b3-bcf5-95e134e69772",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <33f9190a018a66e7a5ae15c3faea46955ff91097"
+    },
+    {
+      "id": "469557b9-cf0a-3aa5-9390-e2f354c6b855",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <ba4890108b3922c180c456a78b83b2c36f763f93"
+    },
+    {
+      "id": "552ea528-be04-3d4c-b90f-56b57c2752cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "6c740b0c-39fb-3648-b258-79cdd1c88e9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <45db63f49ac4300a57b236b091a532783ec8cb0a"
+    },
+    {
+      "id": "7b996775-c89b-3f2c-aa5a-b7ec3cf3d574",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <07f4edd56bd87a17ce9e5d3fdbd3b04fd822d4d1"
+    },
+    {
+      "id": "bac7355f-6e75-359a-b950-8daf6488d2e0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e105df95-d808-3696-8264-7212026c6220",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "e73a85e4-0e40-30af-b767-a1d433aa11f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "eaec4285-e1da-303e-8a5c-26fc7f444ce4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "ed9a611f-82dc-3c0e-a172-8cd182522c15",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <22d1972f683493227c5c07da3c90daa232e644f8"
+    },
+    {
+      "id": "f003c20e-b7df-3136-9a8a-bbba234bffdc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "f1f3039c-f9b7-3457-8659-f7a0f58fe6c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <ddae71ab2973b2d8c80b87054f6d34b8cb53b0c9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "90942c3a-3426-3ece-8706-5bcd7562a8d9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

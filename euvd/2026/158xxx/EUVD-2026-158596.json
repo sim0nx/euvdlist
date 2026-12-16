@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-158596",
+  "enisaUuid": "b714b7b6-c25a-3d81-bc9a-039c7d31525a",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nKVM: x86: Reset local APIC timer metadata on RESET, INIT, and KVM_SET_LAPIC\n\nReset all of the local APIC timer's metadata that's tied to the current\nstate of the timer on INIT (and RESET) and KVM_SET_LAPIC, *except* for the\nTSC deadline when doing KVM_SET_LAPIC, as kvm_timer.tscdeadline subtly\nholds/tracks the value of MSR_IA32_TSC_DEADLINE and isn't computed by\n__start_apic_timer().  In particular, leaving the target expiration as-is\nallows a misbehaving guest to induce a divide error by overflowing a u64.\n\nAfter INIT (or RESET), the divide count register is '0', which translates\nto an actual divisor of '2'.  The other divisors are 1, 4, 8, 16, 32, 64,\nand 128, so the guest can scale the target_expiration from 2x-64x after\nevery INIT (or cut it in half, but that's uninteresting).  After enough\nmultiplications, things go kablooie.  E.g. setting the target_expiration\nto -1u (TMICT is a 32-bit value) and then scaling by 64x via a divisor\nof 128 generates a #DE after 6 rounds of INIT:\n\n  Oops: divide error: 0000 [#1] SMP\n  CPU: 0 UID: 1000 PID: 604 Comm: div_error Not tainted 7.3.0-rc7-e86da2bfcc430-sink-all #7307 PREEMPTLAZY\n  Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 0.0.0 02/06/2015\n  RIP: 0010:kvm_lapic_reg_write+0x364/0x7d0 [kvm]\n   <TASK>\n   kvm_set_msr_common+0x649/0x1540 [kvm]\n   vmx_set_msr+0xdb5/0x13a0 [kvm_intel]\n   __kvm_set_msr+0xc4/0x2a0 [kvm]\n   kvm_set_msr_ignored_check+0x1d/0x140 [kvm]\n   __kvm_emulate_wrmsr+0x36/0x170 [kvm]\n   vt_handle_exit+0x1e/0x50 [kvm_intel]\n   kvm_arch_vcpu_ioctl_run+0x972/0x21c0 [kvm]\n   kvm_vcpu_ioctl+0x2c7/0x960 [kvm]\n   __x64_sys_ioctl+0x90/0xd0\n   do_syscall_64+0x9c/0x4d0\n   entry_SYSCALL_64_after_hwframe+0x4b/0x53\n  RIP: 0033:0x421d1b\n   </TASK>\n  Modules linked in: kvm_intel kvm irqbypass\n\nOpportunistically purge the target_expiration and expired_tscdeadline when\nthe timer mode changes to/from deadline mode, even though that path should\nbe fine (it doesn't interact with the divide count).",
+  "datePublished": "Dec 16, 2026, 4:03:52 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:52 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/c8b0c631f429bbbdb42352fcc72ac7897f9612e0",
+    "https://git.kernel.org/stable/c/6cbed3dec4a110804c4002536cad93586758a99d",
+    "https://git.kernel.org/stable/c/602980acda79517d38664582d686f111628d10f9",
+    "https://git.kernel.org/stable/c/97433dc6cf5686afb32084eac02d8b5a64d63fa8",
+    "https://git.kernel.org/stable/c/c876175f4bb87e3e19c6ecdf9b67beb895fe8bda"
+  ],
+  "aliases": [
+    "CVE-2026-146236"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03056dd6-eac3-3801-babe-afd7983896e1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "36de0cd9-3da7-3aa1-a0a6-1a5bfea575c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c301b909e4b94e6395251787e28b335c51309fff <c8b0c631f429bbbdb42352fcc72ac7897f9612e0"
+    },
+    {
+      "id": "4c9ae9e8-b09f-3544-a00a-341f6f853f99",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.15"
+    },
+    {
+      "id": "4f35a083-5c3d-37be-a146-96edb6abc77c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c301b909e4b94e6395251787e28b335c51309fff <c876175f4bb87e3e19c6ecdf9b67beb895fe8bda"
+    },
+    {
+      "id": "770ca600-b6e2-3f03-be61-2413fa017b58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "8a0a1405-4857-37bd-9409-9924292000fa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c301b909e4b94e6395251787e28b335c51309fff <6cbed3dec4a110804c4002536cad93586758a99d"
+    },
+    {
+      "id": "981b2b92-418e-30bc-9057-297a09d75cc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c301b909e4b94e6395251787e28b335c51309fff <97433dc6cf5686afb32084eac02d8b5a64d63fa8"
+    },
+    {
+      "id": "a50bfde1-236a-3517-81ab-e6cba90535c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "ac97d0a8-63e8-3c92-a40b-bbb6d6b3ed9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c301b909e4b94e6395251787e28b335c51309fff <602980acda79517d38664582d686f111628d10f9"
+    },
+    {
+      "id": "cb3bdce6-c871-363f-a398-c4aa00a96f2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "d1cf1ed4-e857-3992-b5f1-d6576a933101",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "ec7775b2-ffb5-3f3c-9a41-0c793aaeb409",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "77da20f1-3c12-30e7-bb4b-9f65b03d3a3c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

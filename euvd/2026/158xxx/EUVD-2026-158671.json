@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-158671",
+  "enisaUuid": "766f68c4-4f31-3b61-89fe-cf0f3552d370",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/swap: publish cluster tables after reacquiring allocator locks\n\nUnder memory pressure, swap_cluster_populate() can publish a table\nwhile its locks are dropped for a sleeping allocation. A cached\nallocator can consume and free that table before the populating\nallocator resumes, leaving the resumed scan with a NULL table.\n\n    CPU0                           CPU1\n    alloc_swap_scan_list()\n      isolate_lock_cluster()\n        swap_cluster_populate()\n          drop local/global/ci locks\n          swap_cluster_alloc_table()\n            rcu_assign_pointer(ci->table, table)\n                                   folio_alloc_swap()\n                                     swap_alloc_fast()\n                                       alloc_swap_scan_cluster()\n                                         __swap_cluster_alloc_entries()\n                                     mem_cgroup_try_charge_swap()\n                                       return -ENOMEM\n                                     swap_cache_del_folio()\n                                       __swap_cache_del_folio()\n                                         __swap_cache_do_del_folio()\n                                           __swap_cluster_free_entries()\n                                             free_cluster()\n                                               __free_cluster()\n                                                 swap_cluster_free_table()\n          reacquire local/global/ci locks\n          return ci\n      alloc_swap_scan_cluster()\n        cluster_scan_range()\n          __swap_table_get()  /* NULL table */\n\nKeep the count table, cgroup table and zero bitmap private until\nswap_cluster_alloc_table() restores all allocator locks. Install them\nunder the cluster lock and retain it through the scan. Initial bad-slot\nsetup takes only the cluster lock because the device is unpublished.\n\nThe allocator releases its locks before the sleeping allocation. A\nreclaimer that dropped ci->lock earlier can then resume and put the\ncluster back on the free list. Abandon installation if the list state\nchanges or a table appears, freeing only private allocations. Restore\nlocks on allocation failure too, so the caller can return a still-isolated\ncluster to its free list.\n\n\n mm/swapfile.c |  106 +++++++++++++++++++++++++++++++++---------------\n 1 file changed, 74 insertions(+), 32 deletions(-)",
+  "datePublished": "Dec 16, 2026, 4:02:03 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:03 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/704da61cdb9398662662df3190f3c9ffa97c3363",
+    "https://git.kernel.org/stable/c/afc0507d6e15cb21244f2b570dd57ced09375350"
+  ],
+  "aliases": [
+    "CVE-2026-146040"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "25a840ac-73ec-346e-8a2e-acd87b6ab9ce",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cdd77f84d96675c9e8c776073df8d58d2af10607 <704da61cdb9398662662df3190f3c9ffa97c3363"
+    },
+    {
+      "id": "26c069fd-cdcf-3c95-8d59-45be4b3a0b5e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "756a24d4-7782-3352-9d0e-ea2012ecca95",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cdd77f84d96675c9e8c776073df8d58d2af10607 <afc0507d6e15cb21244f2b570dd57ced09375350"
+    },
+    {
+      "id": "bb1d583d-b8fa-34f8-8f55-8c575c8c60f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "e4172b22-0015-3d79-afa3-b1913aca2ffd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "e47d3ca0-9bfc-381e-aad8-a51e92942b1f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "83cefafb-d7ff-39e5-a3ba-53287ce198c1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

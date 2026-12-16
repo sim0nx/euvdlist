@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-158619",
+  "enisaUuid": "2f31b56c-a1f4-3ee3-9798-ada104a579ef",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: typec: tcpm: don't wait for the VDM discovery work\n\nmod_vdm_discovery_cancel_delayed_work() calls kthread_cancel_work_sync()\nwith port->lock held, and tcpm_vdm_discovery_work() starts by taking\nthat lock.  This is fine as long as the caller runs on the kthread\nworker of the port, like the work.  But tcpm_reset_port() is also\nreached from tcpm_tcpc_reset(), which tcpci_irq() calls from its\ninterrupt thread.  If the work is running, it waits for the lock while\nthe holder of the lock waits for the work.\n\nUse a flag instead, protected by port->lock, which is set when the work\nis scheduled and cleared when it is cancelled.  The work returns at once\nif the flag is not set.\n\ntcpm_unregister_port() calls tcpm_reset_port() after it has destroyed\nthe worker.  Commit 98d00deb6ae4 (\"usb: typec: tcpm: fix use-after-free\nof the kthread worker on port unregister\") put a test of port->wq in\nfront of the cancel for that case.  Nothing is cancelled any more, so\nthe test goes.",
+  "datePublished": "Dec 16, 2026, 4:01:35 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:35 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0fd18a41afcbc500604495cffe8a36805e975a49",
+    "https://git.kernel.org/stable/c/b1c46affc9961efabd8548013cd4197688ee489e"
+  ],
+  "aliases": [
+    "CVE-2026-145990"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1798c5c9-9fa3-3cef-8fd0-c3242afee180",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "205dc9cb39f52150861ed5adaad90274389d19cf <0fd18a41afcbc500604495cffe8a36805e975a49"
+    },
+    {
+      "id": "2d589c51-cfb0-31ff-9248-86b4156970a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "205dc9cb39f52150861ed5adaad90274389d19cf <b1c46affc9961efabd8548013cd4197688ee489e"
+    },
+    {
+      "id": "931d52ff-c180-3329-8e45-794bb35a877d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "99e3be8c-0063-3474-bbb4-49eef51ed3e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "bfb8316f-caf5-3e08-8d3b-760264efb081",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d2801aab-70c5-30ff-973d-041e15381e3b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "de44eb74-1239-3917-afea-69bc9b702100",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

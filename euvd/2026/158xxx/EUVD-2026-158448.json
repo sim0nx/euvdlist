@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-158448",
+  "enisaUuid": "f61a8ee5-f340-3971-b634-af25bcb3200d",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngenetlink: Reject joining multicast groups no family owns\n\ngenl_bind() checks the GENL_MCAST_CAP_* flags of a group only when a\nfamily owns it. For a group ID that no family owns, it returns 0, so any\nuser can join it.\n\nA family registered later can get that ID, and the socket stays a member:\nnothing checks it again. An unprivileged user can join the free IDs, load\na family module with CTRL_CMD_GETFAMILY, which calls request_module(),\nand then receive the notifications of a group with\nGENL_MCAST_CAP_NET_ADMIN or GENL_MCAST_CAP_SYS_ADMIN. For example the\ndrop_monitor \"events\" group always gets ID 1, and is free until the\ndrop_monitor module is loaded.\n\nFix by returning -ENOENT from genl_bind() when no family owns the group.\nThere are no group flags to check before the family registers, so this\napplies to privileged callers too: a program that joins a fixed ID such\nas NET_DM_GRP_ALERT before the family is loaded no longer gets its\nmessages. I don't know of a program that does this. One that resolves\nthe family first still joins. Say so in the comments on the static\nIDs.\n\nbind() takes a mask of groups, and most IDs in it can have no owner. Such\na mask used to work, so keep it working: netlink_bind() skips an ID when\nthe bind callback returns -ENOENT, and joins the others. Only genl_bind()\nreturns -ENOENT. A skipped ID is not joined, so it is no longer in the\ngroups that getsockname() and NETLINK_LIST_MEMBERSHIPS report.\nsetsockopt() returns the error, as it asks for one group.\n\nThis does not cover a family that is unregistered between the check and\nthe point where the membership bit is set. Hitting it needs a\nprivileged module unload at the same time, and the capability check\nalready has the same window.\n\nFound by the Sashiko review of the gtp multicast group fix. Tested as an\nunprivileged user who joins all free IDs, then loads gtp and\ndrop_monitor:\n\nBefore:\n  joins: ok=62 EPERM=2\n  gtp/gtp (ID 15): member\n  NET_DM/events (ID 1): member\n\nAfter:\n  joins: ok=19 ENOENT=43 EPERM=2\n  gtp/gtp (ID 15): not member\n  NET_DM/events (ID 1): not member\n  bind(), an owned group and free IDs: ok, member of the owned group only\n\ngenl_bind() was added, with its first capability check, in the commit\nin the Fixes tag.",
+  "datePublished": "Dec 16, 2026, 4:02:29 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:29 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/68092dc578df3881a2c59053b39e4e4460c98a51",
+    "https://git.kernel.org/stable/c/c6454f8cc644d108e2fcbfcf9fa0a1824bc09183",
+    "https://git.kernel.org/stable/c/723bc2617ccfe0750a1e9a733589199369360003",
+    "https://git.kernel.org/stable/c/6671b690dd5ed47ccc88ef2400e6d2de1e9dc5a2"
+  ],
+  "aliases": [
+    "CVE-2026-146089"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0b318cfe-7aa8-3ca0-a28d-c78ba6163147",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4d54cc32112d8d8b0667559c9309f1a6f764f70b <723bc2617ccfe0750a1e9a733589199369360003"
+    },
+    {
+      "id": "21f57fad-24dc-3550-867a-72da86eda7a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "2e1fd27e-1ed8-3f0f-a09d-779364046b70",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.12"
+    },
+    {
+      "id": "35496afb-ebbb-37ab-b813-c4f0b558e135",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "41b9f097-b4b5-3ddf-8303-128cf70d95b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "6eac6ab6-ac0f-3b15-9486-003d502638dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4d54cc32112d8d8b0667559c9309f1a6f764f70b <c6454f8cc644d108e2fcbfcf9fa0a1824bc09183"
+    },
+    {
+      "id": "792b5b03-d9ab-358e-96c5-46eec876cb1f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "850bfcb5-9f5e-3896-a6e0-3bc84aa537f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4d54cc32112d8d8b0667559c9309f1a6f764f70b <68092dc578df3881a2c59053b39e4e4460c98a51"
+    },
+    {
+      "id": "ac8b2ccd-ef74-3cd6-aa4e-1b7904bf1734",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4d54cc32112d8d8b0667559c9309f1a6f764f70b <6671b690dd5ed47ccc88ef2400e6d2de1e9dc5a2"
+    },
+    {
+      "id": "b55328d9-d173-39c7-8331-c47a5e43c736",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "68caf840-3fb7-3257-ab81-16c1219d7c17",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

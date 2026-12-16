@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-158637",
+  "enisaUuid": "38633f75-9c32-3ce6-9bda-78e83de9ecd8",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: leave an orphan's DATA_FIN to the worker\n\nClosed MPTCP sockets can leak until reboot, with the data in their\nreceive queues, which can exhaust tcp_mem and stall other TCP\nconnections.\n\nOnce close() has returned, only mptcp_worker() destroys an orphaned msk,\nand only in the run that moves it to TCP_CLOSE: a later run returns at\nonce, and mptcp_schedule_work() queues no work for an msk in that state.\nThe receive path, in softirq, puts data on the backlog while the msk is\nowned, and release_sock() calls mptcp_release_cb(), which passes the\nbacklog to __mptcp_move_skbs(). But __mptcp_move_skbs() calls\nmptcp_check_data_fin(), which can move the msk to TCP_CLOSE, and by then\nthe lock owner, here the worker, no longer looks at the state:\n\n    receive path, softirq             mptcp_worker()\n    =====================             ==============\n                                      not in TCP_CLOSE: no destroy\n    last data, with the DATA_FIN\n      the msk is owned: backlog\n                                      release_sock()\n                                        mptcp_release_cb()\n                                          __mptcp_move_skbs()\n                                            mptcp_check_data_fin()\n                                              TCP_CLOSE, never destroyed\n\nThe fix used here is to queue the worker in __mptcp_move_skbs() if an\norphaned msk has a DATA_FIN to handle, instead of calling\nmptcp_check_data_fin().\n\nThis issue has been found with the help of an LLM, and reproduced in a\nVM, with the reproducer shared with the original version of this patch:\n200,000 connections in which the server accept()s and close()s, while\nthe client reads the end of file, sends one byte, and closes. Without\nthis patch, some MPTCP sockets of the server stayed in the CLOSE state\nfor good, with their network namespace:\n\n  === connections so far : MPTCP sockets of the server in the state CLOSE: 200000:722,\n  [...]\n  RESULT [...] | left 300 s behind the end: slab_MPTCP=722 sockets_MPTCP=722 [...]\n  [...] | veth_end_left=1 slab_net_namespace_left=2 | [...]\n\n[ Shorter comment. Commit message: how the issue was found, and its\n  symptoms. ]",
+  "datePublished": "Dec 16, 2026, 4:01:45 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:45 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/dabcbf01d1e7c3943a044753d634d8d666c1bd49",
+    "https://git.kernel.org/stable/c/7f1c51dce304a19ea03580f4ddcb5c2b3c0229bc"
+  ],
+  "aliases": [
+    "CVE-2026-146007"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0f57b5e6-c40f-38cd-a323-8cd73b2906d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5880b13b-3540-3c6e-8289-0eb833c8dc7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc68b0efa1bf923cef1294a631d8e7416c7e06e4 <dabcbf01d1e7c3943a044753d634d8d666c1bd49"
+    },
+    {
+      "id": "82f630b5-c10f-390b-ab26-36b6ccfe5622",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bc68b0efa1bf923cef1294a631d8e7416c7e06e4 <7f1c51dce304a19ea03580f4ddcb5c2b3c0229bc"
+    },
+    {
+      "id": "840b8f4f-0053-3db3-895e-31d3eb8fd137",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "c517c6af-7149-3ef1-93cb-789e63b5bde8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.15"
+    },
+    {
+      "id": "fd1d26d1-ebcf-3244-b127-39deecf19c53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f2368d8e-e508-3f86-a38c-49f4001b3b58",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-158552",
+  "enisaUuid": "01866701-8962-3a76-be45-bfbaac681e89",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/madvise: fix MADV_FREE handling for PMD-mapped THPs\n\nAfter MADV_FREE cleared the dirty flag of an anonymous folio, reclaim will\nlater free the folio without writing it back if no mappings are dirty.\n\nIf our folio is still in the swap cache, the swap entries then point at\nswap slots that were never written, exposing stale content of the swap\ndevice. Bad.\n\nmadvise_free_pte_range() therefore frees the swap slots first, and skips\nthe folio if that is impossible. madvise_free_huge_pmd() does not, and a\nPMD-mapped THP can be in the swap cache if try_to_unmap() failed during\nreclaim, for example due to a racing mlock().\n\nFurther, madvise_free_huge_pmd() checks whether the THP is mapped by\nother processes before taking the folio lock. Another process that still\nhas swap entries for the THP can concurrently map it from the swap cache,\nand we might end up clearing the dirty flag of a shared folio.\n\nFix it by factoring out the folio handling of madvise_free_pte_range()\ninto madvise_free_try_prepare_folio(), and using it for PMD-mapped THPs\nas well. Hopefully this prevents further bugs.\n\nFor PMD-mapped THPs, this change implies:\n\n1. We free the swap slots of a THP in the swap cache, and skip the THP if\n   that is impossible.\n2. We check the mapcount under the folio lock.\n3. We no longer lock and check THPs that are neither dirty nor in the\n   swap cache, just like for PTE-mapped folios.\n\nFor PTE-mapped folios, this means:\n\n4. We check the mapcount once before taking the folio lock, to not lock\n   folios that are mapped by other processes.\n\nOnly compile madvise_free_huge_pmd() with CONFIG_ADVISE_SYSCALLS to keep\n!CONFIG_ADVISE_SYSCALLS builds working.\n\nChris and Sashiko reported the missing swap cache handling for PMD-mapped\nTHPs, the other issue was found by code inspection.\n\nThis has medium urgency.",
+  "datePublished": "Dec 16, 2026, 4:03:26 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:26 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/349bd12961f4957d1fd223e07dd31eadcb4efc1a",
+    "https://git.kernel.org/stable/c/448109817a999633e7c68fdf393e08037760be16",
+    "https://git.kernel.org/stable/c/18d1998802d770b29ec112175e0608f6c4bb0bdb"
+  ],
+  "aliases": [
+    "CVE-2026-146193"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "09f7c425-5791-358a-ade9-1d0d6c8be8a6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.14"
+    },
+    {
+      "id": "10d8e634-d8e1-3bc2-bac6-500d48ac9c94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "710ae7d2-fc6c-331b-b018-1d2313d6d1cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "7dc9ca54-f70a-37f2-b2c8-020bfa9cda4e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd4c82c22c367e068acb1ec9ec02be2fac3e09e2 <18d1998802d770b29ec112175e0608f6c4bb0bdb"
+    },
+    {
+      "id": "847a1597-784e-352e-a376-2d1141f39b82",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd4c82c22c367e068acb1ec9ec02be2fac3e09e2 <448109817a999633e7c68fdf393e08037760be16"
+    },
+    {
+      "id": "a0d91cc8-da06-3aef-9d4d-839269b73a1b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d4d86914-aff1-3f63-8e38-01d6ed5244f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bd4c82c22c367e068acb1ec9ec02be2fac3e09e2 <349bd12961f4957d1fd223e07dd31eadcb4efc1a"
+    },
+    {
+      "id": "ea405f79-8b78-32fb-8d61-e1340c8034d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ec962a1b-df02-31da-ba67-f531ed784a8b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

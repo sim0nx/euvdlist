@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-158682",
+  "enisaUuid": "4c1a3633-86c9-3147-b44b-6de64d74f834",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: amd: isp4: hold buf_list_lock while sending buffers at stream start\n\nisp4vid_qops_start_streaming() walks isp_vdev->buf_list without\nbuf_list_lock and passes each buffer to isp4sd_ioc_send_img_buf().\nEvery other access to buf_list holds that lock.\n\nvb2 serialises the walk against buf_queue(), but not against the\nfirmware response thread. Once ISP4SD_MIN_BUF_CNT_BEF_START_STREAM\nbuffers have been sent, isp4sd_ioc_send_img_buf() also sends\nSTART_STREAM, so the firmware can complete buffers while the walk is\nstill running. isp4vid_handle_frame_done() then list_del()s the\ncompleted buffer from buf_list. If that buffer is the current entry of\nthe walk, list_for_each_entry() follows the poisoned next pointer:\n\n  Oops: general protection fault, maybe for address 0xffff8e6944d97060\n  RIP: 0010:isp4if_alloc_buffer_node+0x37/0x50 [amd_isp4_capture]\n  RBX: dead0000000000b8 ... RSI: dead0000000000b8\n  Call Trace:\n   isp4sd_ioc_send_img_buf\n   isp4vid_qops_start_streaming\n   vb2_start_streaming\n   vb2_core_streamon\n\nThe oopsing task holds the queue lock, so the video device can no\nlonger be closed and the module cannot be unloaded until reboot.\n\nThis was hit on a board that is not supported upstream yet, with an\nout-of-tree change that made one isp4sd_ioc_send_img_buf() call take\nover a second. With the stock driver the window is much shorter, but\nthe list is still modified concurrently without the lock.\n\nHold buf_list_lock across the walk. This adds the lock order\nbuf_list_lock -> ops_mutex. No path takes them in the reverse order:\nisp4vid_handle_frame_done() runs in the response thread without\nops_mutex. isp4sd_ioc_send_img_buf() only queues commands and does not\nwait for a firmware response, so the response thread is at most\ndelayed until the initial buffers have been sent.",
+  "datePublished": "Dec 16, 2026, 4:02:09 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:09 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cfcaab6e82665a902895655fe1c1629da5a44ead",
+    "https://git.kernel.org/stable/c/6c6b3f2e6b537ae78a01671513bf8437dc2c1fb2"
+  ],
+  "aliases": [
+    "CVE-2026-146051"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "095de2f4-4977-30ee-9799-56751097ecd8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "8b84bb15-ece8-3c24-82a1-79ad321b9a06",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ccf48af22709b90ea9419cd828c92652d7709ac <6c6b3f2e6b537ae78a01671513bf8437dc2c1fb2"
+    },
+    {
+      "id": "9011824f-f45f-32b9-aab0-03345f3303ba",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b35567fb-130c-3bdc-ad0e-4521e9fc87fd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "dc2ec14f-5a90-3a79-a18a-363ceb3bc052",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2ccf48af22709b90ea9419cd828c92652d7709ac <cfcaab6e82665a902895655fe1c1629da5a44ead"
+    },
+    {
+      "id": "ea89086c-baf8-32fa-81b2-9ac930178eb6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ca0c4eb6-0bdb-3cb5-8d22-a7935ad128e2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

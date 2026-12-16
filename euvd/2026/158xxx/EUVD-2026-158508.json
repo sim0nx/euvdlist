@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158508",
+  "enisaUuid": "aac0c1bc-9456-3bf7-a7ca-5333bbebc209",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvirtio_console: defer HVC polling out of the virtqueue callback\n\nThe input virtqueue callback calls hvc_poll() on port->cons.hvc\nwithout any synchronization against HVC adapter removal.  A port\nremoved via a VIRTIO_CONSOLE_PORT_REMOVE control message runs\nunplug_port() -> hvc_remove(), which drops the adapter's last\ntty_port reference and frees it, while the callback may still be\nabout to dereference the freed adapter:\n\n    BUG: KASAN: slab-use-after-free in _raw_spin_lock_irqsave\n    BUG: KASAN: slab-use-after-free in __hvc_poll\n\nBoth sides hold only the port kref; nothing protects\nstruct hvc_struct between the callback's pointer read and its use.\n\nDo not touch the adapter from hard IRQ context at all.  Only wake\nthe HVC worker with hvc_kick(): khvcd polls registered adapters\nwhile holding hvc_structs_mutex, which also serializes\nhvc_port_destruct() before it removes the adapter from the list\nand frees it, so the worker can never poll a removed adapter.  The\ncallback now only reads the adapter pointer value (never\ndereferences it) to decide whether to kick; a stale value can cause\nat most a harmless extra kick.  The IS_ERR_OR_NULL() check also\navoids waking the worker for a port whose hvc_alloc() failed.\n\nThe price is one extra scheduling latency for console input\ndelivery.  A 64-byte echo benchmark over a virtio console port\nshows no significant difference (RTT p50 0.089 ms vs 0.083 ms,\n855 vs 767 msg/s).\n\nThe race and the fix were verified with an injection-assisted QEMU\nsetup: stalling the callback between the waitqueue wakeup and the\nadapter access while a QMP device_del removes the port produces six\nslab-use-after-free reports per run on the unpatched kernel and\nzero reports with this change.\n\nThis issue was investigated and the fix was developed with AI\nassistance (ZCode/GLM-4).",
+  "datePublished": "Dec 16, 2026, 4:03:02 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:02 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5d809e8f34eeb35ccbc93755f6bb55c387ba586f",
+    "https://git.kernel.org/stable/c/84c9663ec31bb97773b0b160c64f88a71040f50d",
+    "https://git.kernel.org/stable/c/d2e5ec5d7fa5e35393afdca23f863e9394b37b26",
+    "https://git.kernel.org/stable/c/3f9186f4fc4db848b536075d63ed108c02a8f84c",
+    "https://git.kernel.org/stable/c/9be86f54f137def491e23a993353abb1251091b2",
+    "https://git.kernel.org/stable/c/bf04ebd04ece76f4d1f52ea45b518e0da9fde1aa"
+  ],
+  "aliases": [
+    "CVE-2026-146149"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "02d7923a-671d-368a-b1d5-1f2a5ddd3acc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "2495e0b7-4962-38fa-a97c-fbe914157734",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7bc4baa6-56ff-3bb8-8f7b-b42b12588477",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "86f2f576-d528-3603-8389-165d9b8fce0a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <9be86f54f137def491e23a993353abb1251091b2"
+    },
+    {
+      "id": "9875172c-2505-36d8-8e63-bd70f6e8393a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "9956ac38-61d7-318b-80aa-54bf2fb426b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "9c9782fa-7297-3282-8175-9b89460a8009",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "b486cbe8-da66-30c3-9276-aaebaee21b51",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <bf04ebd04ece76f4d1f52ea45b518e0da9fde1aa"
+    },
+    {
+      "id": "b828d308-614a-3661-b403-d6ffeb6f4d37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <d2e5ec5d7fa5e35393afdca23f863e9394b37b26"
+    },
+    {
+      "id": "d8138787-8737-3222-ad8e-d86f7c62d97b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <84c9663ec31bb97773b0b160c64f88a71040f50d"
+    },
+    {
+      "id": "ddc357d7-879e-3360-8275-cf1fb91fe4ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <3f9186f4fc4db848b536075d63ed108c02a8f84c"
+    },
+    {
+      "id": "e466d19e-4031-3bd2-a5bf-e3994db27a5f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.34"
+    },
+    {
+      "id": "f112523a-4396-3adb-839a-163b9a6731df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "203baab8ba3195dd929473ba95b91c2b838833e6 <5d809e8f34eeb35ccbc93755f6bb55c387ba586f"
+    },
+    {
+      "id": "f5a076ff-722a-37d4-8500-e4c2502e91c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6cde2fb7-d2e4-3643-b4ec-8d3ab68944ef",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

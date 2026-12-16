@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158465",
+  "enisaUuid": "604e1dda-7b2e-31af-a4a8-adf2b48b6adf",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnvme-tcp: fix use of a released socket in nvme_tcp_poll()\n\nA controller reset while polled I/O is running crashes the kernel:\n\n  BUG: kernel NULL pointer dereference, address: 0000000000000018\n  #PF: supervisor read access in kernel mode\n  #PF: error_code(0x0000) - not-present page\n  Oops: Oops: 0000 [#1] SMP PTI\n  CPU: 2 UID: 0 PID: 2585 Comm: fio\n  RIP: 0010:nvme_tcp_poll+0x14/0xd0 [nvme_tcp]\n  Call Trace:\n   <TASK>\n   blk_mq_poll+0x6e/0xc0\n   bio_poll+0x8e/0x140\n   iocb_bio_iopoll+0x2e/0x50\n   io_do_iopoll+0xda/0x470\n   __se_sys_io_uring_enter+0x43f/0x7a0\n   do_syscall_64+0xe9/0x340\n   entry_SYSCALL_64_after_hwframe+0x76/0x7e\n\nnvme_tcp_poll() reads queue->sock->sk before it checks NVME_TCP_Q_LIVE.\nThe reset stops the queue and then nvme_tcp_free_queue() releases the\nsocket and sets queue->sock to NULL. Nothing keeps nvme_tcp_poll() out\nof the queue while this happens, so it reads a NULL queue->sock.\nChecking NVME_TCP_Q_LIVE before the read of queue->sock does not suffice\nbecause the socket can be released after the check.\n\nIn the vmcore of the crash above, the controller is in\nNVME_CTRL_CONNECTING, and the queue that was polled has sock == NULL and\nflags == 0. The reset work has freed all I/O queues and waits for the\nadmin queue connect command.\n\nThe crash is always reproducible by resetting the controller while\npolled I/O is running on a poll queue. For example, connect with\n--nr-poll-queues=4, run fio with --ioengine=io_uring --hipri on the\ndevice, and run \"nvme reset\" every 10 seconds.\n\nTake queue_lock in nvme_tcp_poll() and check NVME_TCP_Q_LIVE under it\nbefore using the socket. nvme_tcp_stop_queue_nowait() clears\nNVME_TCP_Q_LIVE under queue_lock, and nvme_tcp_free_queue() releases the\nsocket under queue_lock. So nvme_tcp_poll() sees either NVME_TCP_Q_LIVE\ncleared or a valid socket, and the reset waits until nvme_tcp_poll()\ndrops the lock. nvme_tcp_get_address() already uses queue_lock in the\nsame way.\n\nUse mutex_trylock() so that nvme_tcp_poll() does not sleep on the lock.\nIf the trylock fails, nvme_tcp_poll() returns 0 and the caller polls\nagain.",
+  "datePublished": "Dec 16, 2026, 4:02:38 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:38 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cdbb7a870a7a1afc04e15e3248f955cd305b4258",
+    "https://git.kernel.org/stable/c/52cad4f2f4cb84ebf422a33b2561e3dec3fa0729",
+    "https://git.kernel.org/stable/c/f734c243bfe5eba24967febf5bd5940ce0869b91",
+    "https://git.kernel.org/stable/c/90ac3b91081f280364274a17b6295ed852fe78f3",
+    "https://git.kernel.org/stable/c/5e3267284bbc744bfaab78d0a58e22b3aa742cb8",
+    "https://git.kernel.org/stable/c/dec3191a73935e2ed7eadffaa0bd3b723a7122a8"
+  ],
+  "aliases": [
+    "CVE-2026-146106"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0a0c9ed5-cade-3665-9be6-888c9abe5997",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    },
+    {
+      "id": "0ced5573-7366-3d33-828b-f264de6d14f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "1b76563d-eb6b-3c06-81e2-0eb1bb155a79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <cdbb7a870a7a1afc04e15e3248f955cd305b4258"
+    },
+    {
+      "id": "219a1bd4-dca8-3f95-aa41-ce17feca8eb5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "468ac6f7-25a6-30ac-84e7-b82daea2c517",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "4c7c38cf-c120-339e-a67a-0f74a5f440bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <f734c243bfe5eba24967febf5bd5940ce0869b91"
+    },
+    {
+      "id": "587638aa-5568-38b5-8383-cd244f6a4214",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "8f6400b9-c60b-39b2-996c-addf27cc4592",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <5e3267284bbc744bfaab78d0a58e22b3aa742cb8"
+    },
+    {
+      "id": "90dc023e-e9a7-3315-8b16-fc90e09c13b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "cdd55f76-710b-3ef1-aadb-0b65b3680772",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <90ac3b91081f280364274a17b6295ed852fe78f3"
+    },
+    {
+      "id": "d69a1429-caa7-3bed-bd74-dc6cf49f7996",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "dfb1e1c1-2d4d-3287-a618-fce83c1a96a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4"
+    },
+    {
+      "id": "dfc93b5f-42d4-3f71-82ca-3b0fc7190efe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <dec3191a73935e2ed7eadffaa0bd3b723a7122a8"
+    },
+    {
+      "id": "ee7bb6c4-0f14-318c-b292-9de8533b4726",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1a9460cef571100487cde9c44110a5afff2e9ea2 <52cad4f2f4cb84ebf422a33b2561e3dec3fa0729"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a33d3dc2-c26d-3042-9f63-567e23b26447",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
