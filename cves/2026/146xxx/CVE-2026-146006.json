@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158636",
   "enisaUuid": "05859811-d826-3306-9a5a-6a2ec5a399bc",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: push pending data after a sendmsg copy fault\n\nmptcp_sendmsg() copies into the msk write queue first, then\n__mptcp_push_pending() on the success path. tcp_sendmsg_locked()\ndoes the opposite: its do_error path jumps to out, and out\ncalls tcp_push() when copied > 0.\n\nA later iovec fault (copy_from_iter / -EFAULT) after a successful\niteration therefore returns the partial byte count but leaves the\nalready-queued dfrag on rtx_queue. No subflow packet is sent, no\nretransmission timer is armed, and DATA_FIN stays blocked on\nfirst_pending.\n\nPush in do_error when copied is already non-zero. Do not move\nthe push to out: copied is a size_t, and sk_stream_error()\nstores a negative errno there.\n\nThe issue was spot by Sashiko, but easy to reproduce with Packetdrill:\n\n  writev(4, [{..., 32728}, {NULL, 4096}], 2) = 32728",
-  "datePublished": "Dec 16, 2026, 6:33:21 PM",
-  "dateUpdated": "Dec 16, 2026, 6:33:21 PM",
+  "datePublished": "Dec 16, 2026, 4:01:45 PM",
+  "dateUpdated": "Dec 16, 2026, 4:01:45 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/ba7bff57ed152289a3c73782145302755b7c9d0c",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/79832aa55ce7a39270aa77e0d8ff65bf10f9283a",
     "https://git.kernel.org/stable/c/09949c6919c5183f9a9ad044e7c01055c5dd6f87",
     "https://git.kernel.org/stable/c/efe05b625a123abcb9300bdc44ea36b27c015f7e",
-    "https://git.kernel.org/stable/c/68f465e3d9ce46bf78c8543aadf147eefa9f9cf4",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146006"
+    "https://git.kernel.org/stable/c/68f465e3d9ce46bf78c8543aadf147eefa9f9cf4"
   ],
   "aliases": [
     "CVE-2026-146006",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158428",
   "enisaUuid": "96cb4c5d-1c43-3979-9af6-3d05a3369290",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Reject raw tracepoint links on coming modules\n\nbpf_raw_tp_link_release() hits a use-after-free on link->btp if the\ntracepoint's module fails to load after the link was created.\n\nlink->btp points into the module's data, and the link holds a module\nreference to keep it valid. But a failed load frees the module without\nchecking refcnt, and try_module_get() in bpf_get_raw_tracepoint_module()\nsucceeds for a module in MODULE_STATE_COMING:\n\n    module load                       raw tracepoint link\n    ===========                       ===================\n    prepare_coming_module()\n      bpf_event_notify()\n        list_add()\n                                      bpf_raw_tp_link_attach()\n                                        bpf_get_raw_tracepoint()\n                                          try_module_get()\n                                        link->btp = btp\n    do_init_module()\n      mod->init() fails\n      free_module()\n                                      bpf_raw_tp_link_release()\n                                        bpf_probe_unregister()\n                                          btp->tp\n                                            /* use after free */\n\nThe fix used here is to pin a module only once it is live, as\nbtf_try_get_module() does.",
-  "datePublished": "Dec 16, 2026, 6:33:35 PM",
-  "dateUpdated": "Dec 16, 2026, 6:33:36 PM",
+  "datePublished": "Dec 16, 2026, 4:02:19 PM",
+  "dateUpdated": "Dec 16, 2026, 4:02:19 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d1070a2395c184865ff80cb00c5e992ac8412930",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/0fadb7500dac805290048711a4d12191db0e15d1",
     "https://git.kernel.org/stable/c/45746f6a1a9facd376e583f9e1f8f0a9946f204c",
     "https://git.kernel.org/stable/c/0227c2f8d61518e7e02be15e681bae58fb55f02e",
-    "https://git.kernel.org/stable/c/fd535e97a1f3718bb744a6da9ba83ec80c6beb54",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146069"
+    "https://git.kernel.org/stable/c/fd535e97a1f3718bb744a6da9ba83ec80c6beb54"
   ],
   "aliases": [
     "GHSA-v62c-mjxc-4w8g",

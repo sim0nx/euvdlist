@@ -2,14 +2,13 @@
   "id": "EUVD-2026-158548",
   "enisaUuid": "59368251-c277-3530-8208-a4fa0be7bc39",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/vmscan: flush deferred writable TLB entries before unlocking the folio\n\ntry_to_unmap() with TTU_BATCH_FLUSH transfers the PTE dirty bit to the\nfolio and defers the TLB flush.\n\nReclaim must flush the TLB before unlocking the folio, otherwise stale\nwritable TLB entries might be left behind temporarily: writeback started\nby other mechanisms (e.g., fsync) will not find any mappings in\nfolio_mkclean(), so it will neither write-protect nor flush anything.\n\nA write through a stale TLB entry after the folio was cleaned gets lost\nonce the folio is reclaimed.\n\nHowever, reclaim currently does not flush the TLB if the now-dirty folio\ndoes not get written back (e.g., gets activated or kept instead). Fix it\nby flushing right after try_to_unmap() if the folio is dirty, which makes\nthe existing flush before pageout() unnecessary.\n\nFor dirty page-cache folios that reclaim activates, we will now flush the\nTLB immediately after unmapping them instead of batching the flush, which\nis the right thing to do. Performance-wise, it shouldn't really matter\nmuch, because folios with dirty PTEs are usually young and reclaim won't\neven try to unmap them.",
-  "datePublished": "Dec 16, 2026, 6:34:03 PM",
-  "dateUpdated": "Dec 16, 2026, 6:34:03 PM",
+  "datePublished": "Dec 16, 2026, 4:03:24 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:24 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d035bdbdc3ebbc3102f9335fcbad1201f63c9684",
     "https://git.kernel.org/stable/c/5cac0245ebe643f773302a96d9a68307b2a85741",
-    "https://git.kernel.org/stable/c/ca13678be3c2a07a903210d92c1ad8f4a9bf1c66",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146189"
+    "https://git.kernel.org/stable/c/ca13678be3c2a07a903210d92c1ad8f4a9bf1c66"
   ],
   "aliases": [
     "GHSA-cq4v-hwxh-c9qc",

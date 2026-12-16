@@ -2,13 +2,12 @@
   "id": "EUVD-2026-158392",
   "enisaUuid": "2245361f-3b43-3d37-aca7-10d853506d82",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nserial: 8250_mxpcie: handle hangup during break\n\nEnding a software break on a Moxa PCIe port in RS-485 2-wire mode\ndereferences a NULL tty pointer if the port was hung up while the break\nwas being sent.\n\nsend_break() calls ->break_ctl(tty, -1), sleeps for the break duration\nand then calls ->break_ctl(tty, 0), without excluding a concurrent\nhangup. A hangup (a modem DCD drop, or the session leader exiting while\nanother process of the session is in TCSBRK/TCSBRKP) runs uart_hangup(),\nwhich shuts the port down and clears port->state->port.tty. The second\ncall still reaches mxpcie8250_software_break_ctl() through\nuart_break_ctl(), which then does:\n\n    struct tty_struct *tty = port->state->port.tty;\n    ...\n    baud = tty_get_baud_rate(tty);\n\nwith tty == NULL.\n\nThe bug was found by code inspection and has not been reproduced.\n\nFix by taking a reference to the port's tty with tty_port_tty_get() and\nonly restoring the divisor when a tty is still attached; a hung up port\nis shut down, and the next open programs the divisor again through\nset_termios().",
-  "datePublished": "Dec 16, 2026, 6:33:01 PM",
-  "dateUpdated": "Dec 16, 2026, 6:33:01 PM",
+  "datePublished": "Dec 16, 2026, 3:17:36 PM",
+  "dateUpdated": "Dec 16, 2026, 3:17:36 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/42c99ce53f3c28b45f42ce9299327a5ccc940c82",
-    "https://git.kernel.org/stable/c/899e3c6e30ff34cf7a260b806fdedb56749e36e9",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-145936"
+    "https://git.kernel.org/stable/c/899e3c6e30ff34cf7a260b806fdedb56749e36e9"
   ],
   "aliases": [
     "GHSA-3w55-pxhr-h4h5",

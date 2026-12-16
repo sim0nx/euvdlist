@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158525",
   "enisaUuid": "38e3e798-796d-33d7-834b-231117107e9f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ninet: release newly acquired port on inet_csk_listen_start() hash error\n\nWhen inet_csk_listen_start() is called on a socket that has not been\nexplicitly bound, sk->sk_prot->get_port() allocates an ephemeral port\nand links the socket into bhash and bhash2 without setting\nSOCK_BINDPORT_LOCK. If sk->sk_prot->hash() then fails (for example, when\na prior failed connect() left icsk->unhashed_state set to TCP_SYN_SENT\nso inet_hash() returns -EINVAL), inet_csk_listen_start() resets sk_state\nto TCP_CLOSE and returns the error without releasing the newly acquired\nport.\n\nBecause inet->inet_num remains non-zero while SOCK_BINDPORT_LOCK is\nunset, a subsequent Fast Open connect on a dual-stack AF_INET6 socket\ncan update sk_v6_rcv_saddr via tcp_v4_connect() without rehashing the\nbhash2 entry. Disconnecting with AF_UNSPEC then invokes\n__inet_put_port(), which locks the new address's bhash2 bucket while\nunlinking and freeing tb2 from the original bhash2 bucket without\nholding its spinlock.\n\nRecord whether icsk->icsk_bind_hash was already populated before\nget_port(). If sk->sk_prot->hash() fails on a newly bound socket, call\ninet_put_port(sk) and clear inet->inet_sport before transitioning back\nto TCP_CLOSE. Explicitly bound sockets retain their port.",
-  "datePublished": "Dec 16, 2026, 6:33:58 PM",
-  "dateUpdated": "Dec 16, 2026, 6:33:59 PM",
+  "datePublished": "Dec 16, 2026, 4:03:12 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:12 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7c5040f9fcbbf4f9d0251916c4ab1e1df39118ff",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/96f11c12b56b265b7970a6ae587664fd05f09d6b",
     "https://git.kernel.org/stable/c/bd275297924759b0fd7c8fd35556bd9cc17590bc",
     "https://git.kernel.org/stable/c/30469acf914364e1a0feb479ea7dd65c343fa325",
-    "https://git.kernel.org/stable/c/7c13d5d5afb4ba2e8634fe5aa0a9f2bca235cb4b",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146166"
+    "https://git.kernel.org/stable/c/7c13d5d5afb4ba2e8634fe5aa0a9f2bca235cb4b"
   ],
   "aliases": [
     "CVE-2026-146166",

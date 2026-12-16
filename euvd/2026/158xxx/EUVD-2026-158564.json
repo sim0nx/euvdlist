@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158564",
   "enisaUuid": "72104dd3-efce-38c7-8fb5-7dcb618237ad",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: release netpoll dev_lock when NETDEV_PRE_UP vetoes an open\n\nWhen netpoll is attached to a device, __dev_open() takes\nnpinfo->dev_lock through netpoll_poll_disable() before calling the\nNETDEV_PRE_UP notifiers, but returns without releasing it when a\nnotifier vetoes the open. The next attempt to open the device then\nsleeps in down() with RTNL held, and every other RTNL user blocks\nbehind it.\n\nFor example, with netconsole on a wireless interface, cfg80211 vetoes\nthe open while the wiphy is rfkill-blocked. Release the lock on that\npath, as the ndo_open() error path does.\n\nFound by an AI coding assistant reviewing __dev_open(). Reproduced in\nQEMU on an unmodified net tree with mac80211_hwsim built in and\nnetconsole bound to wlan0:\n\n  ip link set wlan0 down\n  echo 1 > /sys/class/ieee80211/phy0/rfkill0/soft\n  ip link set wlan0 up    # fails: RF-kill\n  echo 0 > /sys/class/ieee80211/phy0/rfkill0/soft\n  ip link set wlan0 up    # hangs in D state:\n    down\n    __dev_open\n    __dev_change_flags\n    netif_change_flags\n    do_setlink\n\nWith this patch the last command succeeds. Selftests were not run.",
-  "datePublished": "Dec 16, 2026, 6:34:07 PM",
-  "dateUpdated": "Dec 16, 2026, 6:34:08 PM",
+  "datePublished": "Dec 16, 2026, 4:03:35 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:35 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/69226e68246d03ac2e1ab9a4ab74e872f1cb242d",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/0052fe231f8389002079d3bd89e243d21743c05c",
     "https://git.kernel.org/stable/c/8da8c9ae6f915e40c31bb1d953076d0944dbc40d",
     "https://git.kernel.org/stable/c/1394487359043ba751ebe1da385dbf7f0b9693d1",
-    "https://git.kernel.org/stable/c/a233b32f1a124a0b878071aa75f3f85a6f1bccde",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146205"
+    "https://git.kernel.org/stable/c/a233b32f1a124a0b878071aa75f3f85a6f1bccde"
   ],
   "aliases": [
     "GHSA-2ch6-4m3v-v5w6",

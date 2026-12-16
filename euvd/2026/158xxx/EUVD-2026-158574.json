@@ -2,8 +2,8 @@
   "id": "EUVD-2026-158574",
   "enisaUuid": "19c533e1-e0f6-30b1-b3f7-0def89a8d41c",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nocfs2: don't free a NULL chunk in ocfs2_local_quota_add_chunk()\n\nocfs2_local_quota_add_chunk() allocates the in-memory chunk only after the\nlocal quota file has been extended.  If ocfs2_extend_no_holes() or\nocfs2_simple_size_update() fails, for example with -ENOSPC on a full\nfilesystem, or if kmem_cache_alloc() fails, the function jumps to the out\nlabel with chunk still NULL.  The out label then calls\nkmem_cache_free(ocfs2_qf_chunk_cachep, NULL).\n\nUnlike kfree(), kmem_cache_free() does not accept NULL.  It calls\nvirt_to_slab() on the pointer and reads the struct page derived from\naddress 0.  This can oops, or warn about freeing an object that is not\nfrom a slab page.\n\nAllocate the chunk before the file is extended and return right away if\nthe allocation fails.  Every jump to the out label then has a valid chunk\nto free.  A failed allocation also no longer leaves the local quota file\ngrown by two unused blocks.\n\nFound by a static analysis tool.\n\nThe fix and this changelog were drafted with AI assistance (Claude Code,\nwith a second review by OpenAI Codex), then reviewed by the submitter.\n\n\n fs/ocfs2/quota_local.c |   13 +++++++------\n 1 file changed, 7 insertions(+), 6 deletions(-)",
-  "datePublished": "Dec 16, 2026, 6:34:09 PM",
-  "dateUpdated": "Dec 16, 2026, 6:34:10 PM",
+  "datePublished": "Dec 16, 2026, 4:03:40 PM",
+  "dateUpdated": "Dec 16, 2026, 4:03:40 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/26c484abac4652a4362f3419210ddbbaf5cf43a2",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/6f23ea78bf12d8f5bfdb4b17435601c6047ede74",
     "https://git.kernel.org/stable/c/87fb3ac34192e845db2fc9a425b6c3c8edc05029",
     "https://git.kernel.org/stable/c/d0f10143062051aa4dc6c1308ddce2376ff2017b",
-    "https://git.kernel.org/stable/c/f437c9599d6906fd54fd09be6baebd7c6ef03e99",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146215"
+    "https://git.kernel.org/stable/c/f437c9599d6906fd54fd09be6baebd7c6ef03e99"
   ],
   "aliases": [
     "CVE-2026-146215",
