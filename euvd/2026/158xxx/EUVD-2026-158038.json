@@ -1,0 +1,51 @@
+{
+  "id": "EUVD-2026-158038",
+  "enisaUuid": "d463a4b9-948a-3ec2-b239-23abf382d486",
+  "description": "The fix for CVE-2026-55877 (GHSA-6v8j-33hc-mv84) sanitizes the SVG of icons before they are rendered inline. The sanitizer removed a list of dangerous elements, like <script> or <foreignObject>, and kept any other element. Elements like <frame src=\"javascript:...\">, <base> or <noscript> do nothing inside SVG, but some pages turn them into HTML elements. This bypasses the sanitizer added for CVE-2026-55877 in three ways:\n- When Idiomorph morphs a page, it recreates some elements with document.createElement(), which gives HTML elements. This happens to an element that contains an id that is also in the old content. LiveComponent morphs components this way on re-render since 3.5.0, and so does Turbo 8. A component that swaps two icons sharing an id can then run the javascript: URL of a <frame> element.\n- When ux_icon() is rendered inside a <noscript> element, the </noscript> of the icon ends this element. A <base> element that follows then changes where the relative URLs of the page lead, like the ones of scripts.\n- On 3.x, the sanitizer kept the xmlns attribute of elements and wrote elements without their prefix. An icon could then make XHTML the default namespace of its elements, like <base>. This matters where icons are parsed as XML, like in the Google Maps bridge of ux-map.\n\nApplications are exposed when an attacker can influence the SVG of the icons they render, in one of the cases above. The sources of icons are the same as for CVE-2026-55877, like local icon files and the responses of the Iconify API.\n\nThe sanitizer now keeps only the SVG elements that icons need, and removes any other element. This allowlist keeps every element used by popular Iconify sets, like mdi, lucide, tabler or heroicons. On 3.x, the sanitizer also removes default namespaces other than SVG. On 2.x, it refuses icons that have a < in the URI of a namespace, since this URI is written as is.\n\nIcons rendered before the upgrade stay in the .ux_icons.cache pool. Clear it after upgrading with bin/console cache:pool:clear .ux_icons.cache.",
+  "datePublished": "Dec 16, 2026, 10:38:06 AM",
+  "dateUpdated": "Dec 16, 2026, 10:38:06 AM",
+  "baseScore": 2.3,
+  "baseScoreVersion": "4.0",
+  "baseScoreVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N",
+  "references": [
+    "https://symfony.com/cve-2026-152730",
+    "https://github.com/symfony/ux/security/advisories/GHSA-xc58-gx8m-36qq",
+    "https://github.com/symfony/ux/commit/bcd20883c43781a1bc2247baee8aa5afa98b520c",
+    "https://github.com/symfony/ux/commit/3db2f3ab8177835234f43d3b62be070560c9e0af"
+  ],
+  "aliases": [
+    "CVE-2026-152730"
+  ],
+  "assigner": "Symfony",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "bd071754-3fad-35e1-8af2-b22ea04c153f",
+      "product": {
+        "name": "symfony/ux-icons",
+        "vendor": {
+          "name": "symfony"
+        }
+      },
+      "product_version": "2.36.1 <2.36.5"
+    },
+    {
+      "id": "e26e14ba-f994-3db7-ab03-72d1b021ddf0",
+      "product": {
+        "name": "symfony/ux-icons",
+        "vendor": {
+          "name": "symfony"
+        }
+      },
+      "product_version": "3.2.0 <3.9.1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "abb6f6da-1058-3196-b38c-b776e6aa1dc1",
+      "vendor": {
+        "name": "symfony"
+      }
+    }
+  ]
+}
