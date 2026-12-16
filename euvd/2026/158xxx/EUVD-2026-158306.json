@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-158306",
+  "enisaUuid": "e4480809-1234-3943-a9c8-7c3e78708047",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nhugetlbfs: move hugetlbfs_free_inode tracepoint to ->destroy_inode()\n\nhugetlbfs_free_inode() calls trace_hugetlbfs_free_inode(), and the\nhugetlbfs__inode event class records inode->i_sb->s_dev.  ->free_inode()\nruns from an RCU callback (destroy_inode() queues i_callback() with\ncall_rcu()), and Documentation/filesystems/porting.rst says that this\ncallback \"is *NOT* ordered wrt superblock destruction; as the matter of\nfact, the superblock and all associated structures might be already gone\".\nput_super() frees the superblock with call_rcu() followed by a workqueue\nitem (destroy_super_rcu() -> destroy_super_work()).  syzbot hit this with\nthe event enabled:\n\n  BUG: KASAN: slab-use-after-free in trace_event_raw_event_hugetlbfs__inode+0x45b/0x4c0 include/trace/events/hugetlbfs.h:36\n  Read of size 4 at addr ffff888038850010 by task syz-executor952/6134\n   hugetlbfs_free_inode+0x15e/0x1f0 fs/hugetlbfs/inode.c:1182\n   i_callback+0x46/0x80 fs/inode.c:317\n   rcu_do_batch kernel/rcu/tree.c:2650 [inline]\n   rcu_core+0x5f0/0x1220 kernel/rcu/tree.c:2919\n  Allocated by task 6134:\n   alloc_super fs/super.c:326 [inline]\n   sget_fc+0x1ba/0x1f60 fs/super.c:874\n   hugetlbfs_get_tree+0x1e7/0x2b0 fs/hugetlbfs/inode.c:1431\n  Freed by task 855:\n   kfree+0x22b/0x6d0 mm/slub.c:6923\n   process_one_work+0xac7/0x1b10 kernel/workqueue.c:3495\n\nEmit the event from hugetlbfs_destroy_inode() instead.  destroy_inode()\ncalls ->destroy_inode() synchronously, before it queues the RCU callback,\nwhile the superblock is still alive; hugetlbfs_destroy_inode() already\ndereferences inode->i_sb there.  ->free_inode() is left with only the\nkmem_cache_free().\n\nSince the event no longer fires from ->free_inode(), rename it to\nhugetlbfs_destroy_inode so that its name matches where it is emitted, as\nsuggested by David and Muchun.\n\nFound by syzbot; analysed and tested with the syzbot C reproducer on an\narm64 KASAN kernel.",
+  "datePublished": "Dec 16, 2026, 3:19:20 PM",
+  "dateUpdated": "Dec 16, 2026, 3:19:20 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/18d8b7f635e49869b42a22c8b346ac0d67395f8d",
+    "https://git.kernel.org/stable/c/8c4b97a80672c8803cf89c79c23c8a2f909fe7d3",
+    "https://git.kernel.org/stable/c/ccf8bda05b19dc144bc7051936b08573476499ee"
+  ],
+  "aliases": [
+    "CVE-2026-145977"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00627701-5848-3853-a2f9-1c16651b9cd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "0ae87f08-9b21-32d0-81b0-8b8fc3e2f505",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "014ad7c42a69d41aa670df96e41e8796d8645d37 <18d8b7f635e49869b42a22c8b346ac0d67395f8d"
+    },
+    {
+      "id": "214b2e85-1c76-33fb-a06e-db00fdc33cd8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "63ae4a27-6986-3226-a34d-505cba5a9a79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "6c581862-e1f0-3513-ab0c-bfecdf0b7bc2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "014ad7c42a69d41aa670df96e41e8796d8645d37 <ccf8bda05b19dc144bc7051936b08573476499ee"
+    },
+    {
+      "id": "bc3e94f5-a2ec-3d07-a53e-3b75e172113d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "014ad7c42a69d41aa670df96e41e8796d8645d37 <8c4b97a80672c8803cf89c79c23c8a2f909fe7d3"
+    },
+    {
+      "id": "ce5c40f7-f604-3c64-a362-7f86b5ae021f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "d324002e-9d33-3f85-9bda-f7018b2801bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "079cf3db-8b95-34dd-ae40-0003ede1fc14",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

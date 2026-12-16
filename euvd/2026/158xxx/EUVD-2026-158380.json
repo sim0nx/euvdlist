@@ -1,0 +1,118 @@
+{
+  "id": "EUVD-2026-158380",
+  "enisaUuid": "d0e56a68-3c44-31db-bc61-a8db14fc0ee0",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsched_ext: Read exit_kind before flushing in scx_flush_disable_work()\n\nscx_disable_workfn() sets exit_kind to SCX_EXIT_DONE before it tears the\nscheduler down. scx_flush_disable_work() reads exit_kind after syncing\ndisable_irq_work and flushing disable_work, so it can observe DONE from\na disable_work that was queued after its flush and return while the\nteardown is still running:\n\n  CPU A                          CPU B\n  -----                          -----\n  scx_vexit()\n    scx_claim_exit() -> true\n                                 bpf_struct_ops_map_link_detach()\n                                   bpf_scx_unreg()\n                                     scx_disable()\n                                       scx_claim_exit() -> false\n                                     scx_flush_disable_work()\n                                       irq_work_sync()      // not queued\n                                       kthread_flush_work() // not queued\n    irq_work_queue()\n  scx_disable_irq_workfn()\n    kthread_queue_work()\n  scx_disable_workfn()\n    exit_kind = SCX_EXIT_DONE\n    scx_root_disable()\n                                       atomic_read() -> SCX_EXIT_DONE\n                                   bpf_map_put()\n\nOnce bpf_scx_unreg() returns, its caller drops the struct_ops map\nreference, and the struct_ops trampolines can be freed while\nscx_root_disable() is still running and can still call into the BPF\nscheduler, e.g. ops.exit().\n\nRead exit_kind before syncing and flushing, with acquire ordering paired\nwith the atomic_try_cmpxchg() in scx_disable_workfn(). DONE is only set\nfrom disable_work, so once it is observed, the following\nkthread_flush_work() sees the queued work and waits for the teardown to\nfinish.\n\nThis patch was created with the help of an AI coding assistant.",
+  "datePublished": "Dec 16, 2026, 3:17:54 PM",
+  "dateUpdated": "Dec 16, 2026, 3:17:54 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/78a391265e6fcfe3e2f2ec21976bd4f19f9779f1",
+    "https://git.kernel.org/stable/c/f6bcfe0ac0e091d8f1bb5a50480903aed3b88382",
+    "https://git.kernel.org/stable/c/3133107d98057595c0af39ff907c852134926912"
+  ],
+  "aliases": [
+    "CVE-2026-145967"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "10d031fd-18a2-33a0-ac8a-1753480b10c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.61 <6.18.67"
+    },
+    {
+      "id": "41c50175-f5e2-382f-9ef1-2ab7c3b64357",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "62e2db1a-0fba-3288-b390-15f15fea1821",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "8152a530-df64-3464-96e3-5cd10a688dc3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "99a610f4-ea35-3c86-b066-de0e3a0f00bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    },
+    {
+      "id": "a9094298-7b85-3f46-88b1-43a69c766fcb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "c42a63e1-3e46-3cf5-8f6d-9ec4f360ce14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d99f7a32f09dccbe396187370ec1a74a31b73d7e <f6bcfe0ac0e091d8f1bb5a50480903aed3b88382"
+    },
+    {
+      "id": "d09f1c64-7568-31f7-a439-70b749006489",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "03c67f33c3d9ee28842aef2ed39e582751be3f1f <78a391265e6fcfe3e2f2ec21976bd4f19f9779f1"
+    },
+    {
+      "id": "d15fd170-4cc7-37bf-b1d2-3ebf785c2262",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d99f7a32f09dccbe396187370ec1a74a31b73d7e <3133107d98057595c0af39ff907c852134926912"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "9151e87b-f988-34e4-aed1-d440b9a2db43",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

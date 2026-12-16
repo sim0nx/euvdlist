@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-158398",
+  "enisaUuid": "7ac36aa3-ae39-3df3-857a-5d1df8b262fa",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\narm64: suspend: Only track cpuidle context for idle tasks\n\nCommit 19235e472798 (\"cpuidle, arm64: Fix the ARM64 cpuidle logic\") moved\nthe calls to ct_cpuidle_enter() and ct_cpuidle_exit() into cpu_suspend() so\nthat arm64 cpuidle could keep RCU watching longer and manage context\ntracking internally. However, cpu_suspend() is called not only by cpuidle\nvia psci_cpu_suspend_enter() (which runs in the context of the idle task),\nbut also during system suspend via psci_system_suspend_enter() (which runs\nin the context of the task initiating suspend, such as a process writing to\n/sys/power/state).\n\nWhen entering system suspend, current is a non-idle task. Calling\nct_cpuidle_enter() invokes ct_kernel_exit() from kernel space (!user) on a\nnon-idle task. With CONFIG_RCU_EQS_DEBUG enabled, this violates context\ntracking invariants and triggers a warning:\n\nWARNING: kernel/context_tracking.c:120 at ct_kernel_exit+0x1b4/0x1f4\nkernel/context_tracking.c:118\nCall trace:\n ct_kernel_exit+0x1b4/0x1f4 kernel/context_tracking.c:118\n ct_idle_enter+0x20/0x34 kernel/context_tracking.c:299\n ct_cpuidle_enter include/linux/cpuidle.h:134 [inline]\n cpu_suspend+0x264/0x474 arch/arm64/kernel/suspend.c:136\n psci_system_suspend_enter+0x4c/0x80 drivers/firmware/psci/psci.c:544\n suspend_enter kernel/power/suspend.c:468 [inline]\n suspend_devices_and_enter+0x88c/0xd0c kernel/power/suspend.c:533\n enter_state kernel/power/suspend.c:618 [inline]\n pm_suspend+0x498/0x698 kernel/power/suspend.c:644\n state_store+0x14c/0x1fc kernel/power/main.c:819\n kobj_attr_store+0x6c/0x90 lib/kobject.c:842\n sysfs_kf_write+0xe0/0x108 fs/sysfs/file.c:145\n kernfs_fop_write_iter+0x260/0x3b8 fs/kernfs/file.c:345\n vfs_write+0x51c/0xa0c fs/read_write.c:687\n ksys_write+0x12c/0x228 fs/read_write.c:739\n\nA corresponding warning is subsequently triggered in ct_kernel_enter() via\nct_cpuidle_exit() upon resume.\n\nFix this by checking is_idle_task(current) in cpu_suspend() and only\ninvoking ct_cpuidle_enter() and ct_cpuidle_exit() when executing in the\ncontext of an idle task.",
+  "datePublished": "Dec 16, 2026, 3:17:39 PM",
+  "dateUpdated": "Dec 16, 2026, 3:17:39 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/2b8f5e12fc06c10f66b5cf47451f2ea2dcad1cb6",
+    "https://git.kernel.org/stable/c/8fe4d18f7600a479e17d6e1bcaee730518984c1c",
+    "https://git.kernel.org/stable/c/fc5063ce9790b5c979710aad3b770acc9a956bac",
+    "https://git.kernel.org/stable/c/4a378c44d3152877e9a27de79d3ee077c4278db4",
+    "https://git.kernel.org/stable/c/ad3fc05c7e65009355effeea06aa629a687acef2"
+  ],
+  "aliases": [
+    "CVE-2026-145942"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "100b7dcc-05b3-31da-b754-3701d78fc478",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "2fcef74e-f1c5-3bdd-b879-f4c363f59523",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.3"
+    },
+    {
+      "id": "82e25aa1-0fe9-300f-9c0e-44a2089a7086",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "19235e47279894b033a3ec5cf2732de634862b3a <2b8f5e12fc06c10f66b5cf47451f2ea2dcad1cb6"
+    },
+    {
+      "id": "9be84708-e950-33f1-aa4b-59754fcdae2f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "19235e47279894b033a3ec5cf2732de634862b3a <8fe4d18f7600a479e17d6e1bcaee730518984c1c"
+    },
+    {
+      "id": "a0cdcd77-451d-3083-939c-aa26e33e2660",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "b302a5af-b44c-3f47-97ec-9f1cd44ea2e0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "b64c788a-07bb-3347-b96c-a480b653b2aa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "19235e47279894b033a3ec5cf2732de634862b3a <ad3fc05c7e65009355effeea06aa629a687acef2"
+    },
+    {
+      "id": "cd348e26-e273-3b53-a8cb-d147bc6b04bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "19235e47279894b033a3ec5cf2732de634862b3a <4a378c44d3152877e9a27de79d3ee077c4278db4"
+    },
+    {
+      "id": "ce82fbb9-499c-3cac-b56a-459bf664b87b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "19235e47279894b033a3ec5cf2732de634862b3a <fc5063ce9790b5c979710aad3b770acc9a956bac"
+    },
+    {
+      "id": "d910dbfd-d41e-36cd-beb4-eb7525b3ae9f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "fcc5e236-b2c1-383f-b26d-e18bd187c470",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "fdcd2ccc-befb-35ce-835d-4a7e71b8cb39",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ec27f291-edf3-38da-8978-b47060e42c14",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

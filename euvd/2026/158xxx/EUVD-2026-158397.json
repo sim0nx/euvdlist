@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158397",
+  "enisaUuid": "1694d88e-8ebb-3ed9-8054-567dae80bcd0",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsched/core: Do not touch SMT siblings that have not joined the core yet\n\nWhen a CPU comes online, it is added to cpu_smt_mask() of its siblings\nbefore sched_core_cpu_starting() sets its rq->core to the core leader.\nFor example, on x86, ap_starting() calls set_cpu_sibling_map() first,\nand calls notify_cpu_starting() after that. This order is intended.\n\nBefore sched_core_cpu_starting() runs, rq->core of the new CPU still\npoints to its own rq. But rq->core_enabled of the new CPU is already\nset. __sched_core_flip() sets it for all possible CPUs, also for\noffline CPUs, and CPU offline does not clear it. So __rq_lockp() of the\nnew CPU returns its own rq->__lock. It does not return the core wide\nlock.\n\nIf a sibling CPU runs pick_next_task() for SCHED_CORE at this time, it\nchecks all CPUs in cpu_smt_mask(). It calls update_rq_clock() and\npick_task() for the rq of the new CPU. But it holds only its own core\nlock, not the lock of the new CPU. Then lockdep shows this warning in\nupdate_rq_clock().\n\n  debug_locks && !(lock_is_held(&(__rq_lockp(rq))->dep_map) != 0)\n  WARNING: kernel/sched/sched.h:1666 at update_rq_clock+0x40a/0xd20 kernel/sched/core.c:875, CPU#0: syz-executor251/5712\n  Call Trace:\n   <TASK>\n   pick_next_task kernel/sched/core.c:6375 [inline]\n   __schedule+0x1c69/0x6920 kernel/sched/core.c:7199\n   preempt_schedule_irq+0x4e/0x90 kernel/sched/core.c:7606\n\nThe next loops in pick_next_task() also change rq_i->core_pick of this\nrq, and can call resched_curr() for it, without its lock.\nresched_curr() has the same lockdep_assert_rq_held() check.\n__sched_core_account_forceidle() also checks all CPUs in the same mask.\n\nCPU offline does not have this problem. remove_siblinginfo() and\nsched_core_cpu_dying() both run in take_cpu_down() under stop_machine.\nSo no sibling CPU can be in pick_next_task() at that time.\n\nFix this. In these loops, skip a sibling CPU if its rq->core is\ndifferent from our rq->core. At run time, rq->core of a CPU is changed\nby sched_core_cpu_starting(), sched_core_cpu_deactivate() and\nsched_core_cpu_dying(). The first two hold sched_core_lock(), and\nsched_core_lock() takes the rq locks of all CPUs in the SMT mask. The\nlast one runs under stop_machine, as written above. So while we hold\nour core lock, the result of this check does not change. A CPU that is\nnot in the core yet will pick its own tasks. The comment in the\nreschedule loop of pick_next_task() already expects this case.\n\nI tested this with the syzbot C reproducer in QEMU. The two vCPUs were\nSMT siblings (-smp 2,sockets=1,cores=1,threads=2). Without this patch,\nthe warning came after about 100 seconds. Just before the warning, a\ndebug print showed that the loop on CPU 0 saw CPU 1 with rq->core\npointing to CPU 1 itself, and cpu_online() was false for CPU 1. With\nthis patch, the same state still happened, but there was no warning\nin more than 2 hours.",
+  "datePublished": "Dec 16, 2026, 3:17:39 PM",
+  "dateUpdated": "Dec 16, 2026, 3:17:39 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/968958fe1cfd4f7bfbfa79822f82e99035408285",
+    "https://git.kernel.org/stable/c/b00acea58a204dc2f0c2a2fe2bbc0c8815ca3ad5",
+    "https://git.kernel.org/stable/c/fe59920f3cad66169cb12f7857ab9750fd9e11c0",
+    "https://git.kernel.org/stable/c/7527febf60f1a2323b22ecb92b2391685be1a405",
+    "https://git.kernel.org/stable/c/0f816aeb3884db9bcd55ce64df98c29e72919eee",
+    "https://git.kernel.org/stable/c/ec6f6731538e0d45872eb279fdeb477bed152d6f"
+  ],
+  "aliases": [
+    "CVE-2026-145941"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "261ae768-0ea5-32b8-a6b2-8c6e9819e7b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.121"
+    },
+    {
+      "id": "2721c9f9-c6d0-36a1-9852-8a84be7ef80f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <fe59920f3cad66169cb12f7857ab9750fd9e11c0"
+    },
+    {
+      "id": "2c1b3630-9b7d-30ff-a280-905534207973",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "5c7151fc-a583-37dc-8587-e586267964e8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <7527febf60f1a2323b22ecb92b2391685be1a405"
+    },
+    {
+      "id": "677b74f5-bdbc-37a9-bfe6-1fb16db4dad1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "6cc0274c-ac1d-3512-8cf5-2a4cd9218edc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <0f816aeb3884db9bcd55ce64df98c29e72919eee"
+    },
+    {
+      "id": "9a431c59-3fc0-30bf-ab92-329f66c0705b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "9f0aec39-c947-33ba-87bf-42045d07dc85",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <b00acea58a204dc2f0c2a2fe2bbc0c8815ca3ad5"
+    },
+    {
+      "id": "a212b7e5-654f-3ccc-aaae-f9cf89ed8150",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "af441916-550c-3a95-bfd6-afef44af4389",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.194"
+    },
+    {
+      "id": "c724c169-11bc-3684-a341-734d89615593",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.164"
+    },
+    {
+      "id": "e7101c96-f3a0-37e4-9b86-17357411e8f8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <968958fe1cfd4f7bfbfa79822f82e99035408285"
+    },
+    {
+      "id": "f5bdfaf4-8cd1-3336-9f1a-ce1dc8af44b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.14"
+    },
+    {
+      "id": "f9d82051-5220-350c-80e7-c8da66e15e49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3c474b3239f12fe0b00d7e82481f36a1f31e79ab <ec6f6731538e0d45872eb279fdeb477bed152d6f"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "b6d09aec-ff77-3208-a2da-e200a92f89a9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

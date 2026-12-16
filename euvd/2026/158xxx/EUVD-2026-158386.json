@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-158386",
+  "enisaUuid": "0c189d90-9135-3938-9d50-4e3be8336836",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntls: set the copy cursor before cloning plaintext\n\ntls_sw_sendmsg_locked() copies into the open record by cloning space\nwith tls_clone_plaintext_msg() and filling it with\nsk_msg_memcopy_from_iter(), which starts at sg.curr and sg.copybreak\nas left by whatever last added to the record. The copy trusts other\npaths to leave that cursor in the right state, and they have not.\n\nSince commit d829e9c4112b (\"tls: convert to generic sk_msg interface\"),\nthe path that adds the caller's own pages (sendpage, later splice) did\nnot move sg.curr, so the next copy wrote into those pages. Commit\nc5a595000e26 (\"net: tls, update curr on splice as well\") fixed that by\nmaking the splice path leave sg.curr at sg.end with copybreak 0. That\nis only correct if the clone adds a new element. sk_msg_clone() instead\ngrows the last element when the cloned range is contiguous with it, so\nsg.end does not move, and the copy starts at an unused slot, wraps\naround the ring and writes from sg.start, into the spliced pages again.\n\nThe spliced pages can be page cache pages of a file the caller opened\nread-only, so an unprivileged user can change the cached contents of a\nfile it cannot write.\n\nThe copy path always appends after the data already in the record, so\nset the cursor there before cloning: on the last element with copybreak\nat its length, or at sg.start when the record is empty, as\nsk_msg_reset_curr() does. That holds whether the clone grows the last\nelement or adds a new one, and it covers every path that adds to the\nrecord, whatever state it left the cursor in.\n\nThis is where the cursor should have been set all along. With it set\nhere, the copy never depended on the splice path moving sg.curr, so\nneither the original bug nor the one introduced by its fix would\nhave existed.\n\nI found this bug during an LLM-based audit. Kyle Zeng and Eddy\nTsalolikhin independently reported it before and are credited below.",
+  "datePublished": "Dec 16, 2026, 3:12:16 PM",
+  "dateUpdated": "Dec 16, 2026, 3:12:16 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6d1faf94e3126a07d23a9de37452ec41a5944988",
+    "https://git.kernel.org/stable/c/755292ce52d3f58ca2b120a6ced0b5148aeeb3d2",
+    "https://git.kernel.org/stable/c/97ae4cfa3f287c2e5ed151a3e3de77f79bab975d",
+    "https://git.kernel.org/stable/c/77c9d3270972304ee0b961fd1f83a99b53999b2c",
+    "https://git.kernel.org/stable/c/8e14e50420794e31475a25531b0fd63a87fabf3e",
+    "https://git.kernel.org/stable/c/80a141905909ae1f46938180e7fb8c7291363c9a"
+  ],
+  "aliases": [
+    "CVE-2026-145930"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "02e9e928-8223-3903-b609-8362390a246d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <77c9d3270972304ee0b961fd1f83a99b53999b2c"
+    },
+    {
+      "id": "2eff7277-52c0-33ef-a40e-58b85d43fe9d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <97ae4cfa3f287c2e5ed151a3e3de77f79bab975d"
+    },
+    {
+      "id": "4af4d691-3c46-3d59-8eb9-c41ffc8ba0f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "62cbba15-3c61-33e9-aae2-4a2d24eacf86",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.20"
+    },
+    {
+      "id": "67278f1e-ef94-37c2-8de5-6a939e73e8c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <755292ce52d3f58ca2b120a6ced0b5148aeeb3d2"
+    },
+    {
+      "id": "7122a81f-7f8a-3103-9677-6179648448f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "8ea8af7c-45a6-321c-9e2d-8c9adb1dde5a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <6d1faf94e3126a07d23a9de37452ec41a5944988"
+    },
+    {
+      "id": "90b18e65-44e4-3a66-9315-f6095d7d7c9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <80a141905909ae1f46938180e7fb8c7291363c9a"
+    },
+    {
+      "id": "9b3342f8-5582-343f-b1b4-52fcdc1740a1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "cd3973da-a124-3b8d-b345-3baa6e69b75e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "dc663d70-3f23-39b8-bacf-269c31d4debc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "e2134606-29cb-3e33-bcb5-f7c6c983ab9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d829e9c4112b52f4f00195900fd4c685f61365ab <8e14e50420794e31475a25531b0fd63a87fabf3e"
+    },
+    {
+      "id": "eee2952e-3ae8-36de-8eff-a27dc3df45ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "ff2cb59d-e20a-3bc4-8211-5cdcfe2da13e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "df777d2f-33ec-3fa0-9738-e43235cfa990",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

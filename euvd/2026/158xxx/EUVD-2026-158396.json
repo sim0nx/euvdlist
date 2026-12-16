@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-158396",
+  "enisaUuid": "43cc9d03-cad9-39c0-8499-5c92a27ff4e9",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nLoongArch: Restore KFENCE pages through DMW on resume\n\nWith KFENCE enabled, resume from hibernation triggers KFENCE reports\nwhile swsusp_asm_resume() copies the image pages, for example:\n\n  BUG: KFENCE: use-after-free write in swsusp_asm_resume+0x20/0x94\n\n  Use-after-free write at 0x00000000a57ee925 (in kfence-#254):\n   swsusp_asm_resume+0x20/0x94\n   hibernation_restore+0x128/0x1a0\n   load_image_and_restore+0x6c/0xc8\n   software_resume+0x240/0x260\n   do_one_initcall+0x68/0x200\n   kernel_init_freeable+0x26c/0x304\n   kernel_init+0x20/0x134\n   ret_from_kernel_thread+0x24/0x1d0\n   ret_from_kernel_thread_asm+0xc/0x98\n\nDuring resume from hibernation, the image pages that occupy physical\npages used by the restore kernel are first loaded into free pages and\nthen, as the very last step, swsusp_asm_resume() copies them to their\nfinal location pointed to by pbe->orig_address, which the hibernation\ncore sets to page_address() of the page in the restore kernel.\n\nThe early KFENCE pool is allocated from memblock and normally occupies\nthe same physical pages in the restore kernel and in the image kernel,\nso these pages are usually copied by swsusp_asm_resume().\n\nThe KFENCE pool is remapped into the KFENCE area above vm_map_base and\nset_page_address() adjusts page->virtual so that page_address() returns\nthe page-table mapped alias rather than the DMW virtual address of the\npool pages.\n\nHence, pbe->orig_address of KFENCE pages points to that alias and\nswsusp_asm_resume() writes them through the page tables. But:\n\n* the copy loop overwrites the kernel page tables, so a TLB refill for\n  the KFENCE alias may use a partially restored page table\n* the KFENCE pool pages that are protected in the restore kernel fault\n  in the middle of the copy\n\nConvert pbe->orig_address to DMW addresses before starting the copy.",
+  "datePublished": "Dec 16, 2026, 3:17:38 PM",
+  "dateUpdated": "Dec 16, 2026, 3:17:38 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/033bed8954532ba008a9140ce8f73170a722e2fc",
+    "https://git.kernel.org/stable/c/c2ff4739a617dff9e446db4ab046bd34c835ed2c",
+    "https://git.kernel.org/stable/c/29d7ef8d2905b5cf014a71d86aa913010f62ae1b",
+    "https://git.kernel.org/stable/c/40d7a3e63c3d88b43e9115d23d9937dd506bbd02"
+  ],
+  "aliases": [
+    "CVE-2026-145940"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0e92ca0a-0fb2-3b70-8ec6-086259ece4e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "1356377a-13c8-3e96-ad51-f34d84377ee4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ca84aeaee150796d4b5577b1b0ae52a947e7813 <29d7ef8d2905b5cf014a71d86aa913010f62ae1b"
+    },
+    {
+      "id": "332b2c20-4128-3865-bd95-6cf82782c6a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.9"
+    },
+    {
+      "id": "53dcd3a1-17d2-3f6c-b5dc-a7b5f89c9376",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ca84aeaee150796d4b5577b1b0ae52a947e7813 <40d7a3e63c3d88b43e9115d23d9937dd506bbd02"
+    },
+    {
+      "id": "5c6c3a01-6b82-3974-b91e-e33da3f2761b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ca84aeaee150796d4b5577b1b0ae52a947e7813 <c2ff4739a617dff9e446db4ab046bd34c835ed2c"
+    },
+    {
+      "id": "81380824-f0d7-3e2d-973f-2a4c1c8704fa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "87e6b486-8811-3990-9403-1a6ec15d354f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4-rc3"
+    },
+    {
+      "id": "aef89a87-25fb-3c9b-86bb-5826201ccaed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0ca84aeaee150796d4b5577b1b0ae52a947e7813 <033bed8954532ba008a9140ce8f73170a722e2fc"
+    },
+    {
+      "id": "ba00b490-7a19-302f-bbcf-82998d1c3f43",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "c8913ea2-3ae3-39bf-a403-3af90b4174d1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "055ef5d8-1f88-373f-a479-149b62dccc87",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
