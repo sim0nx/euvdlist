@@ -3,8 +3,10 @@
   "enisaUuid": "8e70d365-2a66-3c24-b5f6-83a7d618d4ee",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: skbuff: limit folio refcount when splicing from sockets\n\nVarious networking features support splicing data from sockets into\npipes (TCP, AF_UNIX, KCM, kTLS), whereby spd_fill_page() takes an\nadditional page reference for each fragment, while the skb keeps its own\nreference until it was fully consumed. This allows for exceeding folio\nrefcount limits.\n\nThis is not specific to large pagecache folios, but with them it is a\nlot easier to reach the refcount limit, as page table mappings can cheaply\ncreate many references.\n\nLet's use try_get_page() in spd_fill_page() and stop splicing with\n-EFAULT if that fails. To propagate the error, add an \"err\" output\nparameter to spd_fill_page(), __splice_segment() and __skb_splice_bits().\n\nIf we could not splice anything, return the error from skb_splice_bits():\nreturning 0 would make the callers (TCP, AF_UNIX, KCM, kTLS) report EOF,\nalthough data is still queued. The callers already handle errors.\n\nUse -EFAULT, consistent with splice_folio_into_pipe().",
   "datePublished": "Dec 16, 2026, 4:03:18 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:18 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 17, 2026, 3:11:23 PM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/d4bfa1bf4bd75e347cbe3555c89411830fd7723a",
     "https://git.kernel.org/stable/c/d501ffddef3bd6457d7fc8dcb9979a901513ebf9",

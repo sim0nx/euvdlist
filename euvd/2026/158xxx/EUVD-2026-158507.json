@@ -3,8 +3,10 @@
   "enisaUuid": "be0455c3-baf3-3c4e-b93d-343815e88853",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvirtio_balloon: drain update works on probe error paths\n\ninit_vqs() arms the stats virtqueue callback, so an update work can\nalready be queued on the system freezable workqueue while\nvirtballoon_probe() is still running.  If a later probe step fails, the\nerror unwind deletes the virtqueues and frees vb without stopping the\nworks, and the queued work runs after the balloon struct is gone:\n\n  BUG: KFENCE: use-after-free read in virtqueue_get_buf_ctx\n   update_balloon_stats_func+0x121/0x300\n   Workqueue: events_freezable update_balloon_stats_func\n\nremove() already handles this via virtballoon_quiesce().  Factor the\nstopping of the update works out of it and run it on the probe error\npath as well, before the queues and vb go away.\n\nThe same hole exists when init_vqs() itself fails after\nvirtio_find_vqs() succeeded: the stats priming can fail with the queues\nup and the callback armed, yet probe jumps straight to out_free_vb and\nleaks the virtqueues while the queued work still references vb.  Unwind\ninside init_vqs() in that case, stopping the works before the queues\nare deleted.\n\nAlso reset the device before del_vqs() on these paths, like\nremove_common() and the virtio_net/virtio_scsi error unwinds do:\nwithout the reset the queues stay enabled on the device and the next\nprobe fails in setup_vq() with -ENOENT.\n\nThe drained work takes vb->wakeup_lock in process_wakeup_event() and\nfinish_wakeup_event(), so this depends on \"virtio_balloon: initialize\nwakeup_lock before virtqueues are set up\", which moves that\nspin_lock_init() to the top of probe.",
   "datePublished": "Dec 16, 2026, 4:03:02 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:02 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 17, 2026, 3:11:12 PM",
+  "baseScore": 8.4,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/df391f4b5c555926ad334f19bff2b25fa70e5bdb",
     "https://git.kernel.org/stable/c/e16ce241baa613b341e028d29717a2b64baaf7d3",

@@ -3,8 +3,10 @@
   "enisaUuid": "045d7023-9e2e-3ae1-b4fa-66ca65ca0719",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nntfs3: fix OOB write in attr_wof_frame_info()\n\nIn attr_wof_frame_info(), the offset-table read range for a nonresident\nWofCompressedData stream is:\n\n    u64 from = vbo[i] & ~(u64)(PAGE_SIZE - 1);\n    u64 to   = min(from + PAGE_SIZE, wof_size);\n    ...\n    ntfs_read_run(sbi, run, addr, from, to - from);\n\nA crafted image sets WofCompressedData.nres.data_size to 0xfff while the\nfile is large enough to request frame 1024 (offset 0x400000). This gives\nfrom=0x1000, to=0xfff. The unsigned (to - from) wraps to 0xffffffffffffffff\nand ntfs_read_write_run() overflows the single-page offs_folio via memcpy.\n\nTriggered by pread() on a mounted NTFS image. Depending on adjacent\nmemory layout at the time of the overflow, KASAN reports this as\nslab-out-of-bounds, use-after-free, or slab-use-after-free all at\nntfs_read_write_run(). Secondary corruption/panic paths were also observed.\n\nReject the read when the offset-table page is outside the stream.",
   "datePublished": "Dec 16, 2026, 3:12:16 PM",
-  "dateUpdated": "Dec 16, 2026, 3:12:16 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 17, 2026, 3:10:43 PM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/96ac304c3009ee0343a927bc22feeaa6d65c692e",
     "https://git.kernel.org/stable/c/ea03575fe33e87cf8ee01414ed431810042c41dc",
