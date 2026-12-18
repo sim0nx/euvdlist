@@ -1,0 +1,49 @@
+{
+  "id": "EUVD-2026-161125",
+  "enisaUuid": "d1fe633e-eedd-366b-b4ea-b3ee21a63ffc",
+  "description": "The MCP251xFD CAN driver (drivers/can/can_mcp251xfd.c) copies the raw 4-bit DLC from a received RX object into struct can_frame in mcp251xfd_rxobj_to_canframe() without clamping it for classic (non-FD) frames. ISO 11898-1 permits classic frames with a DLC of 9 to 15, which carry only 8 data bytes, and the controller reports such a DLC unchanged. The driver bounds its own memcpy() but delivers the frame to receive callbacks with dlc still set to 9..15.\n\nWith CONFIG_CAN_FD_MODE disabled (the default), frame->data is 8 bytes but can_dlc_to_bytes() returns up to 64. The ISO-TP receiver (subsys/canbus/isotp) trusts this length. In process_ff_sf() a First Frame with DLC 15 copies 63-64 bytes, and a Single Frame copies up to 15 bytes, from the 8-byte frame into an 8-byte buffer from isotp_rx_sf_ff_pool. net_buf_add_mem() only asserts on tailroom unless CONFIG_NET_BUF_HARDENING is enabled. In process_cf() up to 63 bytes are read from the 8-byte frame into the reassembled message.\n\nAny node able to transmit on the CAN bus can send a single classic frame with DLC 15 to an ISO-TP-bound identifier. This causes an out-of-bounds read of the driver thread's stack and an out-of-bounds write of up to ~56 bytes past a static network buffer. Memory corruption can crash or destabilize the device, and stack contents leak into ISO-TP messages delivered to the application. With CONFIG_CAN_FD_MODE enabled, buffers are 64 bytes and the impact is limited to stale RX FIFO data being copied into the frame.\n\nThe fix clamps the DLC of frames without the FDF flag to 8, so the reported DLC matches the data actually copied.",
+  "datePublished": "Dec 18, 2026, 2:57:53 PM",
+  "dateUpdated": "Dec 18, 2026, 2:57:53 PM",
+  "baseScore": 7.1,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H",
+  "references": [
+    "https://github.com/zephyrproject-rtos/zephyr/commit/0f4ec187db7692dcdf72bfa0bc921a0550d3410a",
+    "https://github.com/zephyrproject-rtos/zephyr/security/advisories/GHSA-82mw-wc2v-g455"
+  ],
+  "aliases": [
+    "CVE-2026-114587"
+  ],
+  "assigner": "zephyr",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3dd9227f-2dab-3a1d-8fc2-14e146d0f456",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "3.5.0 <4.3.2"
+    },
+    {
+      "id": "b8d05dd9-77ce-3e6a-82f4-8dcd0769835b",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "4.4.0 <4.5.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "116d32ab-5c50-3419-926e-07aa2999cbad",
+      "vendor": {
+        "name": "zephyrproject"
+      }
+    }
+  ]
+}
