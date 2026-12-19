@@ -3,9 +3,11 @@
   "enisaUuid": "6ee0d76e-e0e1-348c-9edb-755e958537d5",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nlsm: put the copy up creds when an LSM hook fails\n\nsecurity_inode_copy_up() leaks a struct cred when one LSM allocates new\ncreds for an overlayfs copy up and a later LSM then denies the copy up.\nOne such pair is SELinux and a BPF LSM program that denies\ninode_copy_up. Enabling both LSMs and loading the program requires\nroot. After that, each denied copy up leaks one struct cred, no matter\nwhich user triggers it.\n\nThe hook calls each enabled LSM in turn. SELinux or Smack allocates the\ncreds and returns them through a pointer argument of the hook. A later\nLSM can still return an error, and the hook then returns that error with\nthe creds still allocated. Its kernel-doc does not say that the caller\nowns them on error, and the only caller, overlayfs, does not put them.\n\nReproduced with SELinux and such a BPF LSM program: 36000 failed opens\nand chmods by an unprivileged user on an overlayfs mount left 36000\nstruct cred objects allocated, which kmemleak reported.\n\nFix this by putting the creds in security_inode_copy_up() when the hook\nfails, so the caller gets either creds that it owns or none.\n\n[amir: put the creds in security_inode_copy_up() instead of in overlayfs]",
   "datePublished": "Dec 16, 2026, 4:03:07 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:07 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:04 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/52ee3ebae9ab8184c9545ef5af4980def13a079d",
+    "https://git.kernel.org/stable/c/75bb52c58b61b85ccff58bfd0885fdd76a834597",
     "https://git.kernel.org/stable/c/590da51a8df35292321835c564616095b86356bc",
     "https://git.kernel.org/stable/c/23587f14f9a267450dc1fe6e2d36b0c790a679c7",
     "https://git.kernel.org/stable/c/25b9db2f61fdd51decf4cf897c25dcfd6aa355da",
@@ -27,6 +29,16 @@
         }
       },
       "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <23587f14f9a267450dc1fe6e2d36b0c790a679c7"
+    },
+    {
+      "id": "10dde2e6-d210-318b-8749-23cad2390930",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     },
     {
       "id": "14239bca-4f72-3bc4-a75a-de1f28d1ff0c",
@@ -59,6 +71,26 @@
       "product_version": "patch: 6.18.68"
     },
     {
+      "id": "5f38bab9-961d-32c3-9bcd-b9d07528dc9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <75bb52c58b61b85ccff58bfd0885fdd76a834597"
+    },
+    {
+      "id": "804cb9e6-7dbc-30d3-97d8-e59233fd981b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8ad8b49618410ddeafd78465b63a6cedd6c9484 <52ee3ebae9ab8184c9545ef5af4980def13a079d"
+    },
+    {
       "id": "878197d9-89ad-364b-b9b2-029738911d21",
       "product": {
         "name": "Linux",
@@ -67,6 +99,16 @@
         }
       },
       "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "90317e93-77f2-3fca-845a-9c4d05047498",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
     },
     {
       "id": "95458e3c-4122-34fd-9ee4-726d5efc74f4",

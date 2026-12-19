@@ -3,11 +3,15 @@
   "enisaUuid": "3501fa80-367c-300f-be9e-a6f988b627f7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: fix xfrm_state refcount underflow and leak in skb_ext COW\n\nskb_ext_maybe_cow() re-acquires the SEC_PATH xfrm_state references for a\ncopied extension chunk, gated on the source skb's active bit, while the\nrelease side (__skb_ext_put()) is gated on the chunk's\noffset[SEC_PATH].\n\n__skb_ext_del(SKB_EXT_SEC_PATH) on a shared chunk (refcnt > 1) only\nclears the skb's active bit: the chunk keeps offset[SEC_PATH] and\nsp->len, because the remaining sharers still use them.  A later\nskb_ext_add() COWs such a chunk; the copy carries the SEC_PATH data, but\nwith the active bit clear no references are taken for it.  When the copy\nis freed, __skb_ext_put() puts sp->len references that were never\nacquired, underflowing the refcount of every xfrm_state in the sec_path.\nThe state is destroyed while still hashed in the SAD and is dereferenced\nby later packet input.  On v7.4-rc4, as an unprivileged user:\n\n    WARNING: net/xfrm/xfrm_state.c:805 at __xfrm_state_destroy\n    BUG: KASAN: slab-use-after-free in xfrm_input_state_lookup\n    ...\n    Freed by task ...:\n     xfrm_state_gc_task\n     __xfrm_state_destroy\n\nThe MCTP flow slot has the same take/put asymmetry, so fix both slots:\n\n - skb_ext_maybe_cow(): a copy of a slot that exists but is not active\n   keeps no references (sp->len = 0, flow->key = NULL); they stay with\n   the old chunk.  The slot itself is kept, since skb_ext_add() must not\n   append a second slot for the same id.\n\n - skb_ext_add(): when it reuses such a slot, the chunk is not shared,\n   so release the references the slot still owns before reusing it.\n   Otherwise secpath_set() zeroes sp->len in place and leaks them; this\n   case predates the COW path.\n\nNothing passes SKB_EXT_MCTP to __skb_ext_del() today, so the MCTP half\nis not reachable yet, but nothing in the code enforces that.\n\nThis issue was discovered by Tencent CodeBuddy Security.",
   "datePublished": "Dec 16, 2026, 4:02:01 PM",
-  "dateUpdated": "Dec 17, 2026, 3:10:56 PM",
+  "dateUpdated": "Dec 19, 2026, 12:57:49 PM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/c4adae37cee6cc8a3f17b7277e8207a892ec415d",
+    "https://git.kernel.org/stable/c/e57f6e1e85bcb92a15fb2518a3947cfff30ebabd",
+    "https://git.kernel.org/stable/c/764a00afb01e6cefec1a5f32c8fe676b56e199bc",
+    "https://git.kernel.org/stable/c/c330d5bebde3c172170bc54b340432d1ef1d7169",
     "https://git.kernel.org/stable/c/c2cadfee5c7899081cb7c8b7f8123cf58511bb2f",
     "https://git.kernel.org/stable/c/0f48b1d42710f417bfb005f776423cd740ca86b5"
   ],
@@ -19,6 +23,16 @@
   "epss": 0.12,
   "enisaIdProduct": [
     {
+      "id": "0a6e469c-7b5f-34df-b21b-699ee0ddca10",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
       "id": "0d463aa4-75fc-3fc9-94bd-ce1697734b2c",
       "product": {
         "name": "Linux",
@@ -29,6 +43,36 @@
       "product_version": "patch: 0"
     },
     {
+      "id": "0f3a9cfc-aab5-3989-b49f-40e92761c209",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4165079ba328dd47262a2183049d3591f0a750b1 <c4adae37cee6cc8a3f17b7277e8207a892ec415d"
+    },
+    {
+      "id": "2d242993-daf2-3568-b886-acfeb10766bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4165079ba328dd47262a2183049d3591f0a750b1 <e57f6e1e85bcb92a15fb2518a3947cfff30ebabd"
+    },
+    {
+      "id": "58626be6-e725-3565-9063-d87f16fa0f37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
       "id": "74ca90c5-408c-39d7-b43f-dbd389014af3",
       "product": {
         "name": "Linux",
@@ -37,6 +81,26 @@
         }
       },
       "product_version": "4165079ba328dd47262a2183049d3591f0a750b1 <c2cadfee5c7899081cb7c8b7f8123cf58511bb2f"
+    },
+    {
+      "id": "86bd1114-be9a-34c1-96c2-c2960923b7a7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "875160a0-4691-3ee0-8eac-11bdf360da7a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
     },
     {
       "id": "a1ff2ad6-b689-3c55-a57c-22229272f72a",
@@ -67,6 +131,26 @@
         }
       },
       "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "ce0972b9-de23-3517-961a-685df42ae9b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4165079ba328dd47262a2183049d3591f0a750b1 <764a00afb01e6cefec1a5f32c8fe676b56e199bc"
+    },
+    {
+      "id": "e44eeed9-8302-38fb-87ff-b37adf9b9275",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4165079ba328dd47262a2183049d3591f0a750b1 <c330d5bebde3c172170bc54b340432d1ef1d7169"
     },
     {
       "id": "f5d9a17f-3c3c-3558-9dc2-7ba1d1127a53",

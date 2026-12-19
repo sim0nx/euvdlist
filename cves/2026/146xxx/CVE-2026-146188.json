@@ -3,9 +3,11 @@
   "enisaUuid": "fc982ef1-f796-3eb0-9e53-1165f8764e68",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm: flush stale TLB entries before installing a CoW'ed folio\n\nZapping PTEs in zap_pte_range() defers the TLB flush until after dropping\nthe PTL for clean page-cache folios.\n\nA concurrent write fault in a MAP_PRIVATE mapping can then CoW the\npage-cache folio and install a new anon folio without a prior TLB\nflush:\n\n\tCPU0\t\t\t\tCPU1\n\tLOAD(ADDR)\n\t -> #PF\n\t    installs R/O PTE -> A\n\t\t\t\t\tfuse_open()\n\t\t\t\t\t -> invalidate_inode_pages2()\n\t\t\t\t\t    -> zap_pte_range()\n\t\t\t\t\t       clears R/O PTE\n\t\t\t\t\t       // delayed flush\n\t// Other CPUs (incl CPU0) still cache ADDR -> A\n\tSTORE(ADDR)\n\t -> #PF\n\t    do_cow_fault()\n\t    copies A to B, installs R/W PTE -> B\n\t    // no TLB flush: PTE was none\n\nCPUs with stale TLB entries will still read from the old folio while writes\ngo to the new folio, until the TLB is flushed.\n\nWe really must process pending TLB flushes if we are not faulting the\nsame folio back in.\n\nFix it by flushing the TLB before installing an anon (CoW'ed) folio in\nset_pte_range() if a TLB flush is pending. Zapping itself stays as fast\nas before.\n\nOther faults are not affected: unmap_mapping_*() users only remove\nfolios from the page-cache after their own TLB flush, so until then, a\nrefault maps the same folio again. The exception is a concurrent\ninvalidation that removes the already-unmapped folio from the\npage-cache before the zapper flushed the TLB; that is an unlikely corner\ncase that we'll not handle for now.\n\nNote that we don't care about MADV_DONTNEED followed by a new read\nfault, as MADV_DONTNEED only guarantees its semantics once the operation\ncompleted. CoW faults will flush the TLB either way.\n\nFor example, imagine that MADV_DONTNEED zaps a page-cache folio and\ndoesn't flush the TLB (but still holds a reference). If the page-cache\nreplaces the folio, a new read fault might map the new folio without\nflushing the TLB. That's okay, as MADV_DONTNEED did not complete yet.\nSame applies to MADV_DONTNEED of CoW'ed folios when re-faulting the\npage-cache folio.\n\nMemory reclaim, which removes folios from the page-cache before performing\nits own batched TLB flush, will be handled separately.",
   "datePublished": "Dec 16, 2026, 4:03:23 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:23 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:20 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/4fcc808ff30d0a73fb7cef678f7fb458faecad72",
+    "https://git.kernel.org/stable/c/f1d9774c35838bcf3f4891fe30ac3969805c0335",
     "https://git.kernel.org/stable/c/a5f78ea74a077aeac399847dbcfff97fcc0ac617",
     "https://git.kernel.org/stable/c/480e7f0f8c9a63b75e12d9685872d3ccfa89879c",
     "https://git.kernel.org/stable/c/96579abb286f9d6c9553a18153e316ed55b9f417",
@@ -89,6 +91,36 @@
       "product_version": "2.6.12"
     },
     {
+      "id": "a101a663-a4c0-340b-9e47-0d6d910a1a3d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "a548928b-5ddb-307f-a72a-fd621899d63a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <4fcc808ff30d0a73fb7cef678f7fb458faecad72"
+    },
+    {
+      "id": "b5442812-b540-3b66-8451-9ec91a9ee9b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
       "id": "bc3bf40b-0137-3d66-9c4c-0b1c9989728b",
       "product": {
         "name": "Linux",
@@ -117,6 +149,16 @@
         }
       },
       "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "f1e43ea0-7fef-3502-a8e9-1272ddeb4dca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <f1d9774c35838bcf3f4891fe30ac3969805c0335"
     }
   ],
   "enisaIdVendor": [

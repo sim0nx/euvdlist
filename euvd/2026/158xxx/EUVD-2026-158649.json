@@ -3,13 +3,16 @@
   "enisaUuid": "bcfc1582-d885-301b-a81b-91d2d1d020df",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nx86/entry: Make SafeRET robust also against NMIs\n\nOn NMI entry, the kernel copies three exception frames which are used in\ncrazy ways in order to be able to handle nested NMIs.\n\nHowever, when that handler interrupts a SafeRET sequence of a #VC\nexception, it would copy the SafeRET-unfixed rSP and rIP into those\nframes.\n\nparanoid_entry() later will fix up the original frame but the IRET frame\nwhich is the one actually used to return from the NMI handler remains\nunfixed, leaving the two frames inconsistent.\n\nAnd because this is a #VC exception which gets to use\n__sev_es_ist_enter() to handle NMIs raised in the #VC exception entry\ncode, that function will use the fixed up stack pointer from pt_regs.\n\nHowever, in doing so, it will overwrite the return address which the\nstale IRET frame still needs, leading up to the NMI returning to the\nold, now stale VC stack slot.\n\nConvert the SafeRET frame fixup code to asm and change it so that it\ncan get a frame passed in and it can correct it before it gets worked on\nlater.\n\nAnd because it is an asm macro, it doesn't need the LFENCE speculation\nstopper anymore.",
   "datePublished": "Dec 16, 2026, 4:01:52 PM",
-  "dateUpdated": "Dec 16, 2026, 4:01:52 PM",
+  "dateUpdated": "Dec 19, 2026, 12:57:35 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/ad5e69629ebcec7615745142af5f6456ef942e80",
     "https://git.kernel.org/stable/c/41285da14071a31729220bda683c0983246c011f",
     "https://git.kernel.org/stable/c/097bdadb0568e917d230eba97fed88aae02f6f17",
+    "https://git.kernel.org/stable/c/73559f42551c24ea54d5cd1a18a36483dd359515",
     "https://git.kernel.org/stable/c/4c34a21ff85ce1e066afac4023e56e5f193ab668",
+    "https://git.kernel.org/stable/c/62a469aba495a8a7fbb282bbba418c36f7b4ff35",
+    "https://git.kernel.org/stable/c/d2ab996d1536eeaef929a60b601bd5a363d5c405",
     "https://git.kernel.org/stable/c/551f5b87581b9bed3164da747378372a4748f221",
     "https://git.kernel.org/stable/c/14be33e1733f056c84f72e93437c591a3025d0d6",
     "https://git.kernel.org/stable/c/86d477c009ed7f3a24b420b7f4aa314fabe36be3"
@@ -21,6 +24,16 @@
   "assigner": "Linux",
   "epss": 0.21,
   "enisaIdProduct": [
+    {
+      "id": "00227eaa-8d0c-3e7a-9265-57ea4ce7da69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6703dba1d14cbd6647cd1ccfa3a3fa94b64dd096 <62a469aba495a8a7fbb282bbba418c36f7b4ff35"
+    },
     {
       "id": "0e715e61-c029-3042-bff0-6f81b21d8ed3",
       "product": {
@@ -40,6 +53,16 @@
         }
       },
       "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "3047eefe-8071-34c2-8fab-4545fde70667",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e262f28a69ae9e0791248f93b0173c1d1f3e1d5d <d2ab996d1536eeaef929a60b601bd5a363d5c405"
     },
     {
       "id": "316fa7c4-5e6f-35f1-aa64-8a0c5205ea61",
@@ -102,6 +125,26 @@
       "product_version": "5.10.263 <5.10.264"
     },
     {
+      "id": "6d283aec-686e-3888-8bf2-88b0ec627631",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "7341f6b6-2705-3f4f-849f-2db2b06632f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.150 <6.6.166"
+    },
+    {
       "id": "74988ced-13de-35e1-be87-2c8fe09a2016",
       "product": {
         "name": "Linux",
@@ -142,6 +185,16 @@
       "product_version": "9de1a49e8f1fbf7c372902573a27a97d4ab4d0af <ad5e69629ebcec7615745142af5f6456ef942e80"
     },
     {
+      "id": "8f8d58fa-fd9e-3aa9-a16c-d587dace86ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
       "id": "90db0f3c-8119-3808-be1f-9c7523d5815e",
       "product": {
         "name": "Linux",
@@ -152,14 +205,14 @@
       "product_version": "9c0b8105e919be5208c81d5516a194a28c58fe1e <41285da14071a31729220bda683c0983246c011f"
     },
     {
-      "id": "9f8b5897-eb70-3c7b-a1b2-b5d479c50eea",
+      "id": "9375e1d3-9b93-3ed6-8b35-f2b30ba85efb",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.12.102 <6.13"
+      "product_version": "patch: 6.1.196"
     },
     {
       "id": "a01356ee-ec18-3791-9f88-9b7e6e6f82cf",
@@ -170,6 +223,36 @@
         }
       },
       "product_version": "5.15.214 <5.15.215"
+    },
+    {
+      "id": "b1e32550-767e-3a65-9e01-4573666d80ed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.182 <6.1.196"
+    },
+    {
+      "id": "b3fb5ee5-5df0-3ca0-b040-c3717f71201f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d0208e08d64d99383e09852a76cc3038c5a4c3ab <73559f42551c24ea54d5cd1a18a36483dd359515"
+    },
+    {
+      "id": "ba6a08e2-20da-3eef-9c25-4198b7cffa03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.102 <6.12.123"
     },
     {
       "id": "bf82d91a-0c47-3310-930b-e064f02d0f81",
@@ -230,16 +313,6 @@
         }
       },
       "product_version": "7e7f81cf6f5ca3311e526308f55d7c54d3ba71f9 <86d477c009ed7f3a24b420b7f4aa314fabe36be3"
-    },
-    {
-      "id": "e164c8b8-d9fa-34ac-bea1-ddb8897c2a6b",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "e262f28a69ae9e0791248f93b0173c1d1f3e1d5d"
     },
     {
       "id": "e823bc7e-741b-3aab-aad7-890bb7aeb5e3",

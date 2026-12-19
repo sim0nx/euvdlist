@@ -3,7 +3,7 @@
   "enisaUuid": "deb9cc80-5577-309b-b980-fe624b952391",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbtrfs: fix barrier usage in btrfs_record_root_in_trans()\n\nThe barrier usage in btrfs_record_root_in_trans() is wrong, as the writer\nside, in record_root_in_trans(), sets BTRFS_ROOT_IN_TRANS_SETUP, does a\nwrite barrier and then sets the root's last transaction. This means the\nreader side must check the root's last transaction, issue a read barrier\nand then check for BTRFS_ROOT_IN_TRANS_SETUP. However, currently we issue\na read barrier and then check the root's last transaction and the bit\nBTRFS_ROOT_IN_TRANS_SETUP, which can be problematic because the CPU is\nfree to reorder the checks and the following can happen:\n\n1) Before reading the root's last_trans, it checks that\n   BTRFS_ROOT_IN_TRANS_SETUP is not set.\n\n2) A writer sets BTRFS_ROOT_IN_TRANS_SETUP, does smp_wmb() and updates\n   the root's last_trans.\n\n3) The reader then sees the root's last_trans matches the current\n   transaction and falsely concludes the root setup is completes and\n   returns without waiting for the writer task to complete the setup\n   (calling btrfs_init_reloc_root()).\n\nSo fix the reading ordered as previously described: check the root's\nlast_trans, issue read barrier and then check BTRFS_ROOT_IN_TRANS_SETUP\n(the reverse of what the writer side does).",
   "datePublished": "Dec 16, 2026, 4:03:45 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:45 PM",
+  "dateUpdated": "Dec 19, 2026, 12:22:02 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/af3d784522f875ba558180a55f56197ba2cfc8d0",
@@ -31,24 +31,14 @@
       "product_version": "patch: 6.6.165"
     },
     {
-      "id": "1ba6a59d-8903-30cc-a22f-1d24c97115ac",
+      "id": "1ac2d868-c6d2-38e2-8f5c-f469978d7900",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <1b934cad5c0e025e85f76aafec6edf55795b5252"
-    },
-    {
-      "id": "31e4a044-0f0e-307b-bfc9-830877c82336",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.12.122"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <0ac88722ec807e507d7aaba7ce7d691b06f5b5f3"
     },
     {
       "id": "3cda840c-072d-33f9-9158-085790bd9ea6",
@@ -61,6 +51,16 @@
       "product_version": "patch: 6.1.195"
     },
     {
+      "id": "4fda4aed-8a2c-3932-b4cc-5a445a1a91b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
       "id": "5c0be6ba-9876-3a3e-b184-e86e61fa6324",
       "product": {
         "name": "Linux",
@@ -71,34 +71,14 @@
       "product_version": "patch: 7.4-rc1"
     },
     {
-      "id": "5f04b360-589f-321e-a778-5b498e51c972",
+      "id": "67b8cf20-72d3-3661-8b48-47d7a540e8a7",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <0ac88722ec807e507d7aaba7ce7d691b06f5b5f3"
-    },
-    {
-      "id": "77db1d49-8f9a-31c5-a14a-9bc486106883",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.1.195"
-    },
-    {
-      "id": "8e321009-ed31-3988-8582-714e16679042",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "0 <6.18.68"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <af3d784522f875ba558180a55f56197ba2cfc8d0"
     },
     {
       "id": "9c315953-b281-3022-84c4-a70e469b9cd2",
@@ -111,54 +91,34 @@
       "product_version": "patch: 7.3.9"
     },
     {
-      "id": "a7c82d6b-3c9d-33d1-8f30-2e6b0d47c39e",
+      "id": "9ee2043f-6d47-320e-8f19-5b7830768a5e",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <6.6.165"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <3d679555a3207d3f6bca60acc6f35f951dc04b48"
     },
     {
-      "id": "af2d740c-2d60-352f-8030-26c212b19305",
+      "id": "a3fd76cb-b38c-320a-a8ce-0f8158a282ba",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <d1845881c3dc4c1fdf4f255db1303d02bb266810"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <1b934cad5c0e025e85f76aafec6edf55795b5252"
     },
     {
-      "id": "d1cd631a-01d5-37ec-ab41-87027e36068e",
+      "id": "b1ac7a3f-2632-3dff-bc85-706fdc4e5163",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <af3d784522f875ba558180a55f56197ba2cfc8d0"
-    },
-    {
-      "id": "d2613a98-a82a-3266-80fc-a88e9a0b5aef",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <3d679555a3207d3f6bca60acc6f35f951dc04b48"
-    },
-    {
-      "id": "e01e09ef-5edd-341a-8a4b-a0d9d8529954",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <511352102406a3bb6251fb0c9fac25f8c1e024b6"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <511352102406a3bb6251fb0c9fac25f8c1e024b6"
     },
     {
       "id": "e069f276-008c-389d-b567-90ac08de644e",
@@ -171,14 +131,24 @@
       "product_version": "patch: 6.18.68"
     },
     {
-      "id": "f0ca527b-3f3d-3646-88d1-e70af31bfd42",
+      "id": "f55c751a-c17f-3a7d-8f13-f7f3583f9bf3",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.9"
+      "product_version": "7585717f304f5ed005cc4ad933a69aab3efbd136 <d1845881c3dc4c1fdf4f255db1303d02bb266810"
+    },
+    {
+      "id": "fabad0c9-8f4d-343c-a780-362054fec78f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.0"
     },
     {
       "id": "ffd2eb91-d75e-30db-9daa-f6ebc12192bc",

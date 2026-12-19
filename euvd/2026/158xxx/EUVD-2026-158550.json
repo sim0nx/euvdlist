@@ -3,9 +3,11 @@
   "enisaUuid": "6ab0f6c4-befa-36c3-95eb-78c7a00a692f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/migrate: allocate destination folios before locking a batch\n\nAllocating memory while holding folio locks is problematic, as we\nwould require a NOFS scope to avoid deadlocks.\n\nMigration locks folios and can end up triggering direct reclaim or\ncompaction with __GFP_FS. For example, reclaim can evict an inode\nthrough the dcache shrinker, and wait in truncate_inode_pages_final()\nfor a folio that we hold locked:\n\n    migrate_pages_batch()\n      migrate_folio_unmap(A)\n        folio_trylock(A)\n      migrate_folio_unmap(B)\n        get_new_folio()\n          try_to_free_pages()\n            super_cache_scan()\n              prune_dcache_sb()\n                iput_final()\n                  evict()\n                    truncate_inode_pages_final()\n                      folio_lock(A)\n\nThis example requires that nothing else holds a reference on the inode,\nand can be triggered most easily with FUSE, which evicts inodes on the\nlast reference.\n\nAllocating in a NOFS scope would be one option, but it would have rather\nbad side effects, such as direct compaction not migrating file folios\nand the OOM killer not being invoked.\n\nSo let's fix it by allocating all destination folios of a batch before\nlocking any source folio. Now, we no longer allocate destination folios\nwhile holding folio locks, which also avoids holding these locks during\ndirect reclaim or compaction for these allocations: an improvement on\nits own.\n\nWe keep the destination folio of a folio that we have to retry, instead\nof freeing it and allocating a new one. If we would have to allocate\nwhile already holding folio locks, which can happen when retrying a\nfailed split for longterm pinning, we leave the folio to the synchronous\nfallback in migrate_pages_sync() instead, which migrates folios one by\none.\n\nNote that nfs_migrate_folio() still writes back the folio while holding\nits lock in MIGRATE_SYNC mode, which allocates memory. This must be\nsorted out in NFS code independently.\n\nThis has medium urgency.",
   "datePublished": "Dec 16, 2026, 4:03:25 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:25 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:24 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/42cfe046f71b32002ff63da71979f586a83c0981",
+    "https://git.kernel.org/stable/c/e9709d186238711491ae0afc0674e2819b876e82",
     "https://git.kernel.org/stable/c/f95beede7687ba9f985df22305dbdef021d3ed2f",
     "https://git.kernel.org/stable/c/c714212ba560c6339c4286cce36b00e241352aa3",
     "https://git.kernel.org/stable/c/51fdc28d34659c9a956ecdcc3554213d0ca34f99"
@@ -28,6 +30,16 @@
       "product_version": "5dfab109d5193e6c224d96cabf90e9cc2c039884 <f95beede7687ba9f985df22305dbdef021d3ed2f"
     },
     {
+      "id": "134b5677-3fce-3430-b02a-4d0746a29fed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5dfab109d5193e6c224d96cabf90e9cc2c039884 <42cfe046f71b32002ff63da71979f586a83c0981"
+    },
+    {
       "id": "2c9a4cb8-81ae-349c-bcd7-c941a3f72ba0",
       "product": {
         "name": "Linux",
@@ -36,6 +48,16 @@
         }
       },
       "product_version": "6.3"
+    },
+    {
+      "id": "476e881f-1b76-3c56-9cd3-6d1e2473288f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
     },
     {
       "id": "5e44793b-b679-3582-8496-b5c9fbf6348b",
@@ -86,6 +108,26 @@
         }
       },
       "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "eb3a2fa7-f267-3727-b66b-14017b1ef79c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5dfab109d5193e6c224d96cabf90e9cc2c039884 <e9709d186238711491ae0afc0674e2819b876e82"
+    },
+    {
+      "id": "f30a9a0b-e058-367e-90e9-cb712b98dae2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
     },
     {
       "id": "fd430f11-4d02-3309-9d63-05c2a22f4957",

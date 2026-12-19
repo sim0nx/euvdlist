@@ -3,9 +3,10 @@
   "enisaUuid": "ecebc8cc-d681-367d-87d9-6e677c9b1627",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nx86/fpu: Ensure guest FPU is resident in hardware when updating actual XFD MSR\n\nWhen updating a guest FPU's XFD, ensure the guest FPU state is resident in\nhardware.  Failure to do so means updating XFD may effectively clobber XFD,\nand in the worst case scenario can lead to an #NM due to failing to update\nXFD.  Specifically, if the guest FPU is in-use (associated with the current\ntask) and the current task has TIF_NEED_FPU_LOAD, then lock and load the\ntask's FPU regs.\n\nThe underlying issue is that TIF_NEED_FPU_LOAD doesn't actually mean the\nFPU isn't resident in hardware, it only says the FPU *might* not be resident\nin hardware and *may* need a reload.  E.g. if the current task was tagged\nwith TIF_NEED_FPU_LOAD by switch_fpu(), but never evicted from hardware,\nthen KVM's call to switch_fpu_return() will elide the xfd_update_state()\ncall (and the XRSTOR) due to the FPU being valid, and run the vCPU with a\nstale XFD.\n\nE.g. on a single pCPU 'A', timeshared by two vCPUs:\n\n  vcpu0 / fpu0                          vcpu1 / fpu1\n                                        TIF_NEED_FPU_LOAD = 1\n                                        <schedules out>\n  dirty TMM0 (XINUSE[18] == 1)\n  wrmsr(MSR_IA32_XFD, 0x40000)\n  fpu_sync_guest_vmexit_xfd_state()\n  <schedules out>\n  TIF_NEED_FPU_LOAD = 1 (switch_fpu())\n  fpu_fpregs_owner_ctx = fpu0\n  fpu0->last_cpu = A\n                                        <schedules in>\n                                        fpu_update_guest_xfd(fpu1, 0)\n                                        wrmsrq(MSR_IA32_XFD, 0)\n  fpregs_state_valid() == true\n  |\n  -> switch_fpu_return() skips\n     restore_fpregs_from_fpstate() and\n     xfd_update_state()\n\n  fpu_swap_kvm_fpstate() (exit to user)\n  |\n  -> fpu0->regs.xsave.header.xfeatures\n     is saved with XSTATE_BV[18] = 1\n\n  fpu_swap_kvm_fpstate() (entry from user)\n  |\n  -> restore_fpregs_from_fpstate() => #NM\n\nAlternatively, fpu_update_guest_xfd() could skip xfd_update_state() *and*\nforce an invalidation of the current FPU (set last_cpu = -1) to ensure the\ncorrect XFD is loaded when doing switch_fpu_return().  However, that gets\nall kinds of convoluted, and emulating an XFD write with TIF_NEED_FPU_LOAD=1\nis very uncommon, and in all likelihood the guest FPU is going to be loaded\ninto hardware in the near future anyways, i.e. avoiding (maybe) loading the\nguest FPU buys nothing but complexity.",
   "datePublished": "Dec 16, 2026, 4:03:48 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:48 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:45 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/d49aabe8fc5bc95cb6306673d565222e6a07cd1a",
     "https://git.kernel.org/stable/c/30a53f9d31472730d11be53b973cdcceb403cb89",
     "https://git.kernel.org/stable/c/5d2dcf0c511587e7ca615ded69f852da6c9b86d8",
     "https://git.kernel.org/stable/c/aec72d9fc35f5da7ff1a3e4f2ee8aca93e22d71e",
@@ -19,6 +20,16 @@
   "assigner": "Linux",
   "epss": 0.33,
   "enisaIdProduct": [
+    {
+      "id": "03f5147f-46fa-3b6e-8c61-c7af7dba03dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
     {
       "id": "09a50397-9b4b-3e0c-b8ea-504e773dd79e",
       "product": {
@@ -80,6 +91,16 @@
       "product_version": "patch: 0"
     },
     {
+      "id": "88247ff9-8ce0-3f25-b37f-bbf42d2f3088",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.162 <6.1.196"
+    },
+    {
       "id": "977e201b-ef27-306e-ab74-576cf6e1356f",
       "product": {
         "name": "Linux",
@@ -88,16 +109,6 @@
         }
       },
       "product_version": "6.19"
-    },
-    {
-      "id": "9e592392-0041-3f31-aab8-6e1aefa03dda",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "6.1.162 <6.2"
     },
     {
       "id": "a289ae54-80c6-33c1-97c2-138828912b74",
@@ -140,6 +151,16 @@
       "product_version": "6.18.7 <6.18.68"
     },
     {
+      "id": "d8c28e5f-550a-33ea-988d-fc78063e0257",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b5995c01ba53d84182ecb9492fc4d91cfe8a362d <d49aabe8fc5bc95cb6306673d565222e6a07cd1a"
+    },
+    {
       "id": "e4169b73-f743-3171-bc7c-f6a8dcfd2ca1",
       "product": {
         "name": "Linux",
@@ -148,16 +169,6 @@
         }
       },
       "product_version": "patch: 7.3.9"
-    },
-    {
-      "id": "e5f53e3b-3d6b-338d-805a-bb86ac35b156",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "b5995c01ba53d84182ecb9492fc4d91cfe8a362d"
     },
     {
       "id": "e9224fa2-02fe-3380-9b76-e83006092f4c",

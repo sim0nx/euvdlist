@@ -3,9 +3,12 @@
   "enisaUuid": "59368251-c277-3530-8208-a4fa0be7bc39",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/vmscan: flush deferred writable TLB entries before unlocking the folio\n\ntry_to_unmap() with TTU_BATCH_FLUSH transfers the PTE dirty bit to the\nfolio and defers the TLB flush.\n\nReclaim must flush the TLB before unlocking the folio, otherwise stale\nwritable TLB entries might be left behind temporarily: writeback started\nby other mechanisms (e.g., fsync) will not find any mappings in\nfolio_mkclean(), so it will neither write-protect nor flush anything.\n\nA write through a stale TLB entry after the folio was cleaned gets lost\nonce the folio is reclaimed.\n\nHowever, reclaim currently does not flush the TLB if the now-dirty folio\ndoes not get written back (e.g., gets activated or kept instead). Fix it\nby flushing right after try_to_unmap() if the folio is dirty, which makes\nthe existing flush before pageout() unnecessary.\n\nFor dirty page-cache folios that reclaim activates, we will now flush the\nTLB immediately after unmapping them instead of batching the flush, which\nis the right thing to do. Performance-wise, it shouldn't really matter\nmuch, because folios with dirty PTEs are usually young and reclaim won't\neven try to unmap them.",
   "datePublished": "Dec 16, 2026, 4:03:24 PM",
-  "dateUpdated": "Dec 16, 2026, 4:03:24 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:22 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/aa888755a835d08d7b9b9ab382c7f1636fad81aa",
+    "https://git.kernel.org/stable/c/644ed0c025ac5a3d81ee0ffdd6c5f45e6b5ceb56",
+    "https://git.kernel.org/stable/c/cc025b8171440707a08d93a8fbb20410250d81b4",
     "https://git.kernel.org/stable/c/d035bdbdc3ebbc3102f9335fcbad1201f63c9684",
     "https://git.kernel.org/stable/c/5cac0245ebe643f773302a96d9a68307b2a85741",
     "https://git.kernel.org/stable/c/ca13678be3c2a07a903210d92c1ad8f4a9bf1c66"
@@ -28,6 +31,26 @@
       "product_version": "patch: 0"
     },
     {
+      "id": "502c507c-66b6-3b6d-927b-d1bf7965d8b6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d950c9477d51f0cefc2ed3cf76e695d46af0d9c1 <aa888755a835d08d7b9b9ab382c7f1636fad81aa"
+    },
+    {
+      "id": "76e98ebd-ca01-3657-9af5-0b5d4d3bb682",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d950c9477d51f0cefc2ed3cf76e695d46af0d9c1 <cc025b8171440707a08d93a8fbb20410250d81b4"
+    },
+    {
       "id": "87046d10-2190-3f77-b09a-7f5933a3d592",
       "product": {
         "name": "Linux",
@@ -36,6 +59,36 @@
         }
       },
       "product_version": "patch: 7.4-rc5"
+    },
+    {
+      "id": "bc3fa4dd-915a-39f6-9dce-e3168baeea11",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "c65c3967-d093-3808-bba3-f9c2e5aecbd6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "cd9a7558-4c3e-3fd1-9e0d-f97da13932cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d950c9477d51f0cefc2ed3cf76e695d46af0d9c1 <644ed0c025ac5a3d81ee0ffdd6c5f45e6b5ceb56"
     },
     {
       "id": "d1445f34-1726-3d2b-916e-d10441b24f3e",
@@ -96,6 +149,16 @@
         }
       },
       "product_version": "d950c9477d51f0cefc2ed3cf76e695d46af0d9c1 <ca13678be3c2a07a903210d92c1ad8f4a9bf1c66"
+    },
+    {
+      "id": "f589cb62-4b02-300f-a8cf-95441f176049",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     }
   ],
   "enisaIdVendor": [

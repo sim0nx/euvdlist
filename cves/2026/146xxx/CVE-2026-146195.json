@@ -3,11 +3,12 @@
   "enisaUuid": "c8feea72-81d9-3414-948d-7d57699d052b",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/hugetlb: fix mremap() racing with page migration\n\nMigration of anon hugetlb folios walks the anon_vma, so the file's\ni_mmap_rwsem does not serialize it against move_hugetlb_page_tables().\n\nThere are various issues with that. Most importantly, move_huge_pte()\nreleases both page table locks before the TLB is flushed. Migration can\nthen find the destination entry and finish migration, reusing the old\nfolio while the TLB still has entries cached.\n\nHold the anon_vma write lock across the move and the final TLB flush.\nThis also prevents concurrent rmap walks from missing entries moved\nduring rollback.\n\nWhen we must allocate a destination page table, flush the TLB before\ndropping the anon_vma lock, then reacquire it after allocation.\n\nDropping the lock only works around lockdep: hugetlb folios are not\nreclaimed or migrated by allocation compaction, but their anon_vmas\nshare the lock class used by ordinary anonymous memory. Having a\nseparate lock class for hugetlb's anon_vma (like already done for\ni_mmap_rwsem via hugetlbfs_i_mmap_rwsem_key) requires more thought.\n\nThere is a concern that this can block page migration of anonymous\nfolios quite a while ... which is not really different to what happens\nto page-cache folios today. If ever a problem, we can temporarily\nrelease the lock.\n\nSo let's keep it simple for now.\n\nIt is a shame that hugetlb has to implement everything core-mm implements\nin a different way that just screams for problems.\n\n\n mm/hugetlb.c |   21 ++++++++++++++++++++-\n 1 file changed, 20 insertions(+), 1 deletion(-)",
   "datePublished": "Dec 16, 2026, 4:03:28 PM",
-  "dateUpdated": "Dec 17, 2026, 3:11:29 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:29 PM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/1ef4dc6672e5cf161b1d262721ffbfd8224d8655",
     "https://git.kernel.org/stable/c/81f976ffb7b603f70fe423c5491029b2911b63a5",
     "https://git.kernel.org/stable/c/f55efada8e10705dc728eb53e26f6f5892542b90",
     "https://git.kernel.org/stable/c/85116c717048209559c178dfd3e449bf263cb6a1",
@@ -102,6 +103,16 @@
       "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <f55efada8e10705dc728eb53e26f6f5892542b90"
     },
     {
+      "id": "77e9af57-45cf-39a5-bc73-3174e25715fb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
       "id": "98cf319f-a2fd-34ec-a9c7-e6fa3d0c70c6",
       "product": {
         "name": "Linux",
@@ -130,6 +141,16 @@
         }
       },
       "product_version": "patch: 6.6.165"
+    },
+    {
+      "id": "ecdf8961-094c-3fd3-8a4a-14cc2aafc7f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "550a7d60bd5e35a56942dba6d8a26752beb26c9f <1ef4dc6672e5cf161b1d262721ffbfd8224d8655"
     },
     {
       "id": "f9a9a9df-8d23-3cc8-b086-6895e1e01068",

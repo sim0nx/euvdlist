@@ -3,9 +3,12 @@
   "enisaUuid": "dbeb2292-bf96-3f0d-bc01-2f8b0491b298",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: drain the queues of a listen() that fails\n\nIf listen() fails on a TCP socket that has listened before, the sockets\nof connections from the earlier listen() can leak, together with their\nnetwork namespace.\n\ninet_csk_listen_start() sets TCP_LISTEN before it calls get_port() and\nhash(), and its error path sets TCP_CLOSE again, then purges the Fast\nOpen RST queue since commit 342e62fd34c2 (\"tcp: purge Fast Open RST\nqueue when listen() fails\"), but not the accept queue. Pending request\nsocks outlive an earlier listen() and still point to the socket, so in\nTCP_LISTEN, inet_csk_reqsk_queue_add() adds them to the accept queue,\nwith their new child. These entries, and the sockets that they hold,\nare never freed, since close() drains this queue only in TCP_LISTEN and\nthe next listen() stores NULL in rskq_accept_head.\n\nThe fix used here is to call inet_csk_listen_stop() after the error path\nsets TCP_CLOSE, which also purges the RST queue, except for an MPTCP\nsubflow, which needs mptcp_subflow_queue_clean() first: only its RST\nqueue is purged here, and mptcp_listen() has to drain its accept queue,\nwhich is done in the next patch, \"mptcp: drain the queues of a listen()\nthat fails\".\n\nThis issue has been found with the help of an LLM, and reproduced in a\nVM, with the reproducer shared with the original version of this patch,\nrun as an unprivileged user: listen() failing with EADDRINUSE in a loop,\nwhile the connections of an earlier listen() complete. Without this\npatch, sockets were leaked, and network namespaces too when each round\nwas in its own one, without any message from the kernel:\n\n  result: request socks: 10000 made, 2535 left. Sockets: 33373 made, 5070 left\n  [...]\n  result: namespaces: 1000 made, 694 taken down, 306 left\n\n[ Shorter comments. Commit message: how the issue was found, and its\n  symptoms. On top of commit 342e62fd34c2, with a Fixes tag for the\n  accept queue. ]",
   "datePublished": "Dec 16, 2026, 4:02:05 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:05 PM",
+  "dateUpdated": "Dec 19, 2026, 12:57:55 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/91ad527adab1b9d51f87e88807afbaef3abaf839",
+    "https://git.kernel.org/stable/c/5fef0b1811e380d25a9bc2f07b52ae1e55cc6fc5",
+    "https://git.kernel.org/stable/c/46854926236745f430d7c8890a9be5401474b1b5",
     "https://git.kernel.org/stable/c/b1aa5f104cc216d3b8d9b7a531c83bf1d2ea8779",
     "https://git.kernel.org/stable/c/d74ee755e753cbb1a50b02bc9a1b08c01eaca762",
     "https://git.kernel.org/stable/c/90fecf4749729166fc823ffe101d27e595cb5fde"
@@ -58,6 +61,26 @@
       "product_version": "4.4"
     },
     {
+      "id": "2b9dc8fa-5ff6-37b8-890e-e03f2142f7df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "079096f103faca2dd87342cca6f23d4b34da8871 <91ad527adab1b9d51f87e88807afbaef3abaf839"
+    },
+    {
+      "id": "4e40a4bf-1313-3b92-a536-ab0b44395c63",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "079096f103faca2dd87342cca6f23d4b34da8871 <5fef0b1811e380d25a9bc2f07b52ae1e55cc6fc5"
+    },
+    {
       "id": "5b05f112-25c6-33b8-ab12-3afe2cc087aa",
       "product": {
         "name": "Linux",
@@ -78,6 +101,36 @@
       "product_version": "patch: 0"
     },
     {
+      "id": "a8cf7f69-79b3-32a0-a944-098c883671c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "079096f103faca2dd87342cca6f23d4b34da8871 <46854926236745f430d7c8890a9be5401474b1b5"
+    },
+    {
+      "id": "ab41ebf0-7661-3143-8d18-62e1d5aa4cf0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "e2538d12-077e-3af3-ae8c-0a58ea461829",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
       "id": "ea2982e2-7537-353c-892d-8386e32c7c6e",
       "product": {
         "name": "Linux",
@@ -96,6 +149,16 @@
         }
       },
       "product_version": "079096f103faca2dd87342cca6f23d4b34da8871 <d74ee755e753cbb1a50b02bc9a1b08c01eaca762"
+    },
+    {
+      "id": "f23ef606-d22a-35ae-b3b4-7baace2c5e66",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
     }
   ],
   "enisaIdVendor": [

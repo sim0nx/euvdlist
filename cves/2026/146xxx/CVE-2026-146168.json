@@ -3,11 +3,14 @@
   "enisaUuid": "74432678-632d-3103-ac9a-8ed3f7615e91",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfs: reintroduce SB_I_MULTIROOT\n\nOn NFSv2 and NFSv3 \"..\" can walk out of a mount and out of a chroot as\nwell (again).\n\npath_connected() makes \"..\" fail with ENOENT when the parent isn't\nreachable from the root of the mount anymore. It was added in\ncommit 397d425dc26d (\"vfs: Test for and handle paths that are\nunreachable from their mnt_root\") for directories that get renamed out\nfrom under a bind mount. To avoid calling is_subdir() for every \"..\" it\ntakes a shortcut. If the root of the mount is the root of the superblock\nevery dentry is assumed to be reachable and the check is skipped.\n\nThat doesn't hold for nfs. By default the client shares a single\nsuperblock between mounts of the same server filesystem, i.e. mounts\nthat report the same filesystem identifier and use the same mount\noptions. Those mounts can be of disjoint subtrees, e.g. two\nsubdirectories of one export. NFSv2 and NFSv3 provide no way to find\nthe common root of these trees so s_root is simply the root of whatever\nsubtree got mounted first. For that mount mnt_root == s_root and\npath_connected() never calls is_subdir().\n\nThis was fixed in commit 95dd77580ccd (\"fs: Teach path_connected to\nhandle nfs filesystems with multiple roots.\"). That added SB_I_MULTIROOT\nwhich nfs raised on every superblock it might share, and\npath_connected() stopped taking the shortcut for such superblocks.\n\nWhen nfs was converted to the new mount api in commit f2aedb713c28\n(\"NFS: Add fs_context support.\") nfs_fs_mount_common() was rewritten\ninto nfs_get_tree_common() and the two lines raising SB_I_MULTIROOT got\nlost on the way. The changelog doesn't mention it. Nothing else raised\nthe flag so from v5.6 onwards path_connected() took the shortcut for nfs\nagain.\n\nThen commit 402dd2cf46b1 (\"fs: remove the unused SB_I_MULTIROOT flag\")\nnoticed that the flag was dead, named the fs_context conversion as the\ncommit that removed its last user, and removed the flag together with\nthe check in path_connected().\n\nBut the flag was only unused because the conversion had dropped it by\naccident. Et voila, we're back in 2018. Mount two disjoint\nsubdirectories of the same export with vers=3 and without nosharecache:\n\n    mount -t nfs -o vers=3 srv:/export/a /mnt/a\n    mount -t nfs -o vers=3 srv:/export/b/sub /mnt/b\n\nBoth mounts share a superblock and s_root is the root of /mnt/a. A\nprocess sits in /mnt/a/D1/D. Someone with write access to both trees\nrenames D into b/sub, either on the server, through another client or\nthrough a mount of a common parent on the same client. For a rename on\nthe server it's enough that anyone looks up /mnt/b/D afterwards.\nnfs_lookup() finds the cached directory inode and d_splice_alias()\nmoves the existing dentry under the root of /mnt/b.\n\nNow \"..\" from the old working directory lands in /mnt/b which isn't\nreachable from /mnt/a at all. That works from inside a chroot to /mnt/a\nas well. And if the root of the export is mounted too and someone walks\ndown to b/sub through it then the root of /mnt/b gets spliced in below\nit and \"..\" climbs all the way up to the root of the exported\nfilesystem.\n\nThis reproduces on v7.4-rc3 with a single ext4 filesystem exported by\nknfsd and both subdirectories mounted over loopback. With this patch\napplied \"..\" fails with ENOENT instead.\n\nOnly mounts whose root is s_root are affected, i.e. the subtree that got\nmounted first and bind mounts of its root. Mounts with nosharecache get\ntheir own superblock.\n\nReintroduce SB_I_MULTIROOT and raise it again in nfs_get_tree_common()\nwhere nfs_fs_mount_common() used to raise it. Like before nfs raises it\non every superblock it may share, independent of the protocol version.\nThat means \"..\" on such superblocks always goes through is_subdir()\nagain.",
   "datePublished": "Dec 16, 2026, 4:03:13 PM",
-  "dateUpdated": "Dec 17, 2026, 3:11:19 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:12 PM",
   "baseScore": 7.5,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
   "references": [
+    "https://git.kernel.org/stable/c/8d82af7cb96d96d7aaf9eb1c5b25b27362bfe5fd",
+    "https://git.kernel.org/stable/c/1f19d749fb5a7257649d94de2af5631ba12b1759",
+    "https://git.kernel.org/stable/c/1abf3d3c784617c0cb46fc5ef89bd9126697ab69",
     "https://git.kernel.org/stable/c/e6d7feb20e5451f7f725e1408851888ef4cffca0",
     "https://git.kernel.org/stable/c/0ad9998ff71082ccd6ffdcb740ddac5849d0bf01",
     "https://git.kernel.org/stable/c/a9f0be2c5cb901d6a3df1aa59f8fa21bd327c1c5"
@@ -28,6 +31,36 @@
         }
       },
       "product_version": "5.6"
+    },
+    {
+      "id": "1bf33949-fae7-3067-a81c-b981d46d7dda",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "264418ae-c825-31f0-bcb8-fb2349015be6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2aedb713c284429987dc66c7aaf38decfc8da2a <1abf3d3c784617c0cb46fc5ef89bd9126697ab69"
+    },
+    {
+      "id": "5db0a0d6-aa31-3f43-b5c3-6a9cec6fb991",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     },
     {
       "id": "96aae150-fa78-3b7c-829b-3e5f1551e9f6",
@@ -70,6 +103,16 @@
       "product_version": "f2aedb713c284429987dc66c7aaf38decfc8da2a <e6d7feb20e5451f7f725e1408851888ef4cffca0"
     },
     {
+      "id": "adb5348a-a879-328e-9f5e-16d3357ea2d9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
       "id": "b02f826f-19e9-3e0b-be86-43867840ed31",
       "product": {
         "name": "Linux",
@@ -80,6 +123,16 @@
       "product_version": "f2aedb713c284429987dc66c7aaf38decfc8da2a <0ad9998ff71082ccd6ffdcb740ddac5849d0bf01"
     },
     {
+      "id": "b0d85e50-60b1-3c9b-94de-b2c0feca4288",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2aedb713c284429987dc66c7aaf38decfc8da2a <8d82af7cb96d96d7aaf9eb1c5b25b27362bfe5fd"
+    },
+    {
       "id": "e8757e98-691d-3e21-b4ec-19950f21416a",
       "product": {
         "name": "Linux",
@@ -88,6 +141,16 @@
         }
       },
       "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "f7f17353-09fe-309f-abf8-a5776431f937",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2aedb713c284429987dc66c7aaf38decfc8da2a <1f19d749fb5a7257649d94de2af5631ba12b1759"
     },
     {
       "id": "f9edb37e-2251-371e-918d-e0bcfed1f935",

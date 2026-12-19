@@ -3,11 +3,12 @@
   "enisaUuid": "b2beba0f-0baa-3a1b-8b3a-5e18297cc616",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nKVM: x86/mmu: Flush TLBs in kvm_unmap_gfn_range() if the unmap may block/yield\n\nImmediately flush TLBs if a flush is pending after unmapping a GFN range,\n*before* returning to the caller, if the overall unmap operation may block,\ni.e. if a *future* call to kvm_unmap_gfn_range() may yield and drop\nmmu_lock.  Because kvm_unmap_gfn_range() starts with \"flush = false\", KVM\nincorrectly loses track of the pending flush if an overall unmap operation\nstraddles multiple memslots.  KVM will still service the TLB flush before\nthe *caller* completes, but KVM relies on its mappings being completely\nunreachable prior to dropping mmu_lock.\n\nE.g. if a MMU notifier invalidation event runs after mmu_lock is dropped,\nbut before TLBs are flushed, then the MMU notifier task can observe the\nmissing PTE and return without issuing its own TLB flush, resulting in a\nuse-after-free (if the to-be-invalidated page was freed or moved).\n\nHack a fix into x86, but leave a TODO behind to undo the hack, or at least\nmake it less awful.  By dumb luck, x86 is the only arch that conditionally\nyields *and* utilizes the common TLB flushing mechanism.",
   "datePublished": "Dec 16, 2026, 4:03:50 PM",
-  "dateUpdated": "Dec 17, 2026, 3:11:44 PM",
+  "dateUpdated": "Dec 19, 2026, 12:59:53 PM",
   "baseScore": 7.8,
   "baseScoreVersion": "3.1",
   "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
+    "https://git.kernel.org/stable/c/304310043df3da16e8b5c528b7f4bd226e8978ce",
     "https://git.kernel.org/stable/c/1ae9fc878d3fc108d32626e5c6986606b5cf85d7",
     "https://git.kernel.org/stable/c/5997a24d50908540479fead87f11ec13ca2b5804",
     "https://git.kernel.org/stable/c/72674d89669688ef562f495f517c3eb652649e77",
@@ -40,6 +41,16 @@
         }
       },
       "product_version": "5.13"
+    },
+    {
+      "id": "15ccc4a7-5343-38d2-947f-242ac862ee0e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     },
     {
       "id": "52a53d37-9148-39b8-9993-bbc8e1048331",
@@ -90,6 +101,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "b300cfdd-3c48-34b7-a66e-d47d257f6fc6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e1eed5847b09fe41d4db4b86f9d840aba869c905 <304310043df3da16e8b5c528b7f4bd226e8978ce"
     },
     {
       "id": "c52b4d3f-41c0-31ac-8a5f-c688155e5daa",

@@ -3,9 +3,10 @@
   "enisaUuid": "8af1f131-4911-3985-8ec9-de4a631d7762",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\niomap: disable I/O polling when direct I/O must wait\n\nWith IOMAP_DIO_FORCE_WAIT, __iomap_dio_rw() waits for the bios of an\nasynchronous kiocb in the submission path. That wait does not poll, and\nthe caller, such as io_uring, cannot poll before __iomap_dio_rw()\nreturns.\n\nSuch writes usually do not poll, because a mapping that needs\ncompletion work clears IOCB_HIPRI. But IOCB_HIPRI is only cleared once\nthat mapping is reached, and a bio for an earlier mapping may already\nhave been submitted as polled.\n\nFor example, an ext4 unaligned write that covers a written block\nfollowed by an unwritten block needs sub-block zeroing, so ext4 passes\nIOMAP_DIO_FORCE_WAIT. The bio for the written block is submitted as\npolled, and the task then waits for it without polling. On a poll\nqueue the write stalls until the request times out; NVMe then reaps\nthe completion from its timeout handler, after 30 seconds by default.\n\nLike synchronous kiocbs, do not poll the bios if the caller will wait\nfor them: clear IOCB_HIPRI before submitting any bio.\n\nReproduced with an io_uring IOPOLL write of 4 KiB at offset 2 KiB to\nsuch an ext4 file on a null_blk device with poll queues: the write\nfailed with -ETIMEDOUT after the request timeout. With this change it\ncompletes and reads back correctly.",
   "datePublished": "Dec 16, 2026, 4:02:33 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:33 PM",
+  "dateUpdated": "Dec 19, 2026, 12:58:32 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/e5c5321de674dc9f61f4f7192675a54f2773e8db",
     "https://git.kernel.org/stable/c/2acf67b0739845e4a142e4ba5088d02293b1c88e",
     "https://git.kernel.org/stable/c/d20af5200d056b5115f64f3306662c8a7c590bfa",
     "https://git.kernel.org/stable/c/8034c49de0a2663b0263d3c0401aa4e54938c9a1",
@@ -28,6 +29,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "3880f8b8-ac4c-3985-b95f-fadbed177369",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     },
     {
       "id": "4593335b-177c-3248-99b9-54893665f55f",
@@ -58,6 +69,16 @@
         }
       },
       "product_version": "9650b453a3d4b1b8ed4ea8bcb9b40109608d1faf <d20af5200d056b5115f64f3306662c8a7c590bfa"
+    },
+    {
+      "id": "6cbb2762-82ab-3335-95d1-698e9131e036",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9650b453a3d4b1b8ed4ea8bcb9b40109608d1faf <e5c5321de674dc9f61f4f7192675a54f2773e8db"
     },
     {
       "id": "793a85f6-425e-3914-8da3-3019047afac7",

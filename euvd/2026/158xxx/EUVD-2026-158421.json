@@ -3,9 +3,13 @@
   "enisaUuid": "20ed5551-da1f-3084-b634-c6a48b78d6a0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Destroy inode storage after an RCU grace period\n\nBPF inode storage hits a use-after-free on the inode if an RCU path walk\ncreates an element after security_inode_free().\n\nbpf_local_storage_destroy() expects that BPF programs and syscalls can no\nlonger add or delete elements. But bpf_inode_storage_free() calls it from\nsecurity_inode_free(), and an RCU path walk can still run a BPF LSM\nprogram on that inode until a grace period has passed:\n\n    RCU path walk                       evict()\n    =============                       =======\n    security_inode_permission()\n                                        security_inode_free()\n                                          bpf_inode_storage_free()\n      bpf_inode_storage_get(F_CREATE)\n        storage->owner = inode\n                                        call_rcu(i_callback)\n\nbpf_local_storage_map_free() later dereferences the stale storage->owner.\n\nThe fix used here is to destroy the storage from the\ninode_free_security_rcu() hook, and to make the LSM blob its owner.",
   "datePublished": "Dec 16, 2026, 4:02:15 PM",
-  "dateUpdated": "Dec 16, 2026, 4:02:15 PM",
+  "dateUpdated": "Dec 19, 2026, 12:58:05 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/f5c0262e43191127e9dd64220f4e7d148a404c75",
+    "https://git.kernel.org/stable/c/12c704c6a6d9b433a158321d9a9cc69d695f684a",
+    "https://git.kernel.org/stable/c/9d96b91158cc3de2b693ded24681184a53f846c2",
+    "https://git.kernel.org/stable/c/88f634f0e918244792dcf86e6f5ae7e112a96f92",
     "https://git.kernel.org/stable/c/93aa8823bb59a5ef40ca67f1eea408b4ef6973f0",
     "https://git.kernel.org/stable/c/f6f85b59efbda05fcc03472f57012759879f9875"
   ],
@@ -16,6 +20,26 @@
   "assigner": "Linux",
   "epss": 0.16,
   "enisaIdProduct": [
+    {
+      "id": "01c2ae94-6e7c-3e33-86ab-4e64af7dae16",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <9d96b91158cc3de2b693ded24681184a53f846c2"
+    },
+    {
+      "id": "35b6e40e-4e12-37ad-bbc6-057eac4e1844",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
     {
       "id": "8fc7b64d-4d82-3e10-8887-82b48c80d86a",
       "product": {
@@ -47,6 +71,16 @@
       "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <93aa8823bb59a5ef40ca67f1eea408b4ef6973f0"
     },
     {
+      "id": "b65db066-61c5-3009-8ab3-fa8e5279b348",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <88f634f0e918244792dcf86e6f5ae7e112a96f92"
+    },
+    {
       "id": "ba909602-eb91-39b3-84fe-225b7ad1e881",
       "product": {
         "name": "Linux",
@@ -55,6 +89,36 @@
         }
       },
       "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "bb46d472-54a0-366c-abdc-d23a9f64bddf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <f5c0262e43191127e9dd64220f4e7d148a404c75"
+    },
+    {
+      "id": "bbce58a1-04d7-3d35-bfbf-d732064e278a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "c011f7b5-1177-3c5c-816d-e940f9070fa4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <12c704c6a6d9b433a158321d9a9cc69d695f684a"
     },
     {
       "id": "c284e7bd-1345-31b7-919c-9b3c72c8cffa",
@@ -75,6 +139,26 @@
         }
       },
       "product_version": "8ea636848aca35b9f97c5b5dee30225cf2dd0fe6 <f6f85b59efbda05fcc03472f57012759879f9875"
+    },
+    {
+      "id": "f9f01c81-f7ec-3ad5-8425-21bf9daef758",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "ff101e67-e1c2-3ec1-8d38-df2bb1eeb8cd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
     }
   ],
   "enisaIdVendor": [
