@@ -2,18 +2,20 @@
   "id": "EUVD-2026-164022",
   "enisaUuid": "fa39c16c-0ace-316c-9e3a-3c219230711f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmisc: fastrpc: fix NULL rpdev dereference when session alloc fails\n\nWhen a fastrpc client process dies abnormally without closing its file\ndescriptor, fastrpc_device_release() is never called and the compute-cb\nsession slot is never freed. The abnormal client death on the DSP side\ntriggers a glink channel teardown which propagates up through the rpmsg\nbus and calls fastrpc_rpmsg_remove().\n\nfastrpc_rpmsg_remove() nulls cctx->rpdev before calling\nmisc_deregister(). If a concurrent open() enters fastrpc_device_open()\nin this window and fastrpc_session_alloc() returns NULL (sessions\nexhausted by the leaked slot), the error path dereferences\ncctx->rpdev->dev causing a NULL pointer dereference:\n\n  Unable to handle kernel NULL pointer dereference at virtual address 0000000000000000\n  pc : fastrpc_device_open+0x1b8/0x258 [fastrpc]\n  Call trace:\n   fastrpc_device_open+0x1b8/0x258 [fastrpc] (P)\n   misc_open+0xd8/0x1a0\n\nFix by moving misc_deregister() before rpdev = NULL. misc_open() and\nmisc_deregister() both take misc_mtx, so misc_deregister() will either\nblock until fastrpc_device_open() completes or prevent new opens from\nentering it entirely.",
-  "datePublished": "Dec 22, 2026, 1:45:06 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:06 PM",
+  "datePublished": "Dec 22, 2026, 3:33:01 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:02 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/4e82b7925109fdbe42108811179a88ed8ce4a1d3",
     "https://git.kernel.org/stable/c/e35769c1ccf131dee4eea4e889a2fa9bf8636256",
     "https://git.kernel.org/stable/c/bebb67eab21de9cbd853e3af4bc44c434952f7fc",
     "https://git.kernel.org/stable/c/94796087917274c644fa584c8ea4a52074518ea8",
-    "https://git.kernel.org/stable/c/85f055e32e9fdb2059a281d2898666c442f839b7"
+    "https://git.kernel.org/stable/c/85f055e32e9fdb2059a281d2898666c442f839b7",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146301"
   ],
   "aliases": [
-    "CVE-2026-146301"
+    "CVE-2026-146301",
+    "GHSA-5q3f-6h3w-f75j"
   ],
   "assigner": "Linux",
   "epss": 0.0,

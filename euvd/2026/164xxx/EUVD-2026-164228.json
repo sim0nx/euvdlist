@@ -2,16 +2,18 @@
   "id": "EUVD-2026-164228",
   "enisaUuid": "ca47832c-b5c3-3544-9df6-8bbb5cc663c0",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngpio: mpsse: return -ENODEV when the USB interface is gone\n\ngpio_mpsse_disconnect() clears priv->intf and the interface drvdata,\nbut the GPIO callbacks keep dereferencing priv->intf.  A line request\nissued while the device is being unplugged reaches\ngpio_mpsse_set_bank() after priv->intf has been cleared, and\nmpsse_bulk_xfer() calls usb_get_intfdata(NULL), which faults on\n&intf->dev.driver_data.\n\nReturn -ENODEV when the interface or its drvdata is gone, and check\nthe same before mpsse_read() dereferences the private data.  This\ncovers both the direction input and direction output paths.\n\nThe checks on their own are not enough: a callback that has just read\na non-NULL priv->intf can still submit a transfer after disconnect()\nreturns.  Take io_mutex, which the callbacks already hold around all\nbulk I/O, while clearing priv->intf and the interface drvdata, so an\nin-flight transfer completes first and later callbacks observe the\ncleared state.",
-  "datePublished": "Dec 22, 2026, 1:46:54 PM",
-  "dateUpdated": "Dec 22, 2026, 1:46:54 PM",
+  "datePublished": "Dec 22, 2026, 3:34:12 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:13 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b20c9764de925b414f1e8b646bf71354e416bb09",
     "https://git.kernel.org/stable/c/d44fa0797ab2dc64e66d5e551e487b4f1a5255d4",
-    "https://git.kernel.org/stable/c/ad0efeeaea17057249a7fd126df141115fbcba2d"
+    "https://git.kernel.org/stable/c/ad0efeeaea17057249a7fd126df141115fbcba2d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157401"
   ],
   "aliases": [
-    "CVE-2026-157401"
+    "CVE-2026-157401",
+    "GHSA-4q9q-h7fw-qhh4"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,16 +2,18 @@
   "id": "EUVD-2026-164458",
   "enisaUuid": "001c18fa-0c0a-3c4b-ac21-083d53331eb8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbnxt_en: stop DMA before releasing rings the firmware did not free\n\nWhen HWRM_RING_FREE is not answered, bnxt_hwrm_ring_free() clears\nfw_ring_id and __bnxt_close_nic() goes on to call bnxt_free_mem(), which\nunmaps the ring memory and the RX buffers that the FW may still be\nusing.\n\nThis is reachable in production. On a BCM57504 the first sign is the TX\nwatchdog; the close that follows times out a subset of its RING_FREEs and\nthe driver releases those rings anyway:\n\n  05:30:12  NETDEV WATCHDOG: transmit queue 0 timed out 6073 ms\n  05:30:12  Resp cmpl intr err msg: 0x51                  x20\n  05:30:12  hwrm_ring_free type 1 failed                  x12\n  05:30:12  hwrm_ring_free type 2 failed                  x8\n  05:30:12  AMD-Vi: IO_PAGE_FAULT  x3\n\nCount the TX, RX and AGG rings whose RING_FREE got no response and\nreport that to the caller, which stops DMA before the ring memory is\nreleased. This is skipped during a firmware reset or after a fatal\nfirmware error, where the reset path already handles the device.\n\nThe device stays unusable until the driver is rebound.",
-  "datePublished": "Dec 22, 2026, 1:49:00 PM",
-  "dateUpdated": "Dec 22, 2026, 1:49:00 PM",
+  "datePublished": "Dec 22, 2026, 3:35:09 PM",
+  "dateUpdated": "Dec 22, 2026, 3:35:10 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/3ff89d5126fa671bc21a90a630eb2e0a165fb92f",
     "https://git.kernel.org/stable/c/e57889e0264603d78aafa4626485eaf3fddef57c",
-    "https://git.kernel.org/stable/c/a21be382802e7307eb74384253223caf3f098cbd"
+    "https://git.kernel.org/stable/c/a21be382802e7307eb74384253223caf3f098cbd",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157630"
   ],
   "aliases": [
-    "CVE-2026-157630"
+    "CVE-2026-157630",
+    "GHSA-x97r-r6qq-wmj7"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164109",
   "enisaUuid": "f00f6c82-04d1-362b-86d3-607e4e60b1ff",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntun: clear the socket file pointer on release to fix a struct file UAF\n\ntun_chr_open() stores the file in the socket embedded in the tun_file,\nand nothing clears it when the file is released. A packet written to\nthe fd is charged to that socket and keeps it alive, so the socket can\noutlive the file. For a packet that is still in the stack after\nclose(), sk->sk_socket->file points to a freed struct file.\n\nxt_owner, nft_meta, nfnetlink_log, nfnetlink_queue, nf_log_syslog and\ncls_flow follow that pointer to read file->f_cred, a use-after-free:\n\n  BUG: KASAN: slab-use-after-free in __nfqnl_enqueue_packet+0x33d0/0x38c0\n  Read of size 8 at addr ff11000010d09930 by task tun_nfqueue_uaf/270\n\nAn unprivileged user can trigger this from a user and network\nnamespace, by queueing the frames of a bridged tun device (IFF_TAP) to\nnfnetlink_queue with NFQA_CFG_F_UID_GID, closing the fd and requeueing\na frame with NF_REPEAT. nfnetlink_queue reports the fsuid and fsgid it\nfinds through f_cred, so once the freed memory has been reused for data\nthe user controls, f_cred is an address of the user's choosing and the\neight bytes stored there are returned: an arbitrary kernel memory read.\n\n__tun_detach() used to clear the pointer. Commit 66d1b9263a37 (\"tun:\ndon't zeroize sock->file on detach\") removed that in favour of\nsock_release(), which already skipped the tun socket by then and which\ntun no longer calls.\n\nFix this by clearing the pointer in tun_chr_close(), as\n__sock_release() does for other sockets. vhost-net also uses the\npointer, but only while it holds a reference to the file.\n\nTrees before v7.1 need the clear to be done under sk_callback_lock,\nwhich the netfilter readers still take there.",
-  "datePublished": "Dec 22, 2026, 1:45:54 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:54 PM",
+  "datePublished": "Dec 22, 2026, 3:33:22 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:23 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c4631acc0eb7ee2311c33f921f5094100f815ebb",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/8ce57956f402e71d70209022f4ce68aaf579a606",
     "https://git.kernel.org/stable/c/2857c57c0c3c4ee643826969d4928681e22f60fa",
     "https://git.kernel.org/stable/c/4d78143106a21776d3ae700e49b5107e78dc39bd",
-    "https://git.kernel.org/stable/c/14eed1b19c6680dd9c8f6d8db5092a5fdeacb123"
+    "https://git.kernel.org/stable/c/14eed1b19c6680dd9c8f6d8db5092a5fdeacb123",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146388"
   ],
   "aliases": [
-    "CVE-2026-146388"
+    "CVE-2026-146388",
+    "GHSA-hxxv-wgc6-8wp4"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,17 +2,19 @@
   "id": "EUVD-2026-164325",
   "enisaUuid": "32a939a0-59f3-395c-88e3-677dea5dd092",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\next4: fix discard work use-after-free on failed mount\n\next4_put_super() shuts the journal down before it releases the mballoc\nstructures, but the failure unwind of __ext4_fill_super() runs the two\nsteps in the opposite order: failed_mount6 calls ext4_mb_release(),\nwhich flushes sbi->s_discard_work, and the journal is destroyed only\nlater, just above failed_mount3a.\n\nWith -o discard, that journal destroy re-arms the work after the flush:\next4_journal_destroy() calls ext4_force_commit(), and the commit\ncallback, registered once mballoc is initialized, queues s_discard_work\nwhenever the discard option is set, even with an empty freed-data list.\nA running transaction can be live at that point: replaying the orphan\nlist is the easiest way to get one, and the quota paths on\nfailed_mount8/failed_mount9 can leave one too. The final force commit\nis not necessarily a no-op.\n\nNothing drains s_discard_work after that point: failed_mount3 flushes\nonly s_sb_upd_work and the s_err_report timer, and ext4_fill_super()\nthen frees sbi with a plain kfree() through ext4_free_sbi(). If the\nsystem_dfl_wq worker is delayed across the rest of the unwind,\next4_discard_work() then accesses the freed sbi, first through\nsbi->s_sb and then while taking sbi->s_md_lock.\n\nThis is the pattern fixed for the s_err_report timer in commit\n0ce160c5bdb6 (\"ext4: fix timer use-after-free on failed mount\"):\nasync state armed after the unwind's last drain point.\n\nForce the commit at failed_mount6, before ext4_mb_release(), so that\nthe discard work its commit callback queues is normally already\npending when the flush_work() in ext4_mb_release() runs.\ndisable_work_sync() there then makes this airtight: it also drains an\ninstance the flush missed, and no later commit, including the force\ncommit inside the journal destroy further down the unwind, can\nrequeue the work. The journal destroy stays at its existing position.\n\nThis issue was found by an in-house static analysis tool.",
-  "datePublished": "Dec 22, 2026, 1:47:48 PM",
-  "dateUpdated": "Dec 22, 2026, 1:47:48 PM",
+  "datePublished": "Dec 22, 2026, 3:34:35 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:36 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/7613504b71b659100c5d9936a1697e19bf38bae1",
     "https://git.kernel.org/stable/c/0bb7d9bdb084072e5ac587b74db84fa40e50eafe",
     "https://git.kernel.org/stable/c/2623ecd6d63384dcbef83ec9d4922cb5cbff7e36",
-    "https://git.kernel.org/stable/c/7d7c94601664d19cea230601f377e5fb8a2ec4fe"
+    "https://git.kernel.org/stable/c/7d7c94601664d19cea230601f377e5fb8a2ec4fe",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157498"
   ],
   "aliases": [
-    "CVE-2026-157498"
+    "CVE-2026-157498",
+    "GHSA-fcfp-mmfr-r65f"
   ],
   "assigner": "Linux",
   "epss": 0.0,

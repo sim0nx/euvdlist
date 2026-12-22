@@ -2,18 +2,20 @@
   "id": "EUVD-2026-164019",
   "enisaUuid": "94bd1076-15db-3a5c-9bc0-54923182e4ee",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nperf/core: Don't let BPF programs read an uninitialized sample address\n\nA BPF program attached to a perf event gets a struct\nbpf_perf_event_data, and reading its addr field turns into a load from\nthe perf_sample_data the sample is being assembled in. The verifier\nallows that load no matter which fields the event samples.\n\nperf_sample_data_init() used to store the address unconditionally, so\nthe program read 0 when there was none. To touch fewer cachelines, it\nnow stores the address only when it is non-zero, and\nperf_prepare_sample() fills it in only when the event samples it\n(PERF_SAMPLE_ADDR, PHYS_ADDR or DATA_PAGE_SIZE). For all other events,\nincluding context switches, cpu-clock and hardware counters like\ncycles, the program reads whatever was left in that stack slot, often a\nkernel pointer.\n\nKernels built with CONFIG_INIT_STACK_ALL_ZERO, the default when the\ncompiler supports it, mostly hide this by clearing the struct on\nfunction entry. With INIT_STACK_ALL_PATTERN the program reads the fill\npattern instead.\n\nClear the address before running the program if nobody filled it in,\nthe same way the SIGTRAP path already checks PERF_SAMPLE_ADDR before\nusing it. Events without a BPF program are not affected.",
-  "datePublished": "Dec 22, 2026, 1:45:04 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:04 PM",
+  "datePublished": "Dec 22, 2026, 3:33:00 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:01 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/653276ed9bab98324a9d5045ba5122a098844d46",
     "https://git.kernel.org/stable/c/9052cf538465e4888078215a5f3f56f5b1392b59",
     "https://git.kernel.org/stable/c/11a2f6b60bf638cecabfe05c147f1929cb2925a4",
     "https://git.kernel.org/stable/c/5bd72b934f4cfec17f3274d9d44d488dd75013fd",
-    "https://git.kernel.org/stable/c/c9ef606bc68a7bbbaa5fc9cef968a5226c12a283"
+    "https://git.kernel.org/stable/c/c9ef606bc68a7bbbaa5fc9cef968a5226c12a283",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146298"
   ],
   "aliases": [
-    "CVE-2026-146298"
+    "CVE-2026-146298",
+    "GHSA-pm26-hh3c-c884"
   ],
   "assigner": "Linux",
   "epss": 0.0,

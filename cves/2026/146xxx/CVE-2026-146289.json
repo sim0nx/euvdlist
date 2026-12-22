@@ -2,15 +2,17 @@
   "id": "EUVD-2026-164010",
   "enisaUuid": "109d2ae1-b90c-3cef-9ad2-d517285592a8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: limit an orphan probing a zero window\n\nSince the previous commit, an orphan with data to send is kept while\nthe peer acks something, at least the window probes: a peer keeping its\nwindow closed, e.g. not reading, could then keep the orphan forever.\n\nTCP limits this for its orphans: tcp_probe_timer() aborts them instead\nof probing again after the max interval. The subflows of an MPTCP orphan\nare not orphaned: they probe again then, and back off once more, up to\ntcp_retries2. So check if TCP would have aborted them, when the close\ntimeout expires. Same with data in flight, when the peer has shrunk its\nwindow to zero: tcp_retransmit_timer() only aborts orphans then.\n\nTwo corner cases needing non-default settings are not covered, which is\nfine: an idle subflow refreshed by keepalives still keeps the orphan\nwhen the stale detection is disabled, and tcp_orphan_retries is ignored.\n\nThis was found by an AI code review agent, while reviewing the previous\ncommit. With its reproducer and a long pause, the orphan was kept until\nthe end of the pause. It is now reset as TCP does, respecting\ntcp_retries2.\n\nNote for the backports: this patch is needed with the previous one, and\nbefore v6.15, tcp_rto_max() can be replaced by TCP_RTO_MAX.",
-  "datePublished": "Dec 22, 2026, 1:44:59 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:59 PM",
+  "datePublished": "Dec 22, 2026, 3:32:57 PM",
+  "dateUpdated": "Dec 22, 2026, 3:32:58 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b3d69f39eef383dcb7c2a9998dd6432767bf7a51",
     "https://git.kernel.org/stable/c/151a4ec1475fe4b54d2ac3aa8178ec44cc951c40",
-    "https://git.kernel.org/stable/c/0d3e282cfc3542f17a6e5dc1726a3ceca358a90e"
+    "https://git.kernel.org/stable/c/0d3e282cfc3542f17a6e5dc1726a3ceca358a90e",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146289"
   ],
   "aliases": [
+    "GHSA-jcr5-chhm-p6r5",
     "CVE-2026-146289"
   ],
   "assigner": "Linux",

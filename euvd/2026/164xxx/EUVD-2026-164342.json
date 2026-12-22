@@ -2,17 +2,19 @@
   "id": "EUVD-2026-164342",
   "enisaUuid": "7ddc0efd-c7cd-3c6c-b477-7e0f2726eafb",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\next4: fix extent status cache clearing when truncating inline data\n\next4_inline_data_truncate() clears the whole extent status tree of the\ninode when it truncates the inline data, with\n\n\text4_es_remove_extent(inode, 0, EXT_MAX_BLOCKS);\n\nIt does that when the inode still carries inline data while the\nEXT4_STATE_MAY_INLINE_DATA state bit is already cleared.  This is the\ncase once an inline-to-extent conversion has been initiated, which is\ntriggered by a delalloc buffered write larger than the inline space in\next4_da_convert_inline_data_to_extent().\n\nThe clear is meant to drop stale extent status entries of such an inode\nto prevent stale extents and stale reserved space after the conversion,\nbut the range is too wide.  It also drops the entries of the blocks\nbelow the new end of file, that is the blocks that stay in the file.\n\nWhen writeback of these blocks starts later, the lookup of such a block\nmisses the extent status tree, falls back to the extent tree and caches\na hole entry for it.  Those blocks then have dirty, mapped and delayed\nbuffers together with a hole extent status entry.  This is an\nunexpected inconsistency.\n\nThis problem has been hidden so far because we allocate blocks and new\nextents for them during writeback.  But once '244392197bb9 (\"ext4: skip\nblock allocation for holes in the data submission path\")' is merged\nduring the iomap conversion, the writeback behavior will be normalized,\nand it will no longer allocate blocks for holes, thus exposing this\nproblem.\n\nTherefore, restrict the range to the blocks that are actually truncated\naway, and pass EXT_MAX_BLOCKS minus lblk as the length.",
-  "datePublished": "Dec 22, 2026, 1:47:57 PM",
-  "dateUpdated": "Dec 22, 2026, 1:47:57 PM",
+  "datePublished": "Dec 22, 2026, 3:34:42 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:43 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/86cdb84f7a64903e79ec8081e2e108e24c086745",
     "https://git.kernel.org/stable/c/692982fb1f1b5c82ea1272c0f570d40cc604bd97",
     "https://git.kernel.org/stable/c/0846ebdf49159c9f968462757b07d93103fa768e",
-    "https://git.kernel.org/stable/c/d5fd7d0564d800d42302c6750b74b78f655fe81d"
+    "https://git.kernel.org/stable/c/d5fd7d0564d800d42302c6750b74b78f655fe81d",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157515"
   ],
   "aliases": [
-    "CVE-2026-157515"
+    "CVE-2026-157515",
+    "GHSA-88fw-m2xc-hxqc"
   ],
   "assigner": "Linux",
   "epss": 0.0,

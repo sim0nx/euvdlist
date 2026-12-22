@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164143",
   "enisaUuid": "c517602d-a9b1-3a10-842f-d73ce4335699",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxhci: Give back URB under lock in xhci_urb_dequeue()\n\nBefore commit 36dc01657b49 (\"usb: host: xhci: Support running urb\ngiveback in tasklet context\") set HCD_BH, usb_hcd_giveback_urb() ran\nurb->complete() synchronously, so xHCI had to drop xhci->lock before\ngiving back an URB. That commit updated xhci_giveback_urb_in_irq() to\nkeep xhci->lock held across usb_hcd_giveback_urb(), covering normal\ncompletions, xhci_process_cancelled_tds(), and xhci_hc_died(), while\nthe open-coded err_giveback path in xhci_urb_dequeue() was missed.\n\nDropping xhci->lock between usb_hcd_unlink_urb_from_ep() and\nusb_hcd_giveback_urb() breaks per-endpoint giveback serialization: a\nconcurrent xhci_urb_dequeue() or xhci_hc_died() can acquire xhci->lock\nand queue a later URB onto bh->head ahead of this one, completing URBs\nout of order. When spinlocks disable interrupts, unlocking first also\ncauses a redundant IRQ restore/save bounce into bh->lock, and without\nan IRQ-safe bh->lock it exposed task-context unlinks to a same-CPU\ndeadlock.\n\nMove usb_hcd_giveback_urb() before spin_unlock_irqrestore(&xhci->lock,\nflags) in err_giveback to match xhci_giveback_urb_in_irq().",
-  "datePublished": "Dec 22, 2026, 1:46:13 PM",
-  "dateUpdated": "Dec 22, 2026, 1:46:13 PM",
+  "datePublished": "Dec 22, 2026, 3:33:31 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:31 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/676547609be1cfaf7d73db5989d7feb0e55e882e",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/ce147d3bac437cb9cd14fae543e0322016a88598",
     "https://git.kernel.org/stable/c/cbb3027c5f95aaa571b2b2fb2ceb5c640ba04226",
     "https://git.kernel.org/stable/c/8285845f154df1bee6f2e6aae3c78a236c375ae3",
-    "https://git.kernel.org/stable/c/2249ae4ff9bda7eb7ed6899c2a5cac53db40b2d8"
+    "https://git.kernel.org/stable/c/2249ae4ff9bda7eb7ed6899c2a5cac53db40b2d8",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-156734"
   ],
   "aliases": [
+    "GHSA-4g69-r726-8c2j",
     "CVE-2026-156734"
   ],
   "assigner": "Linux",

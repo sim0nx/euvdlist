@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164186",
   "enisaUuid": "523bd22c-7f96-3a13-bd68-c079d5cbd675",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nworkqueue: Fix stall on pending pwq with no inactive work items\n\npwq_tryinc_nr_active() doesn't try to obtain nr_active for a pwq on\nnna->pending_pwqs. It leaves the activation to pwq_dec_nr_active().\n\nA pwq can be on the list with no inactive work items. Thawing activates\nthe inactive work items but leaves the pwq there. Cancelling the last\ninactive work item leaves it there too. pwq_dec_nr_active() drops such a\npwq when a work item finishes. It doesn't while the workqueue is frozen,\nas nna->max is 0.\n\nIf the pwq is still on the list after the thaw, the next work item\nqueued on it becomes inactive. It stalls until a work item queued on\nanother pwq finishes. That may never happen.\n\nSkip the pending test if the pwq has no inactive work items, and try to\nobtain nr_active.\n\nHit on a physical arm64 machine while cycling suspend/resume. Reproduced\nand verified under QEMU with a freezable unbound workqueue and\npm_test=freezer: a work item activated by a thaw and finishing after the\nnext freeze, and one queued and cancelled while frozen.",
-  "datePublished": "Dec 22, 2026, 1:46:31 PM",
-  "dateUpdated": "Dec 22, 2026, 1:46:31 PM",
+  "datePublished": "Dec 22, 2026, 3:34:01 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:02 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/6741dd3fd38e47c08bc39d11ef5fa141fa6d0441",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/8dde808bb6fe54f35b75882ddb53fff29501451b",
     "https://git.kernel.org/stable/c/8a67b3b464fe259118bcba1202ede679e6486764",
     "https://git.kernel.org/stable/c/0d72b3213a0a068fe062e63f7a7e9ece70b9b583",
-    "https://git.kernel.org/stable/c/587aacc3f2b9c29cd9ded3f20b223f4357f50789"
+    "https://git.kernel.org/stable/c/587aacc3f2b9c29cd9ded3f20b223f4357f50789",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157359"
   ],
   "aliases": [
-    "CVE-2026-157359"
+    "CVE-2026-157359",
+    "GHSA-67qr-cj8j-v7jr"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,15 +2,17 @@
   "id": "EUVD-2026-164244",
   "enisaUuid": "53f2f4cd-2f09-3223-8e88-d8a1f0740853",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndma-buf/dma-fence: Prevent misordering for error checks\n\nMany users of dma_fence do things like:\n\n// Thread A\ndma_fence_set_error(f, -EINVAL);\ndma_fence_signal(f); // <- test_and_set_bit() orders against the above.\n\n// Thread B\nif (dma_fence_is_signaled(f)) // <- Does test_bit(), no ordering.\n\tpr_info(\"err: %i\\n\", f->error); // <- Can be loaded first.\n\nThere is no memory ordering between reading of the signaled-bit and\nreading of the error code. This can result in outdated, wrong error\ncodes being evaluated by the user. That's a significant bug when we\nconsider that fences' purpose is to propagate the state of jobs running\non hardware.\n\ndma_fence_get_status() does take the fence lock, presumably to ensure\nordering, but it is broken, too, because the read misordering can simply\nhappen within the critical section.\n\nIt's not entirely clear since when this bug exists, but at least since\ndma_fence_get_status() was added, which is why its birth commit is\nmarked as the Fixes commit here.\n\nEnsure ordering for everyone evaluating the error code centrally by\nusing test_bit_acquire() in dma_fence_test_signaled_flag().",
-  "datePublished": "Dec 22, 2026, 1:47:03 PM",
-  "dateUpdated": "Dec 22, 2026, 1:47:03 PM",
+  "datePublished": "Dec 22, 2026, 3:34:15 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:16 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/fc9e0070558f504a6152b8283942ace7d1301b3c",
     "https://git.kernel.org/stable/c/75e6120dc82782f89cafd2abdbdedeefccb410ff",
-    "https://git.kernel.org/stable/c/878c885830ef004a32e8974c4d1ae14e2ea30c5a"
+    "https://git.kernel.org/stable/c/878c885830ef004a32e8974c4d1ae14e2ea30c5a",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157417"
   ],
   "aliases": [
+    "GHSA-vwvj-p8f5-hjpq",
     "CVE-2026-157417"
   ],
   "assigner": "Linux",

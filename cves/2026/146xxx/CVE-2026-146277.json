@@ -2,8 +2,8 @@
   "id": "EUVD-2026-163998",
   "enisaUuid": "8c39207e-18a6-3ff4-961a-8e49e8e36069",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nselinux: fix uninit-value in selinux_socket_connect_helper()\n\nDuring fuzz testing, the following issue was discovered:\n\nBUG: KMSAN: uninit-value in netlbl_conn_setattr+0x3cc/0x5d0\n net/netlabel/netlabel_kapi.c:1144\n netlbl_conn_setattr+0x3cc/0x5d0 net/netlabel/netlabel_kapi.c:1144\n selinux_netlbl_socket_connect_helper security/selinux/netlabel.c:569\n selinux_netlbl_socket_connect_locked security/selinux/netlabel.c:597\n selinux_netlbl_socket_connect+0x23b/0x320 security/selinux/netlabel.c:615\n selinux_socket_connect+0xe8/0x140 security/selinux/hooks.c:5052\n security_socket_connect+0x83/0x130 security/security.c:4708\n __sys_connect_file net/socket.c:2049 [inline]\n __sys_connect+0x19f/0x270 net/socket.c:2066\n __x64_sys_connect+0x3e/0x50 net/socket.c:2072\n\nLocal variable address created at:\n __sys_connect+0x94/0x270 net/socket.c:2061\n\nselinux_socket_connect_helper() does not validate addrlen against\nsizeof(struct sockaddr_in) for UDP and RAW sockets, unlike TCP/SCTP.\nA short connect(2) with addrlen=2 causes netlbl_conn_setattr() to read\nuninitialized sin_addr from the kernel stack.\n\nAdd addrlen validation for AF_INET and AF_INET6 before the TCP/SCTP\nblock, folding in the existing AF_UNSPEC early return. Drop the\nnow-redundant checks from inside the TCP/SCTP block.\n\nFound by Linux Verification Center (linuxtesting.org) with Syzkaller.\n\n[PM: backtrace trim due to line length, drop bogus 'Fixes:' tag]",
-  "datePublished": "Dec 22, 2026, 1:44:53 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:53 PM",
+  "datePublished": "Dec 22, 2026, 3:32:55 PM",
+  "dateUpdated": "Dec 22, 2026, 3:32:56 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/229ffad0474af341ae33479d1f14054dfd9d0c3c",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/da813f0aaf3893a54afc0787e0f1a8672b32aeb0",
     "https://git.kernel.org/stable/c/e19cfb83604eb1c784fa1df34d96f58ede6b29eb",
     "https://git.kernel.org/stable/c/f2346efea8372975c730fc870437b03571e17646",
-    "https://git.kernel.org/stable/c/1b1cc7056350690d9408bdd7c097777b29774282"
+    "https://git.kernel.org/stable/c/1b1cc7056350690d9408bdd7c097777b29774282",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146277"
   ],
   "aliases": [
+    "GHSA-jq3h-76gf-8hj9",
     "CVE-2026-146277"
   ],
   "assigner": "Linux",

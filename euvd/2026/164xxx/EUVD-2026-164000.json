@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164000",
   "enisaUuid": "9be168ed-9d35-3570-ba80-f054a09227d7",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nselinux: restore the context string on -ESTALE retry\n\nsecurity_context_to_sid_core() retries the conversion when\nsidtab_context_to_sid() returns -ESTALE because a policy reload froze\nthe sidtab in the meantime.  The retry passes scontext2 to\nstring_to_context_struct() again, but that function mutates its input:\nit replaces the ':' separators with NUL bytes while parsing.  On the\nsecond pass the user field is followed by a NUL instead of a ':', so the\nparse fails with -EINVAL for any context, including a perfectly valid\none.\n\nWithout force this makes the caller see -EINVAL for a valid context.\nWith force the (pristine) saved copy gets stored as an uninterpreted,\nunmapped context, so a valid context is treated as unlabeled until the\nnext policy reload.\n\nRestore scontext2 from the caller's buffer before retrying, as\nservices_convert_context() already does for the same reason.  The\nbuffer was allocated by kmemdup_nul() with scontext_len + 1 bytes and\nthe parser never writes past the terminating NUL, so copying\nscontext_len bytes restores it exactly.",
-  "datePublished": "Dec 22, 2026, 1:44:54 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:54 PM",
+  "datePublished": "Dec 22, 2026, 3:32:57 PM",
+  "dateUpdated": "Dec 22, 2026, 3:32:58 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/a0f621f34e8ef6aac144c3eab0bc5df637aea5de",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/d9830d52784d2abc4215917f769a82687af3916c",
     "https://git.kernel.org/stable/c/36c63bc0228e3e7f4e94a7e134418e5f449e547d",
     "https://git.kernel.org/stable/c/18992343da2aa061667d6d977419b0522f4d4a7c",
-    "https://git.kernel.org/stable/c/ba99bb497c067d195a385f8d42e2db981776ca23"
+    "https://git.kernel.org/stable/c/ba99bb497c067d195a385f8d42e2db981776ca23",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146279"
   ],
   "aliases": [
-    "CVE-2026-146279"
+    "CVE-2026-146279",
+    "GHSA-m5fv-wwcv-fm58"
   ],
   "assigner": "Linux",
   "epss": 0.0,

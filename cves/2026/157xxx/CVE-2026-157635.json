@@ -2,17 +2,19 @@
   "id": "EUVD-2026-164463",
   "enisaUuid": "569426f2-8942-3ba3-bfe3-29d69e0ca052",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/i915/guc: Use a delayed wakeref put in guc_engine_busyness()\n\nperf can invoke the PMU callbacks from the scheduler with the runqueue\nlock held, e.g. pmu->del() via perf_cgroup_switch() from\nfinish_task_switch(). guc_engine_busyness() drops its GT wakeref there\nwith intel_gt_pm_put_async(), which lands in mod_delayed_work() with a\nzero delay. That queues the work immediately and wakes a worker via\ntry_to_wake_up(), which then deadlocks on the runqueue lock we are\nalready holding. The put also happens under guc->timestamp.lock, so the\nstall blocks any concurrent __guc_context_update_stats() too, and the\nmachine hard locks up.\n\nOnly reachable when a concurrent put drops the refcount to 1 inside the\nget_if_awake()/put_async() window, which makes it rare and load\ndependent.\n\nAdd intel_gt_pm_put_delay() and use it with a 1 jiffy delay. A non-zero\ndelay takes the add_timer_on() path in __queue_delayed_work() instead,\nso no task is ever woken from here.\n\n(cherry picked from commit af7603ddde508caff831a54fb49df899fe2a9f55)",
-  "datePublished": "Dec 22, 2026, 1:49:03 PM",
-  "dateUpdated": "Dec 22, 2026, 1:49:03 PM",
+  "datePublished": "Dec 22, 2026, 3:35:09 PM",
+  "dateUpdated": "Dec 22, 2026, 3:35:09 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c57eb5caa42d2ce38d8154d91b6def85b79c457e",
     "https://git.kernel.org/stable/c/550bfae462db569f977f8d8382ee9c7adc95f54b",
     "https://git.kernel.org/stable/c/f5a6af318901e3167a30fba13ea2734567d91055",
-    "https://git.kernel.org/stable/c/4bb63ec3463abb17d2d86e22a56274d1a4174ab4"
+    "https://git.kernel.org/stable/c/4bb63ec3463abb17d2d86e22a56274d1a4174ab4",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157635"
   ],
   "aliases": [
-    "CVE-2026-157635"
+    "CVE-2026-157635",
+    "GHSA-3983-phrx-grp9"
   ],
   "assigner": "Linux",
   "epss": 0.0,

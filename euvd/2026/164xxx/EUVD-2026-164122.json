@@ -2,16 +2,18 @@
   "id": "EUVD-2026-164122",
   "enisaUuid": "fec4fbbc-4ba0-3216-a4d9-7ec489cccb20",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfprobe: Use unique IDs to tell fprobes apart\n\nfprobe_return() can call the wrong fprobe's exit_handler, or a NULL\npointer, if an fprobe is unregistered while the traced function sleeps.\n\nfprobe_fgraph_entry() stores a pointer to the fprobe on the shadow stack.\nIf that fprobe is freed and a new one reuses the memory, fprobe_return()\ncan't tell them apart:\n\n    traced function             tracefs\n    ===============             =======\n    fprobe_fgraph_entry()\n      write_fprobe_header(old)\n    schedule()\n                                unregister_fprobe(old)\n                                register_fprobe(new)  /* same memory */\n    fprobe_return()             /* other fprobes still need it */\n      fprobe_registered(old)    /* true, finds new */\n      new->exit_handler()       /* NULL if new is entry-only */\n\nThe fix used here is to store an ID instead of the pointer. Each\nregistration gets a new one.\n\nfprobe_return() can find an earlier tracer's timestamp where it expects an\nID. To tell them apart, IDs are stored with the top bit set.\n\nIf an fprobe is registered again while the traced function sleeps, it no\nlonger sees that function return.",
-  "datePublished": "Dec 22, 2026, 1:46:01 PM",
-  "dateUpdated": "Dec 22, 2026, 1:46:01 PM",
+  "datePublished": "Dec 22, 2026, 3:33:25 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:26 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/38fffe921851d10ca89532cecaede0475c3f542d",
     "https://git.kernel.org/stable/c/7b1648d4c0386e1b38bcc58c236e5e97b4515a31",
-    "https://git.kernel.org/stable/c/9b053c350a4ab17ac9d7a8da91ad2d0742e4488b"
+    "https://git.kernel.org/stable/c/9b053c350a4ab17ac9d7a8da91ad2d0742e4488b",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-156713"
   ],
   "aliases": [
-    "CVE-2026-156713"
+    "CVE-2026-156713",
+    "GHSA-mmg6-6976-fmjq"
   ],
   "assigner": "Linux",
   "epss": 0.0,

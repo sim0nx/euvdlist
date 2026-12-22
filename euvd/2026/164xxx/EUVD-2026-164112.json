@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164112",
   "enisaUuid": "1c5466c8-299e-3f67-86b5-dde8c99eb82f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntap: clear the socket file pointer on release to fix a struct file UAF\n\ntap_open() stores the file in the socket embedded in the tap_queue,\nand nothing has ever cleared it when the file is released. As in tun,\na frame written to the fd keeps the socket alive after close(), and\nsk->sk_socket->file then points to a freed struct file.\n\nA frame written to a macvtap device on top of a bridge reaches\nnfnetlink_queue with the tap socket attached, and NFQA_CFG_F_UID_GID\nmakes it read file->f_cred through that pointer, a use-after-free:\n\n  BUG: KASAN: slab-use-after-free in __nfqnl_enqueue_packet+0x33d0/0x38c0\n  Read of size 8 at addr ff1100000ff59a30 by task tap_nfqueue_uaf/272\n\nnfnetlink_queue reports the fsuid and fsgid it finds through f_cred, so\nonce the freed memory has been reused for data the user controls, f_cred\nis an address of the user's choosing and the eight bytes stored there\nare returned: an arbitrary kernel memory read. This takes CAP_NET_ADMIN\nin the network namespace of the device and access to its /dev/tapN\nnode, which is not world-accessible the way /dev/net/tun usually is.\n\nFix this by clearing the pointer in tap_release(), as __sock_release()\ndoes for other sockets. vhost-net also uses the pointer, but only\nwhile it holds a reference to the file.\n\nTrees before v7.1 need the clear to be done under sk_callback_lock,\nwhich the netfilter readers still take there.",
-  "datePublished": "Dec 22, 2026, 1:45:56 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:56 PM",
+  "datePublished": "Dec 22, 2026, 3:33:22 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:23 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/63bbe3d741d5629b2051f56d17cb35ec14863c1c",
@@ -11,10 +11,12 @@
     "https://git.kernel.org/stable/c/4fee75870e0984bdb43b731a0c509c2f87af746e",
     "https://git.kernel.org/stable/c/6f76b5a97628e4e7071a0b050135ab3042752d4d",
     "https://git.kernel.org/stable/c/5abf1dd6430cd1f1874c5f5bdd2bbadfad292876",
-    "https://git.kernel.org/stable/c/602cf8a57e5b474e23240e5c86c800691cff07cd"
+    "https://git.kernel.org/stable/c/602cf8a57e5b474e23240e5c86c800691cff07cd",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146391"
   ],
   "aliases": [
-    "CVE-2026-146391"
+    "CVE-2026-146391",
+    "GHSA-7hr2-6rqq-jwjc"
   ],
   "assigner": "Linux",
   "epss": 0.0,

@@ -2,15 +2,17 @@
   "id": "EUVD-2026-164121",
   "enisaUuid": "a85ad911-dfe9-361b-9e92-6bfa2779e049",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfuse: don't truncate under a shared inode lock in fuse_direct_IO()\n\nOn a failed write fuse_direct_IO() rolls back the i_size extension done\nby a partially completed extending write.\n\n\t/* For extending writes we already hold exclusive lock */\n\tif (ret < 0 && offset + count > i_size)\n\t\tfuse_do_truncate(file);\n\nThe comment states the safety argument: if the write extends past EOF,\nthen fuse_dio_lock() must have taken the inode lock exclusively, so\nfuse_do_truncate() -> fuse_do_setattr() -> fuse_set_nowrite() is\nserialized against other truncates.\n\nThat argument does not hold, because the two sides test different\nsnapshots of i_size.  fuse_dio_wr_exclusive_lock() decides on the lock\nmode using fuse_io_past_eof(), and fuse_direct_IO() re-reads\ni_size_read() afterwards.  i_size is not protected by the inode lock in\nfuse, only by fi->lock, so it can shrink in between.\n\nFix this by only rolling back when the inode lock is held exclusively,\nwhich is what fuse_do_truncate() requires.  Pass that down from\nfuse_direct_write_iter(), which already knows; the ->direct_IO instance\nis only reached for writes through generic_file_direct_write() from\nfuse_cache_write_iter(), which always holds the lock exclusively.  It is\nalso reached for reads from generic_file_read_iter() with no inode lock\nheld at all, but the rollback is write-only, so the flag is ignored\nthere.\n\nSkipping the rollback in the shared case is correct: the write was\nnon-extending when the lock mode was decided, so there is nothing to roll\nback.  Should a concurrent shrink have left i_size larger than the\nserver's size, fuse_invalidate_attr_mask(FUSE_STATX_MODSIZE) has already\nbeen called and the next getattr resyncs it.",
-  "datePublished": "Dec 22, 2026, 1:46:01 PM",
-  "dateUpdated": "Dec 22, 2026, 1:46:01 PM",
+  "datePublished": "Dec 22, 2026, 3:33:25 PM",
+  "dateUpdated": "Dec 22, 2026, 3:33:26 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/b156b00416ede827c9763d436b336cf15eb1a8ef",
     "https://git.kernel.org/stable/c/7766ac1f75e8d4abb9028c86a002f98970e6fd9a",
-    "https://git.kernel.org/stable/c/19a98978259e6b447d1eb2eaba35d897762b4ab5"
+    "https://git.kernel.org/stable/c/19a98978259e6b447d1eb2eaba35d897762b4ab5",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-156712"
   ],
   "aliases": [
+    "GHSA-3rh5-3v3j-7577",
     "CVE-2026-156712"
   ],
   "assigner": "Linux",

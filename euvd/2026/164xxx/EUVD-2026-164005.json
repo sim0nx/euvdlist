@@ -2,18 +2,20 @@
   "id": "EUVD-2026-164005",
   "enisaUuid": "18440b63-45b8-3acb-9d02-8ebc5a3bad08",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: wake up blocked senders when no sf left\n\nWhen an MPTCP socket moves to TCP_CLOSE because its last subflow is\nclosed, after the close timeout or not, sk_shutdown was not updated, and\nno error was set in most cases. A thread blocked in send() was then\nnever woken up for good.\n\nSet SEND_SHUTDOWN in these cases: no more data can be sent. The blocked\nsend() then returns EPIPE, as a send() called after the close timeout\nalready does. Reporting another error first, e.g. ETIMEDOUT as TCP does\nafter a timeout, would change the behaviour seen by the applications:\nthis is left for net-next.\n\nThis was reported on GitHub, with a reproducer: the only subflow dies by\nRTO, and send() was never woken up, while it returned ETIMEDOUT after a\nfew seconds with TCP. With this patch, send() returns EPIPE after the\nsubflow timeout (like TCP) and the close timeout (by default at 60\nseconds). This is also validated with new Packetdrill tests, with the\nclose timeout, and with a reset received in CLOSE_WAIT. Without this\npatch, send() stayed blocked in both cases:\n\n  close_timeout_blocked_send.pkt:24: runtime error: exiting while a blocking system call is in progress\n  close_wait_reset_blocked_send.pkt:25: runtime error: exiting while a blocking system call is in progress",
-  "datePublished": "Dec 22, 2026, 1:44:57 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:57 PM",
+  "datePublished": "Dec 22, 2026, 3:32:57 PM",
+  "dateUpdated": "Dec 22, 2026, 3:32:57 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/e196467dd90521b41c24dc58d386f7d87543c8b5",
     "https://git.kernel.org/stable/c/305827d15e56be77d525cc339829d1181ac81fc0",
     "https://git.kernel.org/stable/c/b4772b4e58f14afc4773a86a1d64f649b711ba19",
     "https://git.kernel.org/stable/c/275e48ea847114e82b7ec9d65ae2226c39131a6f",
-    "https://git.kernel.org/stable/c/9b69b178aa4a78e7ef4f14e3624fbf7d1ebed2bc"
+    "https://git.kernel.org/stable/c/9b69b178aa4a78e7ef4f14e3624fbf7d1ebed2bc",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-146284"
   ],
   "aliases": [
-    "CVE-2026-146284"
+    "CVE-2026-146284",
+    "GHSA-h9wr-j4r2-2486"
   ],
   "assigner": "Linux",
   "epss": 0.0,

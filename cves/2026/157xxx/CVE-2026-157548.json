@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164375",
   "enisaUuid": "07d92e1b-5aa5-3b01-acd7-015233cc269a",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npinctrl: ocelot: use a raw spinlock for the GPIO regmap\n\nThe irq_chip callbacks .irq_mask, .irq_unmask and .irq_ack access the\nGPIO regmap. genirq calls them with the raw spinlock irq_desc::lock\nheld, for example from irq_startup() in __setup_irq(). The regmap is\ncreated with devm_regmap_init_mmio() and guarded by a spinlock_t, which\nis a sleeping lock on PREEMPT_RT and must not be taken under a raw\nspinlock.\n\nMake the GPIO regmap use a raw spinlock. Its accesses are short MMIO\nreads and writes. The other regmaps of the driver are not used from the\nirq_chip callbacks and are left unchanged.\n\nThe issue was found with CONFIG_PROVE_RAW_LOCK_NESTING on a lan9668\nboard (pcb8385), when a level low interrupt on one of its GPIOs is\nrequested, and was seen on lan969x when a PHY interrupt on a GPIO is\nrequested:\n\n  =============================\n  [ BUG: Invalid wait context ]\n  -----------------------------\n  swapper/0/1 is trying to lock:\n  c3046c10 (pinctrl_ocelot:34:(config)->lock){....}-{3:3}, at: regmap_lock_spinlock+0xc/0x40\n  other info that might help us debug this:\n  context-{5:5}\n  locks held by swapper/0/1: 6, last CPU#0:\n   ...\n   #4: c3200b5c (request_class){+.+.}-{4:4}, at: __setup_irq+0x140/0x840\n   #5: c3200a7c (lock_class){....}-{2:2}, at: __setup_irq+0x168/0x840\n  stack backtrace:\n  ...\n   _raw_spin_lock_irqsave from regmap_lock_spinlock+0xc/0x40\n   regmap_lock_spinlock from regmap_read+0x2c/0x80\n   regmap_read from ocelot_irq_unmask_level+0x6c/0x240\n   ocelot_irq_unmask_level from irq_enable+0x38/0xc0\n   irq_enable from __irq_startup+0x70/0xc0\n   __irq_startup from irq_startup+0xb8/0x180\n   irq_startup from __setup_irq+0x4d0/0x840\n   __setup_irq from request_threaded_irq+0xbc/0x180\n   request_threaded_irq from devm_request_threaded_irq+0x70/0x140\n\nWith the fix the report is gone on the lan9668 board.",
-  "datePublished": "Dec 22, 2026, 1:48:15 PM",
-  "dateUpdated": "Dec 22, 2026, 1:48:15 PM",
+  "datePublished": "Dec 22, 2026, 3:34:48 PM",
+  "dateUpdated": "Dec 22, 2026, 3:34:49 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/ddb8cd14a3efb292233c2c3f3b848fa698170999",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/d195a0d75983364a5ca1ebf9d6710aa8b0ab4d7f",
     "https://git.kernel.org/stable/c/48b2073ee881ba3194524b7d9a26ac5858910984",
     "https://git.kernel.org/stable/c/ba21a62cbcfd70e08ca3670335e7102c86521e0a",
-    "https://git.kernel.org/stable/c/754c5f89ae2eafd6aabb4ef01917211faa0485ce"
+    "https://git.kernel.org/stable/c/754c5f89ae2eafd6aabb4ef01917211faa0485ce",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157548"
   ],
   "aliases": [
+    "GHSA-7fc5-8cf4-x3pc",
     "CVE-2026-157548"
   ],
   "assigner": "Linux",
