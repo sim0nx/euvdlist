@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164072",
   "enisaUuid": "6986a3f8-4558-3a2c-8fa4-e6859a844815",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nInput: xen-kbdfront - bound the backend-supplied keycode\n\nKeycodes arrive from the shared ring the backend writes:\n\n\tif (test_bit(key->keycode, info->ptr->keybit)) {\n\t\tdev = info->ptr;\n\t} else if (test_bit(key->keycode, info->kbd->keybit)) {\n\t\t...\n\t} else {\n\t\tpr_warn(\"unhandled keycode 0x%x\\n\", key->keycode);\n\t\treturn;\n\t}\n\nThe keycode is a plain u32 from the ring page, while the keybit\nbitmaps it is tested against are sized for the KEY_CNT keycode bits\ndeclared to the input core. A backend that sends a keycode at or\nabove KEY_CNT makes test_bit() read past the bitmap to decide which\ndevice gets the event, and no keycode at or above KEY_MAX is a valid\nEV_KEY code in the first place.\n\nSince the event sits in memory the backend keeps writing access to,\nthe keycode must also be fetched exactly once: re-reading key->keycode\nafter the bounds check would let a concurrent backend write feed an\nunchecked value to test_bit() and input_event(). Snapshot the keycode\ninto a local variable with READ_ONCE() before validating it, and use\nthe snapshot (as well as the already snapshotted pressed value)\nthroughout.\n\nIgnore keycodes the bitmaps cannot hold.",
-  "datePublished": "Dec 22, 2026, 3:33:13 PM",
-  "dateUpdated": "Dec 22, 2026, 3:33:14 PM",
+  "datePublished": "Dec 22, 2026, 1:45:33 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:33 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/d9b4ef641c50d068d0a3ab6c60f42809d46dc1a4",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/dcec7fea9cda7e800da98dabbcd3d47f6e766edf",
     "https://git.kernel.org/stable/c/c4289773f0de37fa6e7772c51d3042079072e371",
     "https://git.kernel.org/stable/c/068c0a6379662143a5cee80f78faa055909829b7",
-    "https://git.kernel.org/stable/c/141bafd1ff19e080676accff7ece4ca8e91017b6",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146351"
+    "https://git.kernel.org/stable/c/141bafd1ff19e080676accff7ece4ca8e91017b6"
   ],
   "aliases": [
     "GHSA-39hq-48c5-g7cf",

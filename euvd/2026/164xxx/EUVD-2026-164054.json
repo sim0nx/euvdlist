@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164054",
   "enisaUuid": "2c517d26-1cd9-3383-bedc-c908e7908ac4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmmc: core: use GFP_NOIO for SD cache flush buffers\n\nsd_flush_cache() is called from mmc_blk_mq_issue_rq()'s REQ_OP_FLUSH\nbranch, which runs in the block layer dispatch path with the queue usage\ncounter held.  Both it and sd_write_ext_reg(), which it calls, allocate\na 512-byte buffer with GFP_KERNEL.  Under memory pressure that\nallocation enters filesystem reclaim, and reclaim may submit I/O back to\nthe same request queue, closing a cycle against queue freeze:\n\n      CPU0                              CPU1\n      ----                              ----\n  lock(&q->q_usage_counter(io));\n                              lock(fs_reclaim);\n                              lock(&q->q_usage_counter(io));\n  lock(&q->elevator_lock);\n\nlockdep reports it on an arm64 Raspberry Pi 5 that boots from an SD\ncard, with the flush dispatched by blk_mq_requeue_work and the elevator\nswitch in another thread:\n\n  -> #2 (fs_reclaim):\n       fs_reclaim_acquire <- __kmalloc_cache_noprof <- sd_flush_cache\n       <- mmc_blk_mq_issue_rq <- mmc_mq_queue_rq\n       <- blk_mq_dispatch_rq_list\n\nblk_alloc_queue() declares this ordering explicitly and teaches lockdep\nabout it:\n\n  /* Teach lockdep about lock ordering (reclaim WRT queue freeze lock). */\n  fs_reclaim_acquire(GFP_KERNEL);\n  rwsem_acquire_read(&q->io_lockdep_map, 0, 0, _RET_IP_);\n  rwsem_release(&q->io_lockdep_map, _RET_IP_);\n  fs_reclaim_release(GFP_KERNEL);\n\nTaking q_usage_counter(io) and then entering reclaim is the reverse of\nthat contract.  GFP_NOIO drops __GFP_FS and __GFP_IO, so neither the\nlockdep dependency nor the writeback that could resubmit to this queue\ncan happen any more.\n\nsd_write_ext_reg() is also called from sd_enable_cache() (probe) and\nsd_poweroff_notify() (suspend).  NOIO costs nothing on those paths: the\nallocation is order-0 and 512 bytes, and reclaim without writeback is\nstill available.  Keeping a single gfp flavour in the helper makes its\nsemantics independent of the caller.",
-  "datePublished": "Dec 22, 2026, 3:33:08 PM",
-  "dateUpdated": "Dec 22, 2026, 3:33:09 PM",
+  "datePublished": "Dec 22, 2026, 1:45:24 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:24 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0758af6e92fd30e041757a12185d239c6de755bd",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/d8c1b920704e8ada1761b214c8b549e20b07617d",
     "https://git.kernel.org/stable/c/76b5f33ec9eef92c4f239291eb7d78ba8fdd53b8",
     "https://git.kernel.org/stable/c/b54f6445f67ab9398fc82679fdaa85c66c4fb7d5",
-    "https://git.kernel.org/stable/c/c6e5942759482e446b67f3ee4fd20e9e271d0d31",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146333"
+    "https://git.kernel.org/stable/c/c6e5942759482e446b67f3ee4fd20e9e271d0d31"
   ],
   "aliases": [
     "GHSA-68g5-9984-6g6h",

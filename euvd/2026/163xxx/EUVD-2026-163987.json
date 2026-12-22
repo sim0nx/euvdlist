@@ -2,13 +2,12 @@
   "id": "EUVD-2026-163987",
   "enisaUuid": "37807472-7a8a-3a50-a5c7-393e02632b32",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: smbdirect: use separate cqes for MR registration and invalidation\n\nsmbdirect_connection_register_mr_io() posts a signaled IB_WR_REG_MR\nwith mr->cqe.done = smbdirect_connection_mr_io_register_done, and\nsmbdirect_connection_deregister_mr_io() reused the same mr->cqe for\nIB_WR_LOCAL_INV, overwriting cqe.done with\nsmbdirect_connection_mr_io_local_inv_done.\n\nIf the deregistration happens before the REG_MR completion was\npolled, that completion already ran local_inv_done(): it set the mr\nto SMBDIRECT_MR_INVALIDATED and completed invalidate_done too early,\nso the mr went back to SMBDIRECT_MR_READY (and ready.count++) while\nthe LOCAL_INV was still outstanding. Its real completion later set the\nalready reused mr to SMBDIRECT_MR_INVALIDATED again, leaving\nready.count counting mrs that are no longer READY, which can make\nsmbdirect_connection_get_mr_io() spin forever.\n\nRename mr->cqe to mr->reg_cqe and add a separate mr->inv_cqe for the\nLOCAL_INV.",
-  "datePublished": "Dec 22, 2026, 3:32:53 PM",
-  "dateUpdated": "Dec 22, 2026, 3:32:53 PM",
+  "datePublished": "Dec 22, 2026, 1:44:47 PM",
+  "dateUpdated": "Dec 22, 2026, 1:44:47 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9f4b6c8c6562445e32be87a4f877f8c64bb41130",
-    "https://git.kernel.org/stable/c/108fabae9ab2430f29bc0510b158c92506f6331f",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146266"
+    "https://git.kernel.org/stable/c/108fabae9ab2430f29bc0510b158c92506f6331f"
   ],
   "aliases": [
     "GHSA-pw8q-w7c4-pxxg",

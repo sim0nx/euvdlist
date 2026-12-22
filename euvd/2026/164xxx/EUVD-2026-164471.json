@@ -2,15 +2,14 @@
   "id": "EUVD-2026-164471",
   "enisaUuid": "46e2bffb-a252-307c-a9f8-dd9d28298121",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnetfilter: nfnetlink_queue: drain cleanup work on netns exit\n\nNETLINK_URELEASE unlinks an NFQUEUE instance and schedules its\ndestruction through queue_rcu_work(). The RCU callback queues\ninstance_destroy_work() on nfq_cleanup_wq. Queued entries retain\nentry->state.net, but nf_queue_entry_get_refs() pins only their\nsockets and network devices.\n\nA migratable device can return to init_net as the old namespace exits.\ncleanup_net() waits for the RCU callback but not the work it queued.\nIt can free the namespace before instance_destroy_work() calls\nnfqnl_reinject(entry, NF_DROP), which dereferences the old state.net\nin nf_hook_entries_head().\n\nA reproducer on unmodified mainline with KASAN and lockdep enabled\n\n  BUG: KASAN: slab-use-after-free in nfqnl_reinject\n  Workqueue: nfq_workqueue instance_destroy_work\n\nThe free stack included cleanup_net(). The trigger used\ninitial-namespace CAP_NET_ADMIN and a migratable virtio-net device;\nit required no kernel modification or fault injection.\n\nDrain NFQUEUE cleanup in the pernet exit batch. rcu_barrier() waits\nfor pending RCU callbacks to enqueue their work; flush_workqueue()\nthen completes that work before cleanup_net() frees the namespace.\nThe batch hook avoids a barrier for each exiting namespace.",
-  "datePublished": "Dec 22, 2026, 3:35:10 PM",
-  "dateUpdated": "Dec 22, 2026, 3:35:10 PM",
+  "datePublished": "Dec 22, 2026, 1:49:07 PM",
+  "dateUpdated": "Dec 22, 2026, 1:49:07 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/0b8771b305420afc617c87672872dca874b85c30",
     "https://git.kernel.org/stable/c/580b824ee17de7ce31b2ddea2c295427aeb704b5",
     "https://git.kernel.org/stable/c/6380423790191871af6f77f60d03d77f2c61bcd0",
-    "https://git.kernel.org/stable/c/60c6d3f41fd2dc22e1782f2a1ba9cf1cd498cb1b",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-157643"
+    "https://git.kernel.org/stable/c/60c6d3f41fd2dc22e1782f2a1ba9cf1cd498cb1b"
   ],
   "aliases": [
     "GHSA-chvj-8fjx-p3fp",

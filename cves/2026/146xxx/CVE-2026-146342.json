@@ -2,15 +2,14 @@
   "id": "EUVD-2026-164063",
   "enisaUuid": "0b73621b-0f7b-34d1-bf3b-b521360b2624",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: intel/ipu6: move busy check to ipu6_isys_vidioc_s_fmt_vid_cap()\n\nipu6_isys_vidioc_try_fmt_vid_cap() rejected calls with -EBUSY when\nbuffers were allocated on the queue (vb2_is_busy()), although the V4L2\nspecification states that VIDIOC_TRY_FMT can be called at any time and\nnever returns EBUSY.\n\nConversely, ipu6_isys_vidioc_s_fmt_vid_cap() lacked the vb2_is_busy()\ncheck (unlike ipu6_isys_vidioc_s_fmt_meta_cap()) and ignored the return\nvalue of ipu6_isys_vidioc_try_fmt_vid_cap(). As a result, when a client\nissued VIDIOC_S_FMT while the queue was busy, try_fmt returned -EBUSY\nbefore clamping fields or computing bytesperline and sizeimage, and\ns_fmt copied the unvalidated user format into av->pix_fmt.\n\nCorrupting av->pix_fmt while buffers are allocated breaks subsequent\nbuffer preparation in ipu6_isys_buf_prepare(): if user-space left\nsizeimage as 0, the size > vb2_plane_size(vb, 0) check is bypassed and a\nmismatched bytesperline * height passed to vb2_set_plane_payload() can\ntrigger WARN_ON_ONCE(size > vb->planes[plane_no].length), or if\nVIDIOC_STREAMON follows, program the firmware to DMA a larger frame into\nsmaller buffers.\n\nMove the vb2_is_busy() check from ipu6_isys_vidioc_try_fmt_vid_cap() to\nipu6_isys_vidioc_s_fmt_vid_cap(), matching the meta capture callbacks.",
-  "datePublished": "Dec 22, 2026, 3:33:10 PM",
-  "dateUpdated": "Dec 22, 2026, 3:33:11 PM",
+  "datePublished": "Dec 22, 2026, 1:45:28 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:28 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/37dde99e229c0fcaacbc406e9cc13a057744bb00",
     "https://git.kernel.org/stable/c/494803a13a52e02ed8df87d41b2257bad924a3ae",
     "https://git.kernel.org/stable/c/361c975dcc65cd81106136704881e3647dc2fd9e",
-    "https://git.kernel.org/stable/c/06ace3d487f622b41f80026414c71c1a3d837afc",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-146342"
+    "https://git.kernel.org/stable/c/06ace3d487f622b41f80026414c71c1a3d837afc"
   ],
   "aliases": [
     "CVE-2026-146342",

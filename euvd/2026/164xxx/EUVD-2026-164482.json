@@ -2,8 +2,8 @@
   "id": "EUVD-2026-164482",
   "enisaUuid": "7dcefaf0-c728-37e2-87b4-99ba85c068c8",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nip6_gre: return the full header length from ip6gre_header()\n\nSince commit 76cc0d3282d4 (\"ip6_gre: skb_push ipv6hdr before packing\nthe header in ip6gre_header\"), ip6gre_header() pushes the outer IPv6\nheader and the GRE header, t->hlen + sizeof(struct ipv6hdr) bytes, but\nit still returns t->hlen. packet_snd() copies the user's payload at the\noffset dev_hard_header() returns, so an AF_PACKET SOCK_DGRAM send on an\nip6gre device with header_ops (remote any) writes the payload over the\nouter IPv6 header and leaves the last 40 bytes of the packet\nuninitialized. A packet tap on the device then copies those bytes to\nuser space:\n\n  BUG: KMSAN: kernel-infoleak in _copy_to_iter (lib/iov_iter.c:197)\n   _copy_to_iter (lib/iov_iter.c:197)\n   __skb_datagram_iter (net/core/datagram.c:402)\n   packet_recvmsg (net/packet/af_packet.c:3573)\n   sock_recvmsg (net/socket.c:1176)\n   __sys_recvfrom (net/socket.c:2333)\n  Uninit was created at:\n   __alloc_skb (net/core/skbuff.c:716)\n   alloc_skb_with_frags (net/core/skbuff.c:6940)\n   sock_alloc_send_pskb (net/core/sock.c:3096)\n   packet_sendmsg (net/packet/af_packet.c:3023 af_packet.c:3209)\n  Bytes 68-107 of 108 are uninitialized\n\nReturn the length that was pushed, as ipgre_header() does. With the\npayload in place, the tap also shows that ip6gre_header() never sets\npayload_len, so set it as well.",
-  "datePublished": "Dec 22, 2026, 3:35:14 PM",
-  "dateUpdated": "Dec 22, 2026, 3:35:15 PM",
+  "datePublished": "Dec 22, 2026, 1:49:13 PM",
+  "dateUpdated": "Dec 22, 2026, 1:49:13 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9b70b3151ef7bc74634311f78e1302508bb64624",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/7e073c3d03fe2848fa3aa37f47b73fd09699cd27",
     "https://git.kernel.org/stable/c/22374ab5fef7ce6ea3e99288385639d6de719542",
     "https://git.kernel.org/stable/c/4f7a9e49ede892df2e537df7fba2f12223bbe1d4",
-    "https://git.kernel.org/stable/c/52c4864252b005693930fad3b4596be78ccee930",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-157654"
+    "https://git.kernel.org/stable/c/52c4864252b005693930fad3b4596be78ccee930"
   ],
   "aliases": [
     "GHSA-m8g3-mw8c-38pf",
