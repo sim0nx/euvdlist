@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164065",
+  "enisaUuid": "3997b762-8bd7-3604-b1de-900c1a9f0173",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: amd: isp4: fix self-deadlock in isp4sd_start_stream() error path\n\nisp4sd_start_stream() takes ops_mutex with guard() and, when\nisp4sd_init_stream() or isp4sd_setup_output() fails, jumps to\nerr_stop_stream and calls isp4sd_stop_stream(). That function takes\nops_mutex again, so the task blocks on a mutex it already holds. Every\nlater open, close or ioctl on the device then blocks behind it, and\nonly a reboot recovers:\n\n  INFO: task .v4l2-ctl-wrapp:38440 blocked for more than 122 seconds.\n   isp4sd_stop_stream.isra.0+0x43/0x1d0 [amd_isp4_capture]\n   isp4sd_enable_streams.cold+0x8b/0x26c [amd_isp4_capture]\n   v4l2_subdev_enable_streams+0x1ff/0x360 [videodev]\n   isp4vid_qops_start_streaming+0xf2/0x160 [amd_isp4_capture]\n  INFO: task .v4l2-ctl-wrapp:38440 is blocked on a mutex likely owned\n  by task .v4l2-ctl-wrapp:38440.\n\nOne way to reach the error path: start and stop a stream, then start\nit again without setting the format. isp4sd_uninit_stream() clears the\nsubdev pad format on stop, so isp4sd_get_str_out_prop() fails on the\nsecond start with \"fail to get out prop\" and \"fail to setup output\".\n\nMove the body of isp4sd_stop_stream() into __isp4sd_stop_stream(),\nwhich expects ops_mutex to be held, and call it from the error path.",
+  "datePublished": "Dec 22, 2026, 1:45:29 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:29 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/98b13e638e137b38db0767f152752e8044d9ec99",
+    "https://git.kernel.org/stable/c/77b61b23d71479769014bd05f6ead45604d4d7fc"
+  ],
+  "aliases": [
+    "CVE-2026-146344"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2b7a5e7b-f546-38ba-bb56-e1a2d5bebb21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "325a1b77-1e3f-37c0-9009-9ded01adad5d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "6e82f8be-ebc0-35ec-9388-dde2da9adf77",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "bc99a403-deb7-3e73-b0ad-4477c1b631f7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4e5e7a7ddb4ab9ac35928d7dc72efc8797639dc3 <77b61b23d71479769014bd05f6ead45604d4d7fc"
+    },
+    {
+      "id": "d2c17c1a-ae31-3126-9f0f-1dd4ecce8b59",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "de9a3ddd-acee-3364-a6bc-44513b47d449",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4e5e7a7ddb4ab9ac35928d7dc72efc8797639dc3 <98b13e638e137b38db0767f152752e8044d9ec99"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c21e0ccc-992a-3e6f-9202-5511a61474f1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

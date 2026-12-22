@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164343",
+  "enisaUuid": "97f80b3e-d613-3790-8cc9-0133579d295e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsched_ext: Attach fair_server before tasks fall back to fair on disable\n\nIn full mode, the enable path detaches fair_server, since no task runs\nin the fair class. scx_root_disable() attaches it again only at the end,\nin the dl_server_swap_bw() loop. But tasks fall back to fair well before\nthat. New forks and sched_setscheduler() calls do so once\nscx_switching_all is cleared, and the switch loop moves all other tasks.\nUntil the swap, fair_server can't start, so an RT task that keeps a CPU\nstarves the fair tasks there.\n\nMeanwhile, the disable path waits for RCU grace periods in\npercpu_down_write() of scx_fork_rwsem and scx_cgroup_ops_rwsem. A grace\nperiod can wait for a starved task, so the disable doesn't finish until\nthe RT task stops. The starved task can be a reader preempted under\nPREEMPT_RCU, or the grace-period kthread itself. While the disable waits\nin the scx_cgroup_lock() after the switch loop, scx_fork_rwsem and\ncgroup_mutex are held, so forks wait too.\n\nTo reproduce, load scx_simple, pin SCHED_NORMAL tasks (/proc walkers,\nstress-ng --fork) and a SCHED_FIFO spinner to CPU 1, and unload the\nscheduler 50 ms after the spinner starts. The disable can then get\nstuck in:\n\n  synchronize_rcu_normal+0x1da/0x1f0\n  rcu_sync_enter+0x56/0x140\n  scx_root_disable+0x230/0x420\n  kthread_worker_fn+0xf0/0x270\n\nuntil the spinner stops.\n\nAttach fair_server before tasks start to fall back, the same way the\nenable path attaches ext_server before tasks switch to it. If the root\ndomain can't fit both servers, the swap attaches fair_server as before.",
+  "datePublished": "Dec 22, 2026, 1:47:57 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:57 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/03f5afa15714b9952c07c70fac1eb7aee23ae782",
+    "https://git.kernel.org/stable/c/97e1c7d467d07734f8f5c8c64730e1f7c415bd46"
+  ],
+  "aliases": [
+    "CVE-2026-157516"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "104f7bb6-36d8-320d-b423-35b6bc8edf4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "1e44d60a-bee4-3e7d-9079-ca9a681067ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "50f95be1-401b-36ae-93a2-9a05a3833016",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "65d14162-b78f-3669-93c7-5670b86c618e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "94932cec-aaa2-3e64-9717-93979eab40b7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e7b63427fdb4977621d69085a97272c8856644fe <97e1c7d467d07734f8f5c8c64730e1f7c415bd46"
+    },
+    {
+      "id": "ce69a696-7790-34bb-b8bc-6695a26ee030",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e7b63427fdb4977621d69085a97272c8856644fe <03f5afa15714b9952c07c70fac1eb7aee23ae782"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "ec1b1215-e432-3637-b6a0-582acbcbda9b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

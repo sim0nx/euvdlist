@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164273",
+  "enisaUuid": "ad002c44-cdc5-3cce-811a-ff36b37307a7",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncan: raw: use a private mutex instead of lock_sock()\n\nraw_notify() takes lock_sock() of the sockets that are bound to a\nvanishing CAN device while holding RTNL. Any path that holds the socket\nlock while accessing user space can therefore block RTNL. Since\ncommit 43c973a0887d (\"can: raw, isotp: copy socket options outside of\nlock_sock()\") the CAN_RAW specific socket options copy their values\noutside of the socket lock, but the generic SOL_SOCKET options in\nsk_setsockopt() and sk_getsockopt() still access user space under\nsockopt_lock_sock(), e.g. for SO_ATTACH_FILTER, SO_LINGER or SO_TXTIME.\nA stalled copy, e.g. on a FUSE backed mapping, then blocks raw_notify()\nand RTNL on the unregistration or namespace change of the bound CAN\ndevice.\n\nCAN_RAW only uses lock_sock() to serialize its own state: the binding,\nthe filters and the CAN_RAW socket options. It does not use the socket\nbacklog, as raw_rcv() queues the frames directly to the socket.\n\nReplace lock_sock() with the mutex conf_lock in struct raw_sock. The\ngeneric socket options do not take this mutex, so they can not block\nraw_notify() anymore. No user space access happens while the mutex is\nheld. The memory allocations for the CAN receivers in can_rx_register()\nare still done under the mutex, as they have been under lock_sock()\nbefore.\n\nSashiko suggested to hold not only the filter copy in raw_getsockopt()\nunder the new conf_lock mutex but to also protect ro->raw_vcid_opts.\nThis change will be addressed in a follow-up patch as it goes beyond a\nsimple lock replacement intended for stable.",
+  "datePublished": "Dec 22, 2026, 1:47:19 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:19 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/4af2916d5293e6cea119586b6b3ad3d7edc39639",
+    "https://git.kernel.org/stable/c/7dde45cb413767b42c8fb59956133d6947dc3c0f",
+    "https://git.kernel.org/stable/c/f7c5b6e1968449bf4c9ca7f25b1d70b385c313e3"
+  ],
+  "aliases": [
+    "CVE-2026-157446"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "088651bc-29df-38de-85ff-98ae96fe2717",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "0e6318cf-f264-3f8e-998d-2a60943e1a0e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "20055c0a-77e6-3891-bd5a-28c190e2ace0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c18ce101f2e47d97ace125033e2896895a6db3dd <7dde45cb413767b42c8fb59956133d6947dc3c0f"
+    },
+    {
+      "id": "a4c39a8d-64cc-39c7-a3a1-aec4f056a43f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.25"
+    },
+    {
+      "id": "acba72ab-546f-323a-8658-477ff1816a37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "af9cb53e-0e7b-39bb-81f3-d1f770cfb9b8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "c8dd3406-c523-3fd3-9df0-2e52da055b12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c18ce101f2e47d97ace125033e2896895a6db3dd <f7c5b6e1968449bf4c9ca7f25b1d70b385c313e3"
+    },
+    {
+      "id": "e927c7e1-c3c8-3575-a826-c64afba2869e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c18ce101f2e47d97ace125033e2896895a6db3dd <4af2916d5293e6cea119586b6b3ad3d7edc39639"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "79be3b63-c166-3532-b4d8-dae614543257",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

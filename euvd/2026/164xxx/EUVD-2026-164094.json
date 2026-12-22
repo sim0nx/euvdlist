@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-164094",
+  "enisaUuid": "c2e8f982-bd5a-370c-bc02-c24369407aa6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: don't fragment decrypted skbs\n\nOn transmit, skb->decrypted means the device must encrypt the skb.\nIf it can't do that, then the packet should be dropped, not transmitted\nin the clear.\n\nip_do_fragment() and ip6_fragment() on a decrypted skb produce\nfragments which have skb->decrypted unset, and can be sent out\nunencrypted.\n\nTx of individually encrypted fragments would not work anyway, because\nencrypting needs the L4 header, which non-initial fragments do not have.\n\nkTLS could encrypt in software before fragmenting. That would not work\nfor PSP offload, which does not have a software fallback path.\n\nTCP sizes segments to the MTU, so PSP and kTLS socket packets normally\nwon't reach this path. An IPv4 TCP socket can be made to send fragments\nby setting a route MTU above the device MTU and disabling PMTUD on the\nsocket (IP_PMTUDISC_OMIT). The selftest later in the series does this.\n\nEmitting fragments from an IPv6 TCP socket requires more steps, but is\nalso possible. The test setup here uses IPVS, which sets ignore_df on\nforwarded packets. In ip6_fragment(), check skb->decrypted after the\nignore_df and frag_max_size too-big checks, so that a local socket still\ngets PKT_TOOBIG for path MTU discovery.\n\nTested with TLS Tx offload on mlx5 (ConnectX-7), over IPv4. Without\nthis patch some fragments after the first go out in cleartext; with it\nthey're dropped (IpFragFails) and the connection stalls.\n\nTested over IPv6, with TLS Tx offload and PSP on mlx5 (ConnectX-7),\nthrough an IPVS DR service with a local client. Without this patch,\nfragments after the first go out in cleartext, and the peer reassembles\nthem; with it they're dropped (Ip6FragFails).",
+  "datePublished": "Dec 22, 2026, 1:45:46 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:46 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cb9d0e5f0c1624d1d11ba9a397cfd439b1e7909a",
+    "https://git.kernel.org/stable/c/3854594efbe53af0893a611793dbec313cb70d5b",
+    "https://git.kernel.org/stable/c/74e289c75aa7f454fcec27cf55644bf56bd3882b",
+    "https://git.kernel.org/stable/c/7a4b2f431908edcaad6a2f21afd1c8d4b1dc70d1"
+  ],
+  "aliases": [
+    "CVE-2026-146373"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1da2f012-b925-38a0-bc3c-fa44649f4abb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "26b70999-a12e-3633-8b19-23c92a58fd88",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e8f69799810c32dd40c6724d829eccc70baad07f <7a4b2f431908edcaad6a2f21afd1c8d4b1dc70d1"
+    },
+    {
+      "id": "59db6769-0c77-3646-bda6-03ad6db4352a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e8f69799810c32dd40c6724d829eccc70baad07f <3854594efbe53af0893a611793dbec313cb70d5b"
+    },
+    {
+      "id": "62e676e8-8fbb-31a8-87bc-793dcd164dcb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "85e712ad-05ce-36e3-bed4-9c0db7dfcb27",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.18"
+    },
+    {
+      "id": "91c7e3f5-ea2f-344a-b6c3-68f91e0d8de9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "9f3cbba9-a63d-3537-95f0-d999588a3411",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "ab0ef2b3-5d7b-3a86-bbf4-8befd22d4bac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e8f69799810c32dd40c6724d829eccc70baad07f <cb9d0e5f0c1624d1d11ba9a397cfd439b1e7909a"
+    },
+    {
+      "id": "e4d9740a-5c63-3bb4-9cb7-5071d398a2dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e8f69799810c32dd40c6724d829eccc70baad07f <74e289c75aa7f454fcec27cf55644bf56bd3882b"
+    },
+    {
+      "id": "f9293bc8-d3de-38e0-abcb-4af56a2c9392",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "64cb174e-3de0-3701-8c9d-c7278cc57786",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "id": "EUVD-2026-164173",
+  "enisaUuid": "37871a82-cd4f-33b8-be04-0f1d1fe52f31",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncan: bcm: do not remove the procfs entry in bcm_notify()\n\nbcm_notify() removes the procfs entry of a CAN_BCM socket that is bound\nto a vanishing CAN device with remove_proc_entry() while holding RTNL.\nremove_proc_entry() waits for all running readers of this entry. A\nreader of /proc/net/can-bcm/<inode> that stalls in its copy to user\nspace, e.g. on a FUSE backed mapping, therefore blocks RTNL on the\nunregistration or namespace change of the bound CAN device.\n\nThe entry has been removed in bcm_notify() so that a later\nbcm_connect() of the unbound socket can register it again without a\n\"proc_dir_entry already registered\" warning.\n\nThe CAN_BCM socket itself stays usable after a NETDEV_UNREGISTER:\nbcm_notify() only unbinds it and reports ENODEV, so the application can\nconnect() the socket again, e.g. to a re-created CAN device. The name\nof the procfs entry is the inode number of the socket, which does not\nchange until the socket is closed.\n\nKeep the procfs entry until bcm_release() instead, which removes it\nafter the socket has left the notifier list and without holding RTNL.\nbcm_connect() only creates the entry, if it does not exist yet.\nbcm_proc_show() reports an unbound socket as \"unbound\" instead of\nshowing the cleared ifindex as \"any\".\n\nAs bcm_proc_show() can now run while the socket is bound or unbound, it\nreads bo->ifindex locklessly with READ_ONCE() and the writers use\nWRITE_ONCE(). The NETDEV_DOWN handling in bcm_notify(), which runs\nwithout lock_sock(), reads bo->bound and bo->ifindex with READ_ONCE()\nas well. bo->ifindex is still only modified under lock_sock(). A\nconcurrent bind or unbind may show an intermediate state in the procfs\noutput, which is acceptable for this debug information.",
+  "datePublished": "Dec 22, 2026, 1:44:33 PM",
+  "dateUpdated": "Dec 22, 2026, 1:44:33 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/453794651318ada5acf3ec841c8004df6af325e2",
+    "https://git.kernel.org/stable/c/dd3b3c71bbcf1cc4b5331befb585e855f8f4711f",
+    "https://git.kernel.org/stable/c/2caf66eca1bcbe77e47cd52e183bc65c25fa93b7"
+  ],
+  "aliases": [
+    "CVE-2026-146242"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0d98c001-ec6e-3801-be4f-99fd547ef3bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4377b79323df62eb5d310354f19b4d130ff58d50"
+    },
+    {
+      "id": "20bd7f9c-7399-39b3-912f-1868ecd97d87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.11"
+    },
+    {
+      "id": "35dfd0ed-f0ec-388d-ba88-fced4c1bccf5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.110 <6.2"
+    },
+    {
+      "id": "38540d32-f56a-3d3a-85bc-63c5ef9e8abe",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.51 <6.7"
+    },
+    {
+      "id": "3c0ecfbf-8c52-301b-83c8-c515d30ff737",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.19.322 <4.20"
+    },
+    {
+      "id": "3c850b45-e88e-3d5d-ad1a-339759da8eed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.167 <5.16"
+    },
+    {
+      "id": "45523cc3-9a61-3c60-b6fc-8468b8402b46",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "57ac08f0-0e5f-3b10-a5f7-b47bbb7cfaf6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10.226 <5.11"
+    },
+    {
+      "id": "57e734ed-b352-3330-9132-6e2308d6d868",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "584cae3d-25e3-3c5d-987b-230a0981a4da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76fe372ccb81b0c89b6cd2fec26e2f38c958be85 <453794651318ada5acf3ec841c8004df6af325e2"
+    },
+    {
+      "id": "7332be1a-86d8-319f-ad67-fa673e2725ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "8391091a-71ea-3cbf-973c-1b72ef97b4be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76fe372ccb81b0c89b6cd2fec26e2f38c958be85 <2caf66eca1bcbe77e47cd52e183bc65c25fa93b7"
+    },
+    {
+      "id": "83aa0f4b-85dc-3c95-9397-a2beb9e839e5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "8477bbbf-b532-3112-8c25-b3ca1f11585c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "33ed4ba73caae39f34ab874ba79138badc2c65dd"
+    },
+    {
+      "id": "b16d22df-c946-3f56-82a5-3e2938857b30",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "abb0a615569ec008e8a93d9f3ab2d5b418ea94d4"
+    },
+    {
+      "id": "b3a78279-b152-326a-8da5-2246cce6d379",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5c680022c4e28ba18ea500f3e29f0428271afa92"
+    },
+    {
+      "id": "c188f925-d862-3d3b-9f6b-5fae6023ed1e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4.284 <5.5"
+    },
+    {
+      "id": "cc414f9d-308b-3ede-b6b2-f77c0aa0f222",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "aec92dbebdbec7567d9f56d7c9296a572b8fd849"
+    },
+    {
+      "id": "cfdd6870-4bc0-3783-b93a-170fab513a60",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.10.10 <6.11"
+    },
+    {
+      "id": "e0569ac5-dc79-36cf-a5d8-d954dd3bcbc3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "10bfacbd5e8d821011d857bee73310457c9c989a"
+    },
+    {
+      "id": "fab54029-c0e5-35c9-a027-b4f903a1fc8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "76fe372ccb81b0c89b6cd2fec26e2f38c958be85 <dd3b3c71bbcf1cc4b5331befb585e855f8f4711f"
+    },
+    {
+      "id": "ffc846ac-0a0c-3115-a06b-dc7b130b0345",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b39dc2901aa7a679a5ca981a3de9f8d5658afe8"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "03031b29-6f51-317a-8efe-f465a19af8c2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

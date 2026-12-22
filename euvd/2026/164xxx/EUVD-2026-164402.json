@@ -1,0 +1,189 @@
+{
+  "id": "EUVD-2026-164402",
+  "enisaUuid": "0758a844-694b-33bb-9af1-92e3266b3f57",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: hci_conn: Initialize the device before hash insertion\n\nAn hci_conn must have an initialized embedded device before an RCU\nreader can acquire a reference to it. __hci_conn_add() instead adds\nthe connection to conn_hash before hci_conn_init_sysfs() calls\ndevice_initialize(). Holding hdev->lock during creation does not\nexclude hci_disconnect_all_sync(), which looks up the connection and\ncalls hci_conn_get() under RCU without that lock.\n\nWhen a new incoming ACL request overlaps controller poweroff before\nthe connection is registered in sysfs, the separate event and request\nworkqueues can execute this sequence:\n\n1. The event worker holds hdev->lock and publishes a new connection\n   in __hci_conn_add(), before device_initialize().\n2. The request worker finds that connection under RCU, calls\n   hci_conn_get() and leaves its RCU read-side critical section.\n3. The event worker runs hci_conn_init_sysfs(), sets BT_CONNECT in\n   hci_conn_request_evt() and releases hdev->lock.\n4. The request worker calls hci_abort_conn_sync(), which acquires\n   hdev->lock and reaches hci_conn_failed(), hci_conn_del() and\n   hci_conn_del_sysfs() to delete the pending connection.\n5. After abort returns, the request worker calls hci_conn_put().\n\ndevice_initialize() resets the kobject reference count to one,\ndiscarding the walker's premature get. If no other device references\nexist, deletion of the unregistered device drops that one reference\nand bt_link_release() frees the hci_conn. The walker's trailing put\nthen accesses the freed kobject, as shown by the KASAN report below.\nThe RCU grace period in hci_conn_hash_del() cannot preserve the walker\nafter it has left its read-side critical section.\n\nInitialize the device before hci_conn_hash_add() publishes the\nconnection. The existing RCU publication then makes the initialized\ndevice visible to readers, so the walker takes a valid reference that\nsurvives deletion until its matching put.\n\nKASAN report as below:\n\n    ==================================================================\n    BUG: KASAN: slab-use-after-free in kobject_put+0x4f3/0x610\n    Read of size 1 at addr ffff88811e6fcd2c by task kworker/u17:0/559\n\n    Workqueue: hci0 hci_cmd_sync_work\n    Call Trace:\n     <TASK>\n     dump_stack_lvl+0x93/0xd0\n     print_report+0xce/0x630\n     ? kobject_put+0x4f3/0x610\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __virt_addr_valid+0x20d/0x410\n     ? kobject_put+0x4f3/0x610\n     kasan_report+0xe0/0x110\n     ? kobject_put+0x4f3/0x610\n     ? hci_disconnect_all_sync.constprop.0+0xd8/0x520\n     kobject_put+0x4f3/0x610\n     ? hci_disconnect_all_sync.constprop.0+0xd8/0x520\n     put_device+0x24/0x30\n     hci_disconnect_all_sync.constprop.0+0x176/0x520\n     ? hci_disconnect_all_sync.constprop.0+0xcd/0x520\n     ? __pfx_hci_disconnect_all_sync.constprop.0+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     hci_set_powered_sync+0x48f/0x680\n     ? __pfx_hci_set_powered_sync+0x10/0x10\n     ? __pfx___mutex_unlock_slowpath+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_is_held_type+0x8f/0x100\n     set_powered_sync+0xaa/0x150\n     hci_cmd_sync_work+0x1b3/0x450\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     process_one_work+0x908/0x19c0\n     ? __pfx_process_one_work+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? lock_is_held_type+0x8f/0x100\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     worker_thread+0x65c/0xe40\n     ? __pfx_worker_thread+0x10/0x10\n     kthread+0x34f/0x460\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __pfx_kthread+0x10/0x10\n     ret_from_fork+0x659/0x940\n     ? __pfx_ret_from_fork+0x10/0x10\n     ? srso_alias_return_thunk+0x5/0xfbef5\n     ? __switch_to+0x74f/0xf80\n     ? __pfx_kthread+0x10/0x10\n     ret_from_fork_asm+0x1a/0x30\n     </TASK>\n\n    Allocated by task 561:\n     kasan_save_stack+0x33/0x60\n     kasan_save_track+0x14/0x30\n     __kasan_kmalloc+0xaa/0xb0\n     __kmallo\n---truncated---",
+  "datePublished": "Dec 22, 2026, 1:48:29 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:29 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/e5a39d80974096971486e7b652b5da4bdcd39694",
+    "https://git.kernel.org/stable/c/71465883b37e1f4c96e529ae46ecebca1eae756b",
+    "https://git.kernel.org/stable/c/0d7aa90ffbdbb6ac2af1fa68dd798e34b34727f3",
+    "https://git.kernel.org/stable/c/d9a1bd14caf5d235499319f7aee9e641c12d90a9"
+  ],
+  "aliases": [
+    "CVE-2026-157574"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "297d7e08-39a3-3c8e-a5c1-4bed7438e68a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "94d9ba9f9888b748d4abd2aa1547af56ae85f772 <71465883b37e1f4c96e529ae46ecebca1eae756b"
+    },
+    {
+      "id": "340b09f0-2206-30d8-8df0-6809e45c2a74",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    },
+    {
+      "id": "5bb9923b-50b0-3ae1-9652-6a5dcd4b2b19",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "94d9ba9f9888b748d4abd2aa1547af56ae85f772 <d9a1bd14caf5d235499319f7aee9e641c12d90a9"
+    },
+    {
+      "id": "69b2be75-e18d-386f-b2b8-cf51f9b5d1d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.5.3 <6.6"
+    },
+    {
+      "id": "6c159f61-77a1-34fe-8491-ee9db965119f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "71aaa09d-fb58-3004-8457-1c00a1579fb9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.189 <6.2"
+    },
+    {
+      "id": "7e6a810a-b7e4-369e-a364-980ae6369179",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ba3ba53ce1f76fc372b8f918fece4f9b1e41acd4"
+    },
+    {
+      "id": "8606c4f3-ba4c-39b3-9c9f-541f271bbdc3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "8c9ef815-f2ab-35d0-b2cb-82d944ce3895",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "94d9ba9f9888b748d4abd2aa1547af56ae85f772 <0d7aa90ffbdbb6ac2af1fa68dd798e34b34727f3"
+    },
+    {
+      "id": "94acb861-63bc-3829-882a-ddb90ef44acf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9aff8980-15b4-3944-98d7-f0828360f3cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "9cc4b86a-372c-3d06-9172-96af97cf4089",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5e3ee972f185eb7957ce789b3bf13a3cb790f178"
+    },
+    {
+      "id": "a618b0c6-6dcd-3916-b00b-a47faea6d264",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "94d9ba9f9888b748d4abd2aa1547af56ae85f772 <e5a39d80974096971486e7b652b5da4bdcd39694"
+    },
+    {
+      "id": "ea9ef6ff-3b91-3382-9295-c5132f87e499",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.4.16 <6.5"
+    },
+    {
+      "id": "f5274228-a65b-35d7-8c6d-d656df6033c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "f9a118c7-d3c7-3528-bc09-261790a3c458",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a30c074f0b5b7f909a15c978fbc96a29e2f94e42"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a0da3025-1dea-300c-a645-e7847726cc48",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164330",
+  "enisaUuid": "577aa2b7-39b5-37f6-9dd2-7f72bab7183a",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\next4: clear in-inode xattr space before adding the first xattr\n\nAn inode can hold extended attributes in the space that follows its extra\nfields, whose size is given by i_extra_isize.  When ext4 loads an inode,\next4_iget_extra_inode() validates that space only if it starts with the\nxattr magic, and only then sets EXT4_STATE_XATTR.  Without the magic, the\nspace is treated as empty and is not checked.\n\next4_xattr_ibody_set() passes the space to ext4_xattr_set_entry() whether\nor not EXT4_STATE_XATTR is set.  ext4_xattr_set_entry() walks the entries\nthere to find min_offs, the lowest value offset.  That offset decides\nwhether the new value fits and where the value is copied:\n\n\tfree = min_offs - ((void *)last - s->base) - sizeof(__u32);\n\t...\n\tvoid *val = s->base + min_offs - new_size;\n\nA crafted image can leave non-zero bytes in that space without the magic\nwhere ext4 looks for it, for example by shrinking i_extra_isize.  Those\nbytes are parsed as entries, and an entry that claims an in-inode value at\noffset 0 sets min_offs to 0.  Because free is a size_t, the subtraction\nthen wraps around to a huge value, and the free space check passes although\nthe value does not fit.  The value is copied new_size bytes before the\nstart of the space, over the inode's own fields and, for a large value, the\nmemory in front of the inode.\n\nOn a kernel without KASAN, the copy corrupts memory: it overwrites the\ninode's own fields and, for a large value, also the memory in front of the\ninode.  The bytes and their length are decided by the setxattr() caller.\nNothing is freed and reused here, so the use-after-free in the report only\nreflects where the write happened to land.\n\nTriggering this issue requires mounting a crafted image, which needs\nCAP_SYS_ADMIN or automounting of removable media; after that, any\nsetxattr() on the file reaches this path.  The issue was found by fuzzing\nand has not been seen in production; a reproducer is available in the\nlinked report.\n\nWhen EXT4_STATE_XATTR is not set, zero the first 32 bits of the space in\next4_xattr_ibody_set() before calling ext4_xattr_set_entry().  These are\nthe bits IS_LAST_ENTRY() reads, so the space is treated as empty and the\nwalk stops before reading any stale entry.",
+  "datePublished": "Dec 22, 2026, 1:47:50 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:50 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a2ab4aec3f074e45b2bf529017317fc0b2e85a45",
+    "https://git.kernel.org/stable/c/9e8cb268a9cf28923ae0e7b5067b32807de34992",
+    "https://git.kernel.org/stable/c/e4f95414fbb3a4871095e5385b09164b3da924b4",
+    "https://git.kernel.org/stable/c/9593e6933596425ab5a65a6430cb04845a4b59a0",
+    "https://git.kernel.org/stable/c/6c5e66c64261368e74a2d2b388e1fcb7987a0ad9",
+    "https://git.kernel.org/stable/c/356c926061758e4a578f3d42069eca65f13d1e80"
+  ],
+  "aliases": [
+    "CVE-2026-157503"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "26773522-846b-3396-a231-5dd75a940416",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <a2ab4aec3f074e45b2bf529017317fc0b2e85a45"
+    },
+    {
+      "id": "355ba6f6-5e07-3842-9cb5-449e6ca77995",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <9e8cb268a9cf28923ae0e7b5067b32807de34992"
+    },
+    {
+      "id": "36e2e3d6-f8f0-304d-b3bf-4b9b8a924205",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <9593e6933596425ab5a65a6430cb04845a4b59a0"
+    },
+    {
+      "id": "42cde91f-142d-3eea-982d-003b5a2d67c1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.19"
+    },
+    {
+      "id": "430f3ab9-41e8-35b6-9fc2-6c72e912078b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "434213ce-49a7-394c-991a-7b53b8fe9392",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "43538b8e-3ceb-31db-8f99-68aff63dee37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <6c5e66c64261368e74a2d2b388e1fcb7987a0ad9"
+    },
+    {
+      "id": "519feb74-b912-398c-b6c2-312bba870bf5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "532baf39-4d63-37cf-b42f-cfa8b3ae75be",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "690e4b08-21e3-3d0d-b94e-c97ff2646bde",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "733294d4-bb46-3a4b-98aa-8c1c62ece86f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <e4f95414fbb3a4871095e5385b09164b3da924b4"
+    },
+    {
+      "id": "a931ef4b-fd7d-3192-b7de-9fbc78851202",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac27a0ec112a089f1a5102bc8dffc79c8c815571 <356c926061758e4a578f3d42069eca65f13d1e80"
+    },
+    {
+      "id": "b86f1d82-ec9b-31b6-b858-9d95adbf4576",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "f0ec761e-c4ca-3dc7-b107-09ebe5af6017",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "35e29844-01c3-31a5-8f03-a2daacdce90b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

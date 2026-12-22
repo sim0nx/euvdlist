@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164188",
+  "enisaUuid": "c1854c03-2d61-363b-aa95-48aa575ba95e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/xe/oa: Use the drm device address_space for the OA stream fd\n\nanon_inode_getfd() hands back a file whose f_mapping points at the\naddress_space of the kernel-wide singleton anon_inode_inode, shared by\nevery other anon_inode_getfd()/anon_inode_getfile() user in the system.\nAny code that needs to invalidate userspace mappings of the OA buffer\nvia that mapping (e.g. unmap_mapping_range()) would end up operating on\nan address_space it doesn't own, with the potential to affect unrelated\nmappings.\n\nKeep the anon inode singleton and only point the file's f_mapping at the\ndrm device's address_space (drm.anon_inode->i_mapping), same as drm_file\ndoes for drm fds. f_mapping must be set before the fd is visible to\nuserspace, so reserve the fd with get_unused_fd_flags(), create the file\nwith anon_inode_getfile() and install it with fd_install() after setting\nf_mapping.\n\nTo keep the OA buffer mmaps of different streams apart from each other\nand from GEM mmaps in that shared address_space, reserve a GEM fake\noffset for the OA buffer with drm_gem_create_mmap_offset(), and move\nthe vma to that offset in xe_oa_mmap() by setting vm_pgoff, the same\nway drm_gem_prime_mmap() does. f_op->mmap runs before the vma is linked\ninto the address_space, so the vma is tracked at the OA buffer's own\nrange, and drm_vma_node_unmap() on the OA buffer only zaps mappings of\nthat buffer. The TTM fault handler already subtracts the fake offset\nfrom vm_pgoff, so faults resolve to the right pages unchanged.\n\ndrm_dev_unplug() now also zaps OA buffer mmaps along with all other\nmmaps of the drm device.\n\n(cherry picked from commit 87566a32564ac4f7547039d796ac90c28fbf0dc0)",
+  "datePublished": "Dec 22, 2026, 1:46:32 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:32 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f268e9c98bb521956e2d3c7380536a655c11ac36",
+    "https://git.kernel.org/stable/c/a2b96a739d0d17647607c678d61af7596725856b"
+  ],
+  "aliases": [
+    "CVE-2026-157361"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1be25d0d-43d7-312a-afe9-5ff250a62a8f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "41255b2f1e03b7f949c6b9b491f789d7ea9c49a3 <f268e9c98bb521956e2d3c7380536a655c11ac36"
+    },
+    {
+      "id": "6d8404e9-d500-3d3a-b9b5-78e7611a36dd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a0a97701-c73a-3f20-b618-80518cb8ec54",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "c824b01d-3cf9-386a-bea6-8d1a9f70657c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "e109503d-bd7a-3bf9-9d09-7ed66f2500a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "f01de716-d138-3d2a-88b4-1c3dbe057770",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "41255b2f1e03b7f949c6b9b491f789d7ea9c49a3 <a2b96a739d0d17647607c678d61af7596725856b"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f536f3ab-ac18-325f-9726-81ebb5d0bf78",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

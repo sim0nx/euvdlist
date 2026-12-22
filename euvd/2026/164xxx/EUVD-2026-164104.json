@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164104",
+  "enisaUuid": "e382d23c-a1cf-3b02-a87c-4f6bb0699fd3",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nseg6: check segments_left in the pulled SRH to fix an out-of-bounds read\n\nget_and_validate_srh() relies on ipv6_find_hdr() and IP6_FH_F_SKIP_RH\nto ignore a routing header whose segments_left is 0. ipv6_find_hdr()\nreads the field where the packet data is, which can be a page\nfragment. seg6_get_srh() then pulls the header into the linear area,\nand nothing checks the field in that copy.\n\nA sender that can still write to the fragment, as with an AF_PACKET TX\nring, can change the field from 1 to 0 between the two reads.\nadvance_nextseg() then decrements it to 255 and copies\nsrh->segments[255] into the IPv6 destination address, an out-of-bounds\nread 4088 bytes past the start of the SRH:\n\n  BUG: KASAN: slab-out-of-bounds in advance_nextseg+0x2a7/0x2b0\n  Read of size 16 at addr ff110000128e9030 by task seg6_sl_race/289\n\nAn unprivileged user can trigger this from a user and network\nnamespace, with a seg6local End route and a TX ring on loopback. The\n16 bytes are returned in the ICMPv6 error sent for the new destination\naddress: a kernel heap memory disclosure.\n\nget_and_validate_srh() used to check the pulled header. Commit\nfbbc5bc2ab8c (\"seg6: ignore routing header with segments left equal to\n0\") replaced that check with the lookup flag.\n\nFix this by checking segments_left in the pulled header again. The\nother SRH fields are already validated there, by seg6_validate_srh().\nA header that the lookup skips is still skipped, so a packet with a\nsecond SRH is handled as before.",
+  "datePublished": "Dec 22, 2026, 1:45:51 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:51 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/5af564b6db8b9c382c8398e3f2c93a80209b2d88",
+    "https://git.kernel.org/stable/c/4b0e8b7f397fdcf1be1ae869ddec38acc4169efb",
+    "https://git.kernel.org/stable/c/ea8acab197bff0dc5dc0147d88c6e9f4aed01594",
+    "https://git.kernel.org/stable/c/1f7ed65d6f083f872931090c3f0bfcb5251724b7",
+    "https://git.kernel.org/stable/c/7ce0ec4a052cb9f9122cee73d7076c294cf4491b",
+    "https://git.kernel.org/stable/c/229a3df3965f65d673a40b89433518812091eee5"
+  ],
+  "aliases": [
+    "CVE-2026-146383"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "28998305-fd0b-3540-ac73-b18301a967df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <229a3df3965f65d673a40b89433518812091eee5"
+    },
+    {
+      "id": "3686b757-bc01-31c4-b930-d5c2484371f7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <1f7ed65d6f083f872931090c3f0bfcb5251724b7"
+    },
+    {
+      "id": "4f76db5a-3f68-36cf-937d-95b1fc6ba032",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "b13b5e34-c02a-3954-b804-0777941d050a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <4b0e8b7f397fdcf1be1ae869ddec38acc4169efb"
+    },
+    {
+      "id": "bc234faf-b89b-377c-8318-c2bead170175",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "dd10065c-fa5f-3530-b472-61afad012596",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <ea8acab197bff0dc5dc0147d88c6e9f4aed01594"
+    },
+    {
+      "id": "ddd60050-cae7-3641-b0bc-f1c0f56e43e3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <5af564b6db8b9c382c8398e3f2c93a80209b2d88"
+    },
+    {
+      "id": "e0cc8c61-0a1e-3005-83b9-e848a7e352f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "e2688817-0eac-34a7-a4fd-1b5868cfe3c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "e8b80887-580b-3a86-8a0b-d486544d3ea2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "e8d4fe67-d9ac-3335-b772-e9e597d28784",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.13"
+    },
+    {
+      "id": "eb1d13cc-253b-365d-9005-bdb349adc110",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "f78035eb-3423-3f24-a21a-70f3dbb12071",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fbbc5bc2ab8c525f4aba4346249e3adc52d8e2c0 <7ce0ec4a052cb9f9122cee73d7076c294cf4491b"
+    },
+    {
+      "id": "fdb2d220-dc9e-3d8d-bf8d-dc49bf71ef71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "78adef56-78ee-3eef-9fb4-c5e8d7a3baf1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

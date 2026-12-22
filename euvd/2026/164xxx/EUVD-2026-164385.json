@@ -1,0 +1,251 @@
+{
+  "id": "EUVD-2026-164385",
+  "enisaUuid": "981ba4bc-e20f-3721-8bef-5651f7943bd9",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: L2CAP: clear the SDU before the receive callback\n\nl2cap_ecred_data_rcv() completes a reassembled SDU by calling\nl2cap_ecred_recv() with chan->sdu still set, and only clears the\nreassembly state after it returns:\n\n\tif (chan->sdu->len == chan->sdu_len) {\n\t\terr = l2cap_ecred_recv(chan, chan->sdu);\n\t\tif (!err) {\n\t\t\tchan->sdu = NULL;\n\t\t\t...\n\nl2cap_ecred_recv() hands the SDU to the channel's receive callback,\nwhich takes ownership of it on success, and then updates the credits:\n\n\terr = chan->ops->recv(chan, skb);\n\t...\n\tl2cap_chan_le_send_credits(chan);\n\nl2cap_chan_le_send_credits() calls l2cap_le_rx_credits(), which reads\n\n\tsize_t sdu_len = chan->sdu ? chan->sdu->len : 0;\n\nso between the callback consuming the skb and the assignment above,\nchan->sdu is a dangling pointer that is dereferenced.\n\nFor the 6LoWPAN channel the callback frees the skb outright -\nchan_recv_cb() -> recv_pkt() ends in consume_skb(skb) and returns\nNET_RX_SUCCESS - so the read is a straightforward use-after-free that\nKASAN reports:\n\n  BUG: KASAN: slab-use-after-free in l2cap_le_rx_credits\n       net/bluetooth/l2cap_core.c:576 [inline]\n  BUG: KASAN: slab-use-after-free in l2cap_chan_le_send_credits+0xa8/0x3e0\n       net/bluetooth/l2cap_core.c:6811\n  Read of size 4 at addr ffff88800e134070 by task kworker/u21:2/11352\n  Workqueue: hci0 hci_rx_work\n   l2cap_le_rx_credits net/bluetooth/l2cap_core.c:576 [inline]\n   l2cap_chan_le_send_credits+0xa8/0x3e0 net/bluetooth/l2cap_core.c:6811\n   l2cap_ecred_recv+0x63/0x120 net/bluetooth/l2cap_core.c:6873\n   l2cap_ecred_data_rcv net/bluetooth/l2cap_core.c:6976 [inline]\n   l2cap_data_channel net/bluetooth/l2cap_core.c:7028 [inline]\n   l2cap_recv_frame+0x6c3c/0x9650 net/bluetooth/l2cap_core.c:7162\n   l2cap_recv_acldata+0x6fd/0xe60 net/bluetooth/l2cap_core.c:7902\n   hci_acldata_packet net/bluetooth/hci_core.c:3865 [inline]\n   hci_rx_work+0x3c0/0xbe0 net/bluetooth/hci_core.c:4092\n  Freed by task 11352:\n   recv_pkt net/bluetooth/6lowpan.c\n   chan_recv_cb+0x88/0x150 net/bluetooth/6lowpan.c:367\n   l2cap_ecred_recv+0x61/0x160 net/bluetooth/l2cap_core.c:6864\n  The buggy address belongs to the object at ffff88800e134000\n   which belongs to the cache skbuff_head_cache of size 240\n  The buggy address is located 112 bytes inside of\n   freed 240-byte region\n\nOffset 112 is sk_buff.len.\n\nOnly a multi-frame SDU is affected: the single-frame path already calls\nl2cap_ecred_recv() with chan->sdu NULL, so l2cap_le_rx_credits() reads a\nzero sdu_len there.\n\nl2cap_reassemble_sdu() completes a segmented SDU the same way and has the\nsame defect.  On an ERTM or streaming channel l2cap_sock_recv_cb() calls\nl2cap_publish_rx_avail(), which reaches l2cap_chan_le_send_credits()\nthrough l2cap_chan_rx_avail(), and that function evaluates\n\n\tu16 return_credits = l2cap_le_rx_credits(chan);\n\nin its initializer - before the mode test that makes the rest of it a\nno-op for a non-LE channel.  So chan->sdu is dereferenced on that path\ntoo, and the result is discarded.  What makes it a use-after-free rather\nthan a stale read is a consumer that frees the skb from another thread:\nBNEP's session kthread takes it off the socket with a lockless\nskb_dequeue() (net/bluetooth/bnep/core.c:530, freed at :533) and never\ntakes the socket lock, so lock_sock() is no defence.\n\nFix both sites.\n\nClear the reassembly state before handing the SDU to the callback, which\nmakes the fragmented path behave like the single-frame one, and free the\nSDU on the spot if the callback refused it - the error path's\nkfree_skb(chan->sdu) used to do that, and the callbacks leave the skb to\nthe caller when they fail.\n\nClearing it first is also the arithmetically correct input, not merely a\nsafe one.  l2cap_le_rx_credits() subtracts sdu_len from chan->rx_avail\nbecause a partially reassembled SDU will claim that much receive buffer\nonce it completes:\n\n\tif (chan->rx_avail <= sdu_len)\n\t\treturn 0;\n\n\treturn DIV_ROUND\n---truncated---",
+  "datePublished": "Dec 22, 2026, 1:48:20 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:20 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/07f715a5e7e310fd8db39b01ca6bdf2e852d29dd",
+    "https://git.kernel.org/stable/c/050241ad3df2df5eb9c9eb83d698a550a912dc3c",
+    "https://git.kernel.org/stable/c/afbbf0a45c7616ca41f870871eb73c95668c6dd8",
+    "https://git.kernel.org/stable/c/2ec45872fa333ea8695d50d65a2d8713ea968f50",
+    "https://git.kernel.org/stable/c/a0bdc0f2c8f9cca5e3dbbccd5aff0e659ebc8c18",
+    "https://git.kernel.org/stable/c/76248359ac32e97cd7d1bd55a4c94a2ad4009871"
+  ],
+  "aliases": [
+    "CVE-2026-157558"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "05503497-6afb-3fc7-8823-2cc374057808",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.9.3 <6.10"
+    },
+    {
+      "id": "10b9f59d-1786-3c2a-96e4-6ee479473c87",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.8.12 <6.9"
+    },
+    {
+      "id": "1e965b6a-e5c2-3a49-af15-148253d7afe3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.93 <6.1.196"
+    },
+    {
+      "id": "2ffd06c1-296b-33f0-a325-842f106fbb26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "632b63f12766cceb1b63372021f0f6890ca808a4 <07f715a5e7e310fd8db39b01ca6bdf2e852d29dd"
+    },
+    {
+      "id": "4d020d58-1502-37c3-a51f-743e7297d4b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.10"
+    },
+    {
+      "id": "4e776bb7-d833-3e03-8d97-ba7ba6a710e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ce60b9231b66710b6ee24042ded26efee120ecfc <afbbf0a45c7616ca41f870871eb73c95668c6dd8"
+    },
+    {
+      "id": "52b06bd0-1eb1-3e35-9857-85159090ce6a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "52d12869-8de4-3447-b4ab-2c1751b81bcc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.33 <6.6.166"
+    },
+    {
+      "id": "557c5f34-1a3b-30c8-bc30-f79ebb2dc560",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "72f8b5ad-9c99-38a4-9818-5dcb25c7c807",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ce60b9231b66710b6ee24042ded26efee120ecfc <2ec45872fa333ea8695d50d65a2d8713ea968f50"
+    },
+    {
+      "id": "803b0852-2b44-30ef-b746-2f4e69395c7d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c287656fce837201c295fc4f9747603593615b2"
+    },
+    {
+      "id": "87558c75-90d5-31aa-a0a0-1d4944ccab04",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "8b5bf8f1-3d26-37d0-a813-d64ada3c3a7f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e231034377bc9dc457f34f9dede20abe11ef3419 <050241ad3df2df5eb9c9eb83d698a550a912dc3c"
+    },
+    {
+      "id": "8c13b8d1-0690-33c5-8c7e-6fbfd09be2e1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a3ac0488-a89c-348e-a3dd-b819582c4cac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "a8f315f9-9e2d-3a8a-99d1-f51e22df1311",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10.270 <5.11"
+    },
+    {
+      "id": "ab34cb59-621e-366b-92d5-129aa66c2572",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f123603a8d1d10dc2bf5406dd3ca7a2347c9ec13"
+    },
+    {
+      "id": "baa59985-be2a-3010-881a-d47e30a771d8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ce60b9231b66710b6ee24042ded26efee120ecfc <76248359ac32e97cd7d1bd55a4c94a2ad4009871"
+    },
+    {
+      "id": "c63376be-55b3-345d-b951-75f12a27f243",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "c88115b7-2fdf-318e-ae90-b652fb9701bb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "e817136e-271b-3dd2-89fe-f76e3b218468",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ce60b9231b66710b6ee24042ded26efee120ecfc <a0bdc0f2c8f9cca5e3dbbccd5aff0e659ebc8c18"
+    },
+    {
+      "id": "ee02e143-0d5e-381e-91c7-188a903bd13f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ee91a3ced6c964fe299d9818447789d8533258dc"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "6ec41c51-e714-35b8-ada7-e36b2897137b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

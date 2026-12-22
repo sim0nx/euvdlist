@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164257",
+  "enisaUuid": "f0240097-443c-3ee9-b6ce-78a53e7cbc04",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nscsi: mpt3sas: Fix out-of-bounds cpu_msix_table read on CPU hotplug\n\nmpt3sas_base_attach() allocates cpu_msix_table based on the highest CPU\nonline at probe time, but _base_get_msix_index() indexes it with\nraw_smp_processor_id() without a bounds check. Once a CPU with a higher id\ncomes online, I/O submitted from it causes an out-of-bounds read of the\ntable. The value read is sent to the firmware as the reply queue\nindex. When it is not a valid queue, the IOC faults and I/O fails.\n\nOn a SAS3224 (FW 16.00.01.00) running v7.4-rc3 with KASAN, booted with\nmaxcpus=1 and CPUs 1-95 onlined later, read-only fio pinned to each CPU in\nturn triggers, on CPU 1:\n\n  BUG: KASAN: slab-out-of-bounds in _base_get_msix_index+0x1de/0x230 [mpt3sas]\n  Read of size 1 at addr ffff88812fdf51c1 by task kworker/1:1H/1528\n\nand, on CPU 16:\n\n  mpt3sas_cm0: fault_state(0x1500)!\n  mpt3sas_cm0: sending diag reset !!\n  I/O error, dev sda, sector 3873068048 op 0x0:(READ) flags 0x800000 phys_seg 1 prio class 2\n  mpt3sas_cm0: removing unresponding devices: start\n  sd 0:0:0:0: [sda] Synchronizing SCSI cache\n\nAllocate the table based on nr_cpu_ids instead, and map every CPU in each\nreply queue's affinity mask, including offline ones. Managed IRQ affinity\nalready spreads the vectors over all possible CPUs, so a CPU onlined later\nuses the queue whose affinity mask contains it.\n\nThe online-mask restriction and the bounds check added by commit\n4a8842de8db4 (\"scsi: mpt3sas: fix an out of bound write\") are no longer\nneeded, since the table now has an entry for every possible CPU.\n\nWhen smp_affinity_enable=0 or a reply queue has no affinity mask, the\nfallback path still sets only the entries of the CPUs online at probe\ntime. A CPU onlined later then reads 0 from the zeroed table, and queue 0\nis always a valid queue.\n\nWith the change, the same fio test runs without errors, also while CPUs\n1-95 are taken offline and back online in a loop. With maxcpus=12 (12 reply\nqueues), I/O from each of the 96 CPUs completes on the vector whose\naffinity mask contains that CPU.",
+  "datePublished": "Dec 22, 2026, 1:47:10 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:10 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/fef4f53ba9c4a39a93bb01052739c760d1f22b4e",
+    "https://git.kernel.org/stable/c/9f430ca4786d83cd7c553349aac4e6ef319b60a9",
+    "https://git.kernel.org/stable/c/fc217d03f40e3f45e0e87543996793e0ff33dbb5",
+    "https://git.kernel.org/stable/c/f3e5746d039be05553557d90949506ea1ee69659",
+    "https://git.kernel.org/stable/c/5c30026cad0e6009b78dacd88feb49900d3e7ec0",
+    "https://git.kernel.org/stable/c/14bc5d239dddb3ce1264de74b8460c0a61745563"
+  ],
+  "aliases": [
+    "CVE-2026-157430"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3802face-4181-3502-844b-fce8871b52ab",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <fc217d03f40e3f45e0e87543996793e0ff33dbb5"
+    },
+    {
+      "id": "39c742d6-d908-331f-b155-f4d007ef1fcd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "7620a922-8e08-3d74-a6e8-946f5c0bcadf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.8"
+    },
+    {
+      "id": "7e8e1451-1f17-3079-bf34-9550ce43cc57",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <14bc5d239dddb3ce1264de74b8460c0a61745563"
+    },
+    {
+      "id": "7f2ac745-81cb-37d5-8e8e-390995645588",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <5c30026cad0e6009b78dacd88feb49900d3e7ec0"
+    },
+    {
+      "id": "82881fd3-d1ee-3871-8187-4672609728ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "8dfa12a5-4d74-34d7-a17a-dd43dd13f570",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "9bb66d52-f40a-3e19-b4ce-36a3d4e21c0a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9f8a6241-9965-3a6c-b4bf-7b1ea0a9f0a8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "a65d01e5-251f-3a30-b464-47492751374d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <fef4f53ba9c4a39a93bb01052739c760d1f22b4e"
+    },
+    {
+      "id": "ad916c39-6f15-38dd-8498-98a9da9d6c0c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "cdad66f2-ec6c-3c21-a271-1b034a246138",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <9f430ca4786d83cd7c553349aac4e6ef319b60a9"
+    },
+    {
+      "id": "d52aeb8f-76b8-3687-b881-7b1452169e9b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "e12475bf-a752-304b-a84c-590e185ca3bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f92363d12359498f9a9960511de1a550f0ec41c2 <f3e5746d039be05553557d90949506ea1ee69659"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "f4ad9032-0e8b-3798-8e6e-fead6d4331d1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

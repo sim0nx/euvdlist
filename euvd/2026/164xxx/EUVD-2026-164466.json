@@ -1,0 +1,251 @@
+{
+  "id": "EUVD-2026-164466",
+  "enisaUuid": "a8d7f17e-c805-30e9-9bc0-222a18f75a9e",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipv4: do not trust ICMP-locked PMTU while forwarding\n\nCommit f87c10a8aa1e (\"ipv4: introduce ip_dst_mtu_maybe_forward and\nprotect forwarding path against pmtu spoofing\") made the forwarding\npath ignore path MTUs learned from ICMP, because they can be forged,\nand only honour an MTU the administrator locked on the route.\n\nCommit d52e5a7e7ca4 (\"ipv4: lock mtu in fnhe when received PMTU <\nnet.ipv4.route.min_pmtu\") made ICMP-learned values below min_pmtu\n\"locked\" as well, so the host stops setting DF on its own packets, and\nswitched ip_dst_mtu_maybe_forward() to ip_mtu_locked(). As a result the\nonly learned PMTU that forwarding still trusts is a value below\nmin_pmtu, which is the value an off-path attacker would pick.\n\nOne ICMP fragmentation-needed message sent to a router, quoting a UDP\npacket from the router to a destination D with an MTU below 552, makes\nthe router clamp to 552 every DF packet it forwards to D, for 600 s,\nrenewable. Hosts behind the router get frag-needed (mtu = 552) from\ntheir gateway, and DF traffic larger than that (for example QUIC, which\nneeds 1200 bytes) to D fails; their TCP MSS to D drops to 500. No socket\nhas to match the quoted packet: a quoted ICMP echo reply reaches\nipv4_update_pmtu() through icmp_err(), and a quoted UDP packet does so\nthrough udp_err_update_exception().\n\nWhile forwarding, trust only the administrative lock again, in both\nplaces the helper tests it; the 576-byte clamp for gateway routes\nfurther down must not apply to an ICMP-induced lock either. Local\ntraffic keeps the 2018 behaviour (no DF on its own packets).\n\nReproduced on 7.0.0-43-generic (Ubuntu 26.04) with network namespaces:\na NAT gateway with two inside hosts, an attacker that can reach only\nthe gateway's public address and D, and UDP 1200-byte payloads with\nIP_PMTUDISC_DO and IP_PMTUDISC_PROBE from both inside hosts: 0 of 3\ndelivered after one forged message with MTU 551 (3 runs); delivered\nafter a forged MTU of 1000 (unlocked) and with net.ipv4.route.min_pmtu=68\n(the same value stored unlocked). Quoting an echo reply instead of UDP\ngave the same result. The same worked from an inside host against a\ngateway whose input policy trusts its LAN. An independent reproduction\non a second VM with separately written scripts matched every case.\n\nTested on v7.4-rc1 in QEMU with the same setup: unpatched, one forged\nMTU 551 left 0 of 3 DF datagrams delivered from each inside host; with\nthis patch the exception is still stored (\"mtu lock 552\") but forwarded\ntraffic is unaffected (3 of 3, ping -M do 1400 passes), and the\nrouter's own output still honours the stored PMTU. Built with W=1\n(ip_forward.o, ip_output.o) without warnings.\n\nThe netfilter flowtable uses the same helper and is covered by this\nchange. IPVS (dst_mtu() in ip_vs_xmit.c) and ipmr have their own MTU\nlogic and are not changed here. A reproducer is available on request.\n\nThis issue was found and the fix written with AI assistance.",
+  "datePublished": "Dec 22, 2026, 1:49:05 PM",
+  "dateUpdated": "Dec 22, 2026, 1:49:05 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/218a30a6f70fe93e247c6802287965f77c1d76e8",
+    "https://git.kernel.org/stable/c/c05dfac5345c588c62e2766fe13c34a2b5b0d5fa",
+    "https://git.kernel.org/stable/c/ff0b68cc2fb81380ffa09367d1b0612a398a9707",
+    "https://git.kernel.org/stable/c/347e419121f3f439aa4f17f3eb46d8b56615bb1b",
+    "https://git.kernel.org/stable/c/2d6167ff1a7da6c7774607a1150b40689634c45f",
+    "https://git.kernel.org/stable/c/f3d14cc756d52b777940c60773c776e47d023154"
+  ],
+  "aliases": [
+    "CVE-2026-157638"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0253f3bb-f8d5-32c3-b790-4c90498b2216",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "24965875-a664-3cde-ab24-bb5d5f8ac4b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8387fbac8e18e26a60559adc63e0b7067303b0a4"
+    },
+    {
+      "id": "33d131e1-1862-375a-8a0c-c3306084d732",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d543907a4730400f5c5b684c57cb5bbbfd6136ab"
+    },
+    {
+      "id": "36d52fa7-0187-32cc-abeb-4922f2974393",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "372156ec-7ece-36d9-b969-762b734813f6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "5067d502-ba76-3d9e-a5ec-0c8e324bda27",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <ff0b68cc2fb81380ffa09367d1b0612a398a9707"
+    },
+    {
+      "id": "5f02ed45-42c7-3b29-a0b1-0f502246b804",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.16"
+    },
+    {
+      "id": "64e36fa5-c56b-3b66-92af-409e9bf8d099",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.14.45 <4.15"
+    },
+    {
+      "id": "74f00ee4-5673-3c98-b653-81f1eada8749",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "7522918a-d810-3d5a-ab67-38ed5f4083cf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <c05dfac5345c588c62e2766fe13c34a2b5b0d5fa"
+    },
+    {
+      "id": "8d8a593d-4bf8-3a8a-962d-a8670aa7e907",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "92c88ddb-81cb-36ef-b043-cec4848c1271",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "9b4353a3-7275-39b4-91d6-6be8be141131",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <218a30a6f70fe93e247c6802287965f77c1d76e8"
+    },
+    {
+      "id": "a1b101cb-64f0-36aa-b963-cf6fb50fbe81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "b7e9f6ce-db8a-35c3-b8e2-cf14f62440bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <f3d14cc756d52b777940c60773c776e47d023154"
+    },
+    {
+      "id": "c1b9e008-8df3-3837-9664-d75478dd0265",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.9.104 <4.10"
+    },
+    {
+      "id": "c58a5a57-3df1-38d0-a20f-5b54bbf777cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "119bbaa6795a4f4aed46994cc7d9ab01989c87e3"
+    },
+    {
+      "id": "c6a2a2a1-5cff-3bff-8a1b-8b1985394680",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.4.134 <4.5"
+    },
+    {
+      "id": "cd3e9b53-cfc6-339d-84ed-8491d0f5fcda",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.16.57 <3.17"
+    },
+    {
+      "id": "daffa47b-3eff-347e-991e-d8bc077440b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <2d6167ff1a7da6c7774607a1150b40689634c45f"
+    },
+    {
+      "id": "e7490e9e-40a5-3327-8920-1b1b2645a3b6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d52e5a7e7ca49457dd31fc8b42fb7c0d58a31221 <347e419121f3f439aa4f17f3eb46d8b56615bb1b"
+    },
+    {
+      "id": "fce038f6-bed0-3351-b4bd-95ae3826ce78",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "df9ece1148e2ec242871623dedb004f7a1387125"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5e6488d8-0cf0-3f00-a7c9-c3296992351e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-163982",
+  "enisaUuid": "12b10684-ee70-33ee-a8a0-2e5085c17b61",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: smbdirect: don't register MRs on a torn-down connection\n\nsmbdirect_connection_register_mr_io() took an mr from\nsmbdirect_connection_get_mr_io() (which checks the status while the\nconnection is still connected), then dropped out to acquire mr->mutex\nand only afterwards touched mr->mr and sc->ib.qp via ib_map_mr_sg()\nand ib_post_send().\n\nA concurrent smbdirect_socket_release() can tear the connection down in\nthat window: smbdirect_connection_destroy_mr_list() disables the mr\n(mr->mr = NULL) and smbdirect_connection_destroy_qp() zeroes\nsc->ib.qp. The I/O thread would then dereference the NULL mr->mr /\nsc->ib.qp. Keeping the memory of the socket alive doesn't keep the\nconnection connected, so this race is reachable.\n\nRe-check sc->status under mr->mutex before using the mr. While we hold\nmr->mutex and the status is still CONNECTED,\nsmbdirect_connection_destroy_mr_list() - which runs before\nsmbdirect_connection_destroy_qp() - blocks on this mutex, so the QP\ncan't be destroyed under the ib_post_send() below; if the teardown got\nthere first, the status is no longer CONNECTED and we bail out via the\nexisting error path.\n\nThe similar unlocked sc->ib.qp access in\nsmbdirect_connection_post_send_wr() is fixed by \"smb: smbdirect: don't\npost sends on a torn-down connection\".\n\nIf smbdirect_connection_destroy_mr_list() got mr->mutex first, it\nalready disabled the mr, detached it from the socket and dropped its\nreference. Then only our reference is dropped, without setting\nmr->state to SMBDIRECT_MR_ERROR, otherwise the final kref_put() would\ncall smbdirect_mr_io_disable_locked() again with mr->socket == NULL.\n\nAn IB_WR_REG_MR posted after smbdirect_socket_destroy() drained the QP\ncan still complete after smbdirect_connection_destroy_mr_list(), that\nis fixed by \"smb: smbdirect: don't let MR work requests miss the QP\ndrain\".",
+  "datePublished": "Dec 22, 2026, 1:44:44 PM",
+  "dateUpdated": "Dec 22, 2026, 1:44:44 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a2c8ce7df3858d13c5b64a0b03d3946875dde04b",
+    "https://git.kernel.org/stable/c/18b6f16beb5d85b73bd215addafb10af2d302ae1"
+  ],
+  "aliases": [
+    "CVE-2026-146261"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "49b611dc-3117-3ceb-8238-abe3823a2a1b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "828c9c60-f6c0-3246-985d-d20166595f61",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    },
+    {
+      "id": "8d762a5d-18b7-3d72-ad34-e19e7c630c3f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "96f090fd-690d-3e92-a079-0a39488c64e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "b9e510b5-6feb-3c02-af6c-347be953e06e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "de5ef8ec3c4694b9ad665eeea7321202a85474b6 <a2c8ce7df3858d13c5b64a0b03d3946875dde04b"
+    },
+    {
+      "id": "fded05b2-8048-3ee4-bc79-f178858d90c9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "de5ef8ec3c4694b9ad665eeea7321202a85474b6 <18b6f16beb5d85b73bd215addafb10af2d302ae1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "12eabc7c-d8da-3f10-9a8b-b99768d73b3e",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

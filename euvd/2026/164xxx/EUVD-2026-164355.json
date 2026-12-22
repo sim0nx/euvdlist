@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164355",
+  "enisaUuid": "b1e79f9c-1b10-3ea1-9377-f715e9b34884",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\namt: reject a gateway Query or Data from 0.0.0.0 before a relay is learned\n\nA gateway's amt_rcv() admits a Membership Query or Multicast Data\nmessage when \"saddr != remote_ip\" is false. remote_ip is 0 before\ndiscovery has learned a relay (and is reset to 0 by amt_dev_open(), by\namt_dev_stop(), and when the gateway gives up after its Requests go\nunanswered), so a packet whose source is 0.0.0.0 would otherwise pass\nthe equality check and could spoof a Query or inject multicast data.\nIPv4 input accepts a 0.0.0.0 source only on a limited broadcast or a\nlink-local (224.0.0.0/24) multicast destination, so the sender has to be\non the gateway's link.\n\nA forged Query must also carry the gateway's nonce. That is 0 until the\nnext discovery tick re-randomizes it, because amt_dev_open() and the\ngive-up path in amt_event_send_request() zero amt->nonce along with\nremote_ip. The Query handler then sets ready4 or ready6, mac and qi, and\nmoves the gateway to AMT_STATUS_RECEIVED_QUERY. From there\namt_event_send_discovery() returns early and amt_advertisement_handler()\nrejects every Advertisement, so discovery stays blocked until the\nRequest retries run out and the device is back in AMT_STATUS_INIT with\nnonce 0. The Data check is defense in depth: amt_multicast_data_handler()\nalready requires AMT_STATUS_SENT_UPDATE, which a gateway with no relay\nreaches only after such a forged Query, or in the short window in which\nthe give-up path has cleared remote_ip but not yet reset the status.\n\nReject both when no relay is learned: a 0 remote_ip must match nothing, so\nguard the check with !remote_ip. A Query is queued before its event worker\nprocesses it, so the relay address can also change in that window. Recheck\nthe packet source against the current remote_ip in the handler and discard\nstale Queries. Discovery is unaffected because Relay Advertisements are\nvalidated against discovery_ip, not remote_ip.\n\nFound by code inspection while writing the IPv6 receive path for the\nAMT IPv6 outer transport; not triggered at runtime. The Sashiko AI\nreview of an earlier posting pointed out the nonce condition, the\nblocked discovery and that the Data check is defense in depth.",
+  "datePublished": "Dec 22, 2026, 1:48:04 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:04 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0f2d68e4a05efdfa3cf59e2ca81715af507b4e8c",
+    "https://git.kernel.org/stable/c/b4fa7f8daed658c122bf0407dca9d5a26863f37c"
+  ],
+  "aliases": [
+    "CVE-2026-157528"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "24363474-1500-3f4b-8acc-88b71183fc12",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.16"
+    },
+    {
+      "id": "4b7d3648-1c78-3efd-81a7-42b1b641386b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cbc21dc1cfe949e37b2a54c71511579f1899e8d4 <0f2d68e4a05efdfa3cf59e2ca81715af507b4e8c"
+    },
+    {
+      "id": "77ae74c4-2cdc-3013-81c7-8487eea391bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9828e59c-a14d-3566-a3fe-fd287963f21c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "ca2a3508-a4b8-39d2-a3d7-d4d4b95a6023",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "ee07823c-bf00-32ee-9a15-e760a25c77db",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "cbc21dc1cfe949e37b2a54c71511579f1899e8d4 <b4fa7f8daed658c122bf0407dca9d5a26863f37c"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "59ed0a89-d344-3e62-ab39-8ef5d20cdeb1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

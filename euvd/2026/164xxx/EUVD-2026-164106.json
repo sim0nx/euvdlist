@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164106",
+  "enisaUuid": "15434937-7fd9-3f6f-be37-4bc206d1e45c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nuprobes: Skip remove_breakpoint() if UPROBE_COPY_INSN is not set\n\ninstall_breakpoint() only inserts a breakpoint via set_swbp() after\nprepare_uprobe() populates uprobe->arch and sets UPROBE_COPY_INSN in\nuprobe->flags.\n\nIf prepare_uprobe() fails (for example in copy_insn() or\narch_uprobe_analyze_insn()) or was never called (for example when no\nmatching VMA was present at registration time or consumers were filtered\nout), UPROBE_COPY_INSN stays unset and uprobe->arch.insn remains\nzero-initialized or unvalidated. During uprobe_register() error cleanup,\nunregistration, or uprobe_apply(..., false), register_for_each_vma()\nstill calls remove_breakpoint() for any mm with MMF_HAS_UPROBES set\n(such as when other uprobes are active in the same process).\n\nBecause remove_breakpoint() calls set_orig_insn() without checking\nUPROBE_COPY_INSN, if a third-party software breakpoint (such as GDB) is\npresent in an anonymous COW page at that address, verify_opcode() allows\nthe write and overwrites the process text with zeroes from\nuprobe->arch.insn (and decrements ref_ctr if configured).\n\nCheck UPROBE_COPY_INSN with test_bit_acquire() in remove_breakpoint()\nand return 0 early if it is not set, so stores to uprobe->arch from\nprepare_uprobe() are visible before set_orig_insn() reads them. Keep\nmm_flags_set(MMF_RECALC_UPROBES, mm) before the early return because a\nfiltered-out uprobe in uprobes_tree can keep MMF_HAS_UPROBES set across\nan earlier mmf_recalc_uprobes(), and still needs to trigger\nrecalculation when unregistered. Keep the check in remove_breakpoint()\nunder mmap_write_lock(mm) so it serializes against concurrent\nuprobe_mmap() and covers uprobe_apply(..., false).",
+  "datePublished": "Dec 22, 2026, 1:45:52 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:52 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/21085d03478ab4871cc2da932602bc967646300a",
+    "https://git.kernel.org/stable/c/55739b60789ea6f03a4af4363b938d3d4a617707",
+    "https://git.kernel.org/stable/c/26ad5e531d98f084752eca22494ebcd320b9ba04"
+  ],
+  "aliases": [
+    "CVE-2026-146385"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "38d49189-65fe-3d71-af61-a22bca280f32",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "468a595f-6f65-3b71-90fe-15fa90bd92ee",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b144498350860b6ee9dc57ff27a93ad488de5dc <26ad5e531d98f084752eca22494ebcd320b9ba04"
+    },
+    {
+      "id": "97387cf9-ee1b-302b-8c9e-b14502846cb7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b20ae591-b7f5-3b47-a0bd-7bf548553279",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b144498350860b6ee9dc57ff27a93ad488de5dc <21085d03478ab4871cc2da932602bc967646300a"
+    },
+    {
+      "id": "beb188f9-0fe5-3e75-a13b-c3420dc24fa0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "c4851ba7-6bcf-3b7f-bdef-8cb7a9b1bcf9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.5"
+    },
+    {
+      "id": "d87ca8a8-a4de-3c9b-8767-e8ee6fb18a4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "ec3b68e5-5d22-35db-b3d8-33798d42af49",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2b144498350860b6ee9dc57ff27a93ad488de5dc <55739b60789ea6f03a4af4363b938d3d4a617707"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "3b1c7fd9-2d89-3e5c-87db-e14e3fee9366",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

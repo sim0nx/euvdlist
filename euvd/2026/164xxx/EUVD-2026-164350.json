@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164350",
+  "enisaUuid": "ddc7ebab-7ca5-3d1f-ba86-bf835fe57bdb",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: bound the rto_min of a route in tcp_rto_min()\n\nFor a route with a locked RTAX_RTO_MIN, tcp_rto_min() returns the metric\nas it is, and that can be any 32-bit number of milliseconds. All other\nways to set the minimum RTO have a nonzero floor: the tcp_rto_min_us\nsysctl, TCP_RTO_MIN_US and TCP_BPF_RTO_MIN.\n\nBoth ends of that range give us trouble.\n\nWith an rto_min of 0, tcp_init_metrics() can start a connection with an\nRTO of 0, if the cached RTT is below one jiffy:\n\n    icsk_rto = crtt + max(2 * crtt, tcp_rto_min(sk)) = 0\n\nIt sets icsk_rto itself, so the lower bound in __tcp_set_rto() does not\nhelp here.\n\nAt the other end, tcp_rto_min_us() and the sum in __tcp_set_rto() are\nu32 values in usec, so an rto_min of more than about 71 minutes does not\nfit.\n\nClamp a locked rto_min to the range from one jiffy to TCP_RTO_MAX in\ntcp_rto_min().\n\nip_metrics_convert() could reject these values instead, as it does for a\nlocked cwnd of 0. But a route with \"rto_min lock 0\" is accepted today\nand mostly works, so that would break existing setups.\n\nA route still shows the rto_min that it was given, while TCP uses one\njiffy or 120 s.\n\nFound by LLM code inspection, and confirmed with LLM generated\nreproducers on an unmodified kernel. Fixed by LLM, and tested with\nthe reproducers and existing kernel selftests.",
+  "datePublished": "Dec 22, 2026, 1:48:01 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:01 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0597fc3945694277a1ec9cbec3c852879bbaa9c4",
+    "https://git.kernel.org/stable/c/e1ad70edefd98022ff7812be96a083ed0762392d",
+    "https://git.kernel.org/stable/c/800c7b0b6c1d90419c801376c4b6e16a552c8292",
+    "https://git.kernel.org/stable/c/ab8d7bdccbc541496126d55328f7a99480ccf44c",
+    "https://git.kernel.org/stable/c/471860bdc7ed3081d96d2990f981b6998ee1faa5",
+    "https://git.kernel.org/stable/c/314b35c8173cb5726ae4c3dd401d982e16de9482"
+  ],
+  "aliases": [
+    "CVE-2026-157523"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2ccd85b5-7e8c-3d9f-ab5b-083e30e7c218",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "39509f1a-2452-399e-b1ab-efae42ff76b0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <0597fc3945694277a1ec9cbec3c852879bbaa9c4"
+    },
+    {
+      "id": "3d55fc9b-cf53-3c7c-b3f1-2d22f82012a3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "3fcc962f-42c5-380c-a70b-9f4f20738dc0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "5e131d68-5c62-3b3c-9c5e-763057c5c872",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.23"
+    },
+    {
+      "id": "658e383c-82fc-311c-a016-097b01a9be23",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <314b35c8173cb5726ae4c3dd401d982e16de9482"
+    },
+    {
+      "id": "69b11a96-cb3d-35a9-a8e2-6b8120de1c81",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "6a741d6f-fa01-33d8-a3c3-f2f64c3e27a9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <800c7b0b6c1d90419c801376c4b6e16a552c8292"
+    },
+    {
+      "id": "6b64f2dc-e15e-3f06-95d7-8a3a7b5ff233",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7b10820e-a7fe-3369-8895-d76dffcb7718",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <471860bdc7ed3081d96d2990f981b6998ee1faa5"
+    },
+    {
+      "id": "c55e9855-5c27-30c4-bf14-8224b43a5c7c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <ab8d7bdccbc541496126d55328f7a99480ccf44c"
+    },
+    {
+      "id": "d84cf26a-4a79-3644-82cc-cc3a453767ad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "d9f64a15-70b4-3093-a709-4096803fa9a6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "f2c55aaa-5411-3eaf-bfd9-4758fd0ded7f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "05bb1fad1cde025a864a90cfeb98dcbefe78a44a <e1ad70edefd98022ff7812be96a083ed0762392d"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "85579dd9-a2b6-35de-bb29-7d12e8931a0a",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

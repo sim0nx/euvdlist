@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164122",
+  "enisaUuid": "fec4fbbc-4ba0-3216-a4d9-7ec489cccb20",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfprobe: Use unique IDs to tell fprobes apart\n\nfprobe_return() can call the wrong fprobe's exit_handler, or a NULL\npointer, if an fprobe is unregistered while the traced function sleeps.\n\nfprobe_fgraph_entry() stores a pointer to the fprobe on the shadow stack.\nIf that fprobe is freed and a new one reuses the memory, fprobe_return()\ncan't tell them apart:\n\n    traced function             tracefs\n    ===============             =======\n    fprobe_fgraph_entry()\n      write_fprobe_header(old)\n    schedule()\n                                unregister_fprobe(old)\n                                register_fprobe(new)  /* same memory */\n    fprobe_return()             /* other fprobes still need it */\n      fprobe_registered(old)    /* true, finds new */\n      new->exit_handler()       /* NULL if new is entry-only */\n\nThe fix used here is to store an ID instead of the pointer. Each\nregistration gets a new one.\n\nfprobe_return() can find an earlier tracer's timestamp where it expects an\nID. To tell them apart, IDs are stored with the top bit set.\n\nIf an fprobe is registered again while the traced function sleeps, it no\nlonger sees that function return.",
+  "datePublished": "Dec 22, 2026, 1:46:01 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:01 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/38fffe921851d10ca89532cecaede0475c3f542d",
+    "https://git.kernel.org/stable/c/7b1648d4c0386e1b38bcc58c236e5e97b4515a31",
+    "https://git.kernel.org/stable/c/9b053c350a4ab17ac9d7a8da91ad2d0742e4488b"
+  ],
+  "aliases": [
+    "CVE-2026-156713"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "87973cc9-56d4-331d-bd42-244d77c8b8af",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4346ba1604093305a287e08eb465a9c15ba05b80 <7b1648d4c0386e1b38bcc58c236e5e97b4515a31"
+    },
+    {
+      "id": "88b9dd37-7ede-38d9-b1b8-611e97494128",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.14"
+    },
+    {
+      "id": "898e25cb-1501-38f4-b8f7-898265325d8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4346ba1604093305a287e08eb465a9c15ba05b80 <38fffe921851d10ca89532cecaede0475c3f542d"
+    },
+    {
+      "id": "d39dc220-2ef9-34d4-89cd-633fa213d1ac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "dc831cfe-bfec-3419-9bfa-c94a7bf19c29",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4346ba1604093305a287e08eb465a9c15ba05b80 <9b053c350a4ab17ac9d7a8da91ad2d0742e4488b"
+    },
+    {
+      "id": "e08001b2-7a4c-3f71-8b4a-65dfc13a00a6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "f79a1019-9459-33e3-acce-d7df1758423d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "f85ec819-2ecc-36e8-b066-c36b3c3c45b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "37687bc7-9db9-376a-a459-2ec6398db7f2",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

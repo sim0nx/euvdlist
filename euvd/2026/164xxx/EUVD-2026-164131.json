@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164131",
+  "enisaUuid": "a923c6bf-f04b-33d2-a2d0-9f7684021611",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nthunderbolt: Keep the USB4 port when component_add() fails\n\nWhen component_add() fails, usb4_port_device_add() unregisters the\ndevice but doesn't return:\n\n    ret = component_add(&usb4->dev, &connector_ops);\n    if (ret) {\n            dev_err(&usb4->dev, \"failed to add component\\n\");\n            device_unregister(&usb4->dev);\n    }\n\nThe port was registered just before, so device_unregister() normally\ndrops the last reference and usb4_port_device_release() frees usb4.\nThe function still goes on to set up runtime PM on usb4->dev and\nreturns usb4 to usb4_switch_add_ports(), which stores the stale pointer\nin port->usb4. When the router is removed later,\nusb4_switch_remove_ports() calls component_del() and\ndevice_unregister() on that pointer again.\n\ncomponent_add() can fail on allocation, or when binding the aggregate\ndriver fails. It isn't common, but when it happens the result is a\nuse-after-free and a double unregister.\n\nThe USB4 port can keep working without the component link. Keep the\nport registered when component_add() fails, and track whether the\ncomponent was added, so that usb4_port_device_remove() only calls\ncomponent_del() for a registered component. Otherwise component_del()\nwould hit its WARN_ON().\n\nFound with a static analysis tool and checked by hand.",
+  "datePublished": "Dec 22, 2026, 1:46:06 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:06 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/47cfe602bab7c5ed87b84a17be64e81f7f8e3b55",
+    "https://git.kernel.org/stable/c/425ee163d94c0bd26eff0831dfefa5cbfef5c555",
+    "https://git.kernel.org/stable/c/65f634533c8eacd6e6e8acb38cd905ce11e765ef"
+  ],
+  "aliases": [
+    "CVE-2026-156722"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "5a832b51-d4fe-33d5-9eee-7645ca753d80",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    },
+    {
+      "id": "6d49acd9-713f-32ee-9619-bdb4b2d77d7b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5dddb41692849594862473e4ddf57fb52e1249d6 <425ee163d94c0bd26eff0831dfefa5cbfef5c555"
+    },
+    {
+      "id": "856d66c6-42af-33f7-9c6c-e976ff880db5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5dddb41692849594862473e4ddf57fb52e1249d6 <47cfe602bab7c5ed87b84a17be64e81f7f8e3b55"
+    },
+    {
+      "id": "9308db36-600b-30bf-b8cb-0c322ac14b4e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5dddb41692849594862473e4ddf57fb52e1249d6 <65f634533c8eacd6e6e8acb38cd905ce11e765ef"
+    },
+    {
+      "id": "9d77a0c7-7ab3-389f-9429-ce41722df3e6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a266798a-e64b-3147-b2f0-e5ee4549bd1e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "ac9dc058-9acb-30c8-9c32-1b61b315f4dd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "f0e70c49-2e2c-3f65-85b9-59b1d4f991e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "d9c4709e-d6c5-3107-9629-3180351e4735",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

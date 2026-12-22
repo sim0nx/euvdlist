@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164087",
+  "enisaUuid": "114c6ba3-d59a-376c-8bd9-462bd980e862",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/rmap: avoid reusing batched TLB flush generations\n\nmm->tlb_flush_batched packs a 15-bit pending and a 15-bit flushed\ncounter into one atomic_t, and resets both once pending gets large.\nflush_tlb_batched_pending() updates flushed with a cmpxchg() against the\nvalue it read before flushing.\n\nIf the counters get reset and reach that same value again while\nflush_tlb_mm() is running, the cmpxchg() succeeds and unmaps that\nhappened in the meantime are considered flushed. A later zap can then\nskip the flush and leave stale writable TLB entries behind.\n\nUse two separate counters, never reset pending, and let the flusher\nsimply store the pending value it read before flushing. To keep pending\nfrom wrapping around to flushed, pull flushed to pending - 1 once\npending is more than INT_MAX ahead.\n\nPreventing the wrapping is primarily required because\ntry_to_unmap_flush() as called from migration and reclaim code does\n*not* go through flush_tlb_batched_pending(), as it does not iterate\nMMs. So if nothing in the MM triggers flush_tlb_batched_pending(), there\nwould be a problem.\n\nAs the separate counters are no longer read atomically together, we must\nread \"flushed\" before \"pending\" (acquire/release), so a reader can never\npair a just moved-forward \"flushed\" value with an older \"pending\" value.\n\nWe'll leave the barrier() between clearing the PTE and incrementing\n\"pending\" alone for now: it should be a smp_mb__before_atomic(), but\nexisting arch code (x86: inc_mm_tlb_gen(), arm64: dsb(ishst) before the\nTLBI, riscv: fully-ordered xchg() in ptep_get_and_clear()) implies a\nbarrier. This should be cleaned up or documented separately.\n\nAs dup_mm() copies the counters using memcpy() while they can get\nupdated concurrently, a newly forked child could end up with \"flushed\"\nbeing \"pending + 1\" and we could skip a later flush in the child. In\ntheory, this might have been possible before (load tearing), but two\nseparate counters make that easier to trigger. So let's just reset them to\n0 during fork(). Put it into the existing init_tlb_flush_pending() and\nrename the function to make the name better match the wider scope.\n\nNote: if a flusher stalls between reading \"pending\" and storing it,\nwhile \"pending\" advances by an exact multiple of 2^32, the counters\ncould compare equal and we could miss a flush. The same applies to a\nwriter that stalls while moving \"flushed\" forward.\n\nThat is irrelevant in practice: both hold the PTL, so without PREEMPT_RT\nthey cannot get preempted, and wrapping within the ~20s soft lockup and\nRCU stall timeouts would require more than 200 million batched unmaps\nper second on a single mm, which is impossible in practice. Even with\nPREEMPT_RT or long vCPU preemption, we would need minutes of unmap and\nrefault churn while the stalled task stays off the CPU, which is highly\nunlikely and not a realistic attack vector.\n\nThis effectively adds 4 bytes to mm_struct. However, on common 64-bit\nconfigs it fits into the existing padding, leaving the size unchanged.\n\n[ david: use atomic_t instead of atomic64_t, reset counters during fork(),\n         adjust description ]",
+  "datePublished": "Dec 22, 2026, 1:45:42 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:42 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/9381e610def01a8b3cfba09c7ccc775b792bfcc9",
+    "https://git.kernel.org/stable/c/1d09331fc5af70f982dfd1038e62aeda242345b6",
+    "https://git.kernel.org/stable/c/40e0fcedf9c39c3a4a0100323c101506b4206394"
+  ],
+  "aliases": [
+    "CVE-2026-146366"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "225aef4a-a107-3ad1-aeeb-e4c4a137e062",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "418c067a-3208-36ed-9413-18dacbc79047",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5ee2fa2f063649570c702164f47a558a3432dd9e <9381e610def01a8b3cfba09c7ccc775b792bfcc9"
+    },
+    {
+      "id": "674f8e28-51f1-3700-8cb2-61d74b1ec7f0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a5256cbd-6d8c-3c4c-a380-83177a1a1594",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.17"
+    },
+    {
+      "id": "ae7c3f91-b7e0-3470-9b7e-a2365fe7a42f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5ee2fa2f063649570c702164f47a558a3432dd9e <1d09331fc5af70f982dfd1038e62aeda242345b6"
+    },
+    {
+      "id": "c5fb24cf-be1c-39f2-a32a-7441c0469e2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5ee2fa2f063649570c702164f47a558a3432dd9e <40e0fcedf9c39c3a4a0100323c101506b4206394"
+    },
+    {
+      "id": "c9d6f8ca-e668-366c-aa0a-809e857a2be1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "e1002da4-6181-3f4d-ba95-2f9384dc9aec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "c41e4d9c-84d6-329c-89a1-25c189dab7eb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

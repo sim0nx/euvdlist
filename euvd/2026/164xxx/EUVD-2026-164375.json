@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164375",
+  "enisaUuid": "07d92e1b-5aa5-3b01-acd7-015233cc269a",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npinctrl: ocelot: use a raw spinlock for the GPIO regmap\n\nThe irq_chip callbacks .irq_mask, .irq_unmask and .irq_ack access the\nGPIO regmap. genirq calls them with the raw spinlock irq_desc::lock\nheld, for example from irq_startup() in __setup_irq(). The regmap is\ncreated with devm_regmap_init_mmio() and guarded by a spinlock_t, which\nis a sleeping lock on PREEMPT_RT and must not be taken under a raw\nspinlock.\n\nMake the GPIO regmap use a raw spinlock. Its accesses are short MMIO\nreads and writes. The other regmaps of the driver are not used from the\nirq_chip callbacks and are left unchanged.\n\nThe issue was found with CONFIG_PROVE_RAW_LOCK_NESTING on a lan9668\nboard (pcb8385), when a level low interrupt on one of its GPIOs is\nrequested, and was seen on lan969x when a PHY interrupt on a GPIO is\nrequested:\n\n  =============================\n  [ BUG: Invalid wait context ]\n  -----------------------------\n  swapper/0/1 is trying to lock:\n  c3046c10 (pinctrl_ocelot:34:(config)->lock){....}-{3:3}, at: regmap_lock_spinlock+0xc/0x40\n  other info that might help us debug this:\n  context-{5:5}\n  locks held by swapper/0/1: 6, last CPU#0:\n   ...\n   #4: c3200b5c (request_class){+.+.}-{4:4}, at: __setup_irq+0x140/0x840\n   #5: c3200a7c (lock_class){....}-{2:2}, at: __setup_irq+0x168/0x840\n  stack backtrace:\n  ...\n   _raw_spin_lock_irqsave from regmap_lock_spinlock+0xc/0x40\n   regmap_lock_spinlock from regmap_read+0x2c/0x80\n   regmap_read from ocelot_irq_unmask_level+0x6c/0x240\n   ocelot_irq_unmask_level from irq_enable+0x38/0xc0\n   irq_enable from __irq_startup+0x70/0xc0\n   __irq_startup from irq_startup+0xb8/0x180\n   irq_startup from __setup_irq+0x4d0/0x840\n   __setup_irq from request_threaded_irq+0xbc/0x180\n   request_threaded_irq from devm_request_threaded_irq+0x70/0x140\n\nWith the fix the report is gone on the lan9668 board.",
+  "datePublished": "Dec 22, 2026, 1:48:15 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:15 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ddb8cd14a3efb292233c2c3f3b848fa698170999",
+    "https://git.kernel.org/stable/c/6b315f0140b1c7a96bce9f7df065d303bf970988",
+    "https://git.kernel.org/stable/c/d195a0d75983364a5ca1ebf9d6710aa8b0ab4d7f",
+    "https://git.kernel.org/stable/c/48b2073ee881ba3194524b7d9a26ac5858910984",
+    "https://git.kernel.org/stable/c/ba21a62cbcfd70e08ca3670335e7102c86521e0a",
+    "https://git.kernel.org/stable/c/754c5f89ae2eafd6aabb4ef01917211faa0485ce"
+  ],
+  "aliases": [
+    "CVE-2026-157548"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "040586cc-ef77-3eeb-a8ab-2edf56b18ed8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "29bb5ada-68c4-39de-af98-ccca5fce0599",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "2be2c5b5-1f12-361f-8af6-c5d5bf315ab4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <754c5f89ae2eafd6aabb4ef01917211faa0485ce"
+    },
+    {
+      "id": "2fc7dc7d-e2f1-3656-9996-5a1019e503df",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "33fdb2d9-2cb8-353b-a523-e189190dee53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <6b315f0140b1c7a96bce9f7df065d303bf970988"
+    },
+    {
+      "id": "355c2e96-82d8-3427-8947-9594698f4945",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <ddb8cd14a3efb292233c2c3f3b848fa698170999"
+    },
+    {
+      "id": "508f30e3-7808-34db-b8a4-036a34f3fc58",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <d195a0d75983364a5ca1ebf9d6710aa8b0ab4d7f"
+    },
+    {
+      "id": "50aa9989-090a-3430-80fb-55a4ac743abb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "687e174c-d6b8-3059-b198-c5262dec3911",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a8ab745b-e385-3a8a-84e3-1935ee8076f8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "bb5fec52-5fc4-3c41-b77d-fa658ddf5fe6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "c7632d0a-10b7-3f57-9540-50de1323d662",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <ba21a62cbcfd70e08ca3670335e7102c86521e0a"
+    },
+    {
+      "id": "cbfd702c-96b0-3ee4-8968-05cd6fff6bbb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c297561bc98ad0f2a37ce0178ee3ba89ab586d70 <48b2073ee881ba3194524b7d9a26ac5858910984"
+    },
+    {
+      "id": "d8e4209b-f25c-3ff9-b306-7a05a2296455",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "7bc37f2f-44f0-37d6-93e1-f964230da8cb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

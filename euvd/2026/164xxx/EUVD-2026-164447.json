@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164447",
+  "enisaUuid": "4d4e6145-8491-3a45-97ed-5c92449482d7",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntracing/probes: Guard kprobe and fprobe dispatchers with tracepoint_srcu\n\nSince commit a46023d5616e (\"tracing: Guard __DECLARE_TRACE() use of\n__DO_TRACE_CALL() with SRCU-fast\"), tracepoint_synchronize_unregister()\nwaits only on rcu_tasks_trace and tracepoint_srcu, and no longer waits\nfor a standard RCU grace period.\n\nHowever, kprobe, kretprobe, fentry, and fexit event dispatchers still\nexecute only under standard RCU protection. Because\ntrace_probe_remove_file() only unlinks and defers freeing the link\nwithout an inline synchronize_rcu() since commit a6ed2aee5464\n(\"tracing: Switch to kvfree_rcu() API\"), teardown paths that\nsynchronize via tracepoint_synchronize_unregister() -- such as\nevent_trace_del_tracer(), __ftrace_clear_event_pids(),\ntrigger_data_free(), and perf_trace_event_unreg() -- can free\ntrace_array (file->tr), ring buffers, PID filter lists, trigger data,\nor perf state while a kprobe or fprobe handler is running.\n\nGuard the kprobe, kretprobe, fentry, and fexit dispatchers with\nguard(srcu_fast_notrace)(&tracepoint_srcu) so that probe execution is\nsynchronized with tracepoint_synchronize_unregister() while keeping\nstandard RCU protection for RCU-freed objects and avoiding an inline\nsynchronize_rcu() in trace_probe_remove_file().\n\nBefore entering tracepoint_srcu (which uses SRCU-fast and relies on\nsynchronize_rcu() instead of a read-side smp_mb()), verify that\nrcu_is_watching() and cpu_online(raw_smp_processor_id()) are true so\nprobes hitting functions in RCU-idle regions or after\nrcutree_report_cpu_dead() do not race with synchronize_srcu().\n\nNOTE: Uprobe and uretprobe dispatchers are intentionally not guarded\nwith tracepoint_srcu: all callers in kernel/events/uprobes.c already\nhold rcu_read_lock_trace(), which tracepoint_synchronize_unregister()\nwaits on via synchronize_rcu_tasks_trace(), and uprobe handlers perform\nfaultable user-memory accesses and sleepable BPF execution that must\nnot stall non-faultable tracepoint_srcu grace periods.\n\nAlso update the stale synchronization comments in disable_trace_kprobe(),\ndisable_trace_fprobe(), and disable_trace_eprobe().",
+  "datePublished": "Dec 22, 2026, 1:48:54 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:54 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/2bf4f51832d6e6cc781e1cf9be3e1112594c1543",
+    "https://git.kernel.org/stable/c/7ca3bd50b02eea46fbddd25d15a26af039bd1240"
+  ],
+  "aliases": [
+    "CVE-2026-157619"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "2621359e-44d1-3ed5-a9b1-28df7fdb5deb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a46023d5616ed3ed781e56ca93400eb9490e3646 <7ca3bd50b02eea46fbddd25d15a26af039bd1240"
+    },
+    {
+      "id": "4f993832-5421-38bf-8ac8-9ee4cc6ea342",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "616d29e7-3c20-3429-976d-c558b503c3ff",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.0"
+    },
+    {
+      "id": "9240b8e7-73e4-33bf-945a-56e42615a144",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a46023d5616ed3ed781e56ca93400eb9490e3646 <2bf4f51832d6e6cc781e1cf9be3e1112594c1543"
+    },
+    {
+      "id": "c8b439b2-1bbe-30b0-b53b-4bdf2428a352",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e89738c2-ccf1-3eb7-9437-d0e752eedaad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0ccc02d2-9477-316b-b69f-c3eca01c1bad",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

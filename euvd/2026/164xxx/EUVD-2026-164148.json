@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164148",
+  "enisaUuid": "b52ef440-d0e7-36ff-9725-5e2c61587a41",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: gadget: f_ncm: Fix use-after-free in ncm_wrap_ntb()\n\nThe err: path of ncm_wrap_ntb() frees ncm->skb_tx_data and\nncm->skb_tx_ndp but never clears the pointers. The rest of the\nfile treats NULL as \"no aggregation in progress\", and the other\nrelease site, package_for_tx(), clears them after freeing.\n\nWhen the NTH skb allocation succeeds but the NDP skb allocation\nfails -- both GFP_ATOMIC, so this happens under memory pressure\n-- the err: path frees both skbs and leaves stale pointers.\nThe next transmit passes the guard on the freed skb_tx_data,\nreads ->len from the freed skb, and package_for_tx() may then\nwrite the NTB header through the freed skb's ->data:\n\n    BUG: KASAN: slab-use-after-free in ncm_wrap_ntb (drivers/usb/gadget/function/f_ncm.c:1044)\n    Read of size 4 at addr ffff888108582930 by task kworker/1:2/1623\n    Call Trace:\n     ncm_wrap_ntb (drivers/usb/gadget/function/f_ncm.c:1044)\n     eth_start_xmit (drivers/usb/gadget/function/u_ether.c:543)\n     __dev_queue_xmit (net/core/dev.c:4884)\n    Freed by task 4999:\n     napi_skb_cache_put (net/core/skbuff.c:1471)\t/* deferred dev_kfree_skb_any() from err: */\n     net_tx_action (net/core/dev.c:5854)\n    The buggy address belongs to the object at ffff8881085828c0\n     which belongs to the cache skbuff_head_cache of size 240\n\nClear both pointers after freeing so the next transmit\nre-enters the allocation branch on a clean state instead of\ndereferencing freed skbs.",
+  "datePublished": "Dec 22, 2026, 1:46:15 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:15 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/14298a1ec2d42e18301900925e00523df6f43ce6",
+    "https://git.kernel.org/stable/c/5102a64da3f43b7d8285679b375a5cc035825cd0",
+    "https://git.kernel.org/stable/c/bbdffb401651afe3d73b5b627247523cf926b2f2",
+    "https://git.kernel.org/stable/c/5639909ef39eda2f7e9f525627076c6b7115cc7f",
+    "https://git.kernel.org/stable/c/d89b898dd5ca041923259cfc2bb8bbdf3d8509e2",
+    "https://git.kernel.org/stable/c/3146702513069d070a8374e20ee0da3a256da2d0"
+  ],
+  "aliases": [
+    "CVE-2026-156739"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "12bea5a5-0cf4-39f5-bfbc-4c0b13470ff9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <d89b898dd5ca041923259cfc2bb8bbdf3d8509e2"
+    },
+    {
+      "id": "27ea13b2-f11d-3345-9fa8-cef3e1838243",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "2ae89b96-ce31-338b-b31c-0cc195b9f6c0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "3bf8e7e1-f980-37e3-97a6-a5cc33c83d68",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <bbdffb401651afe3d73b5b627247523cf926b2f2"
+    },
+    {
+      "id": "4e21900f-df31-3f84-870c-72145feb03b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <5102a64da3f43b7d8285679b375a5cc035825cd0"
+    },
+    {
+      "id": "5f8439ed-a7a9-3507-a19f-4c9c91872742",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "600cca32-28a0-379e-b540-4245eabe53d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.17"
+    },
+    {
+      "id": "792e4813-1837-35fb-a043-ec576d15ce4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "9863fbe4-4dda-3df2-9bd1-e90e4bfc434a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "bd9f3d9c-e504-3c6f-a661-ae7a54383e30",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "bf4d91c8-b8e4-3980-abe6-f7139ff894a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <5639909ef39eda2f7e9f525627076c6b7115cc7f"
+    },
+    {
+      "id": "d792cc82-dc65-3e9c-b83d-899dc76805a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "dc6b6b41-0200-3919-93d9-09a572edb176",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <3146702513069d070a8374e20ee0da3a256da2d0"
+    },
+    {
+      "id": "e6965d4e-de98-386f-a4f2-761b3d82b5ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6d3865f9d41f15ddbcecaa6722871fc0db21d7ab <14298a1ec2d42e18301900925e00523df6f43ce6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "af45494b-f485-32ea-8488-87f62999acbc",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

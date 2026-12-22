@@ -1,0 +1,118 @@
+{
+  "id": "EUVD-2026-164287",
+  "enisaUuid": "801b30e9-a548-3213-b394-57df58d05fe8",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngve: fix checksum state and gso_segs of HW-GRO packets\n\nWith HW-GRO enabled, gve_rx_complete_rsc() turns a coalesced packet into\na GSO skb by setting gso_size, gso_segs and gso_type, but leaves it\nCHECKSUM_UNNECESSARY with th->check as the device wrote it. Unlike\ntcp4_gro_complete() and tcp6_gro_complete() for a SW-GRO packet, it does\nnot seed th->check with the TCP pseudo-header checksum or set\nCHECKSUM_PARTIAL.\n\nThe GRO stack completes a HW-GRO skb itself only if it holds the skb for\nmerging (since commit 5eddb24901ee (\"gro: add support of (hw)gro packets\nto gro stack\")). Otherwise the skb is delivered as is, e.g. with rx-gro\noff or for a packet that is flushed immediately (e.g. with PSH set). If\nsuch an skb is forwarded out of a TSO-capable device, netif_needs_gso()\naccepts it as CHECKSUM_UNNECESSARY and the device segments it with a\nbogus checksum seed, so every segment is dropped by the receiver. This\nblackholes forwarded TCP traffic on VMs acting as routers or NAT\ngateways and was observed on VMs in real use.\n\nFix it in a manner consistent with other drivers with HW-GRO: set the\nnetwork and transport headers and, for packets whose checksum the device\nverified, seed th->check with the pseudo-header checksum and call\ntcp_gro_complete(), passing gso_segs through NAPI_GRO_CB(skb)->count.\nskb->data points at the Ethernet header on the napi_gro_frags() path and\nat the IP header on the header-split and copybreak paths, so account for\nthat when setting the network header. Since the header layout now\nmatters, tell IPv4 from IPv6 by the EtherType, as qede and bnx2x do,\nrather than by the packet type.\n\nThe device only coalesces TCP directly over IPv4 or IPv6, without VLAN\ntags, IPv6 extension headers or encapsulation, so the IP header always\nfollows the Ethernet header and the TCP header always follows the IP\nheader. The IP and TCP header lengths are read from the packet, so check\nthat the headers are in the linear part before using them, and drop the\npacket otherwise.\n\nAlso compute gso_segs from the TCP payload length. It was computed from\nskb->data_len, which is 0 for a packet that rx_copybreak copied whole\ninto the linear part, leaving such packets with gso_segs 0 and a\nnon-zero gso_size. Such small packets usually carry a single segment, so\ndeliver a packet with at most one segment of payload as a non-GSO skb.",
+  "datePublished": "Dec 22, 2026, 1:47:26 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:26 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/cb6440e06a617315227d8b5f9a986554be300c5e",
+    "https://git.kernel.org/stable/c/941f14fe4a7b43a293ac420956c6e8bbd5a9ba45",
+    "https://git.kernel.org/stable/c/bda3c8381653343f1b94d26853f531f30b3ddfc9"
+  ],
+  "aliases": [
+    "CVE-2026-157460"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "07281ac1-e429-317d-b425-48866c9f8fbb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "29db7697-86dd-307e-9710-b2dce62475f2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "36b977ad-cca0-3b16-807b-c41ea87d1ca6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "adbfc707ff6b994bc453e61a72d96acadbe45a95 <cb6440e06a617315227d8b5f9a986554be300c5e"
+    },
+    {
+      "id": "52ed00c5-b095-394e-80e9-9b64724c6006",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e637c244b954426b84340cbc551ca0e2a32058ce <bda3c8381653343f1b94d26853f531f30b3ddfc9"
+    },
+    {
+      "id": "545349a9-a74f-350a-8a0c-2cc60da523a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "81a4942a-6622-380e-ac00-1a8951548399",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e637c244b954426b84340cbc551ca0e2a32058ce <941f14fe4a7b43a293ac420956c6e8bbd5a9ba45"
+    },
+    {
+      "id": "cb2ca163-85df-3336-8a52-c15ec6a38e32",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1"
+    },
+    {
+      "id": "d2cae9cb-704e-3141-8748-cbc9cddf5b5f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "fe994e52-d3f8-3b1c-9d4c-314955f33c20",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.55 <6.18.69"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a192aaab-0a8a-39cb-b606-69f055ff809b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

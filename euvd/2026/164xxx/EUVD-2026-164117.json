@@ -1,0 +1,201 @@
+{
+  "id": "EUVD-2026-164117",
+  "enisaUuid": "5da1fe77-2b44-36c6-8074-a2413a5f25b2",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipc/msg: keep expelled receivers from taking new messages\n\nPatch series \"ipc/msg: prevent reads after queue permission revocation\".\n\nA process whose read access to a SysV message queue was revoked by IPC_SET\ncan receive a message sent afterward.  A blocked receiver needs no\ncapability and can have a different UID from the queue owner.  Patch 1\nprevents delivery to a receiver awakened by IPC_SET.  Patch 2 closes the\nwindow between the read permission check and waiter insertion.\n\nIPC_SET wakes all blocked receivers, including those whose read access is\nunchanged.  Each leaves q_receivers when it runs; a receiver that must\nwait again rejoins at the tail, so IPC_SET can change their FIFO order. \nUntil they run, a sender queues a message instead of handing it to one of\nthem.  An authorized receiver may then take it from the queue.\n\nWaking only receivers whose access was revoked is not a small change. \nIPC_SET runs in the setter's context, but ipcperms() checks current's\ncredentials and invokes the security hook.  Deciding which waiters lost\naccess would need a way to check each receiver's credentials and security\npolicy, with appropriate audit behavior.  Leave that separate from this\nfix; IPC_SET is infrequent, and the existing wake-all behavior remains.\n\nThis patch (of 2):\n\nIPC_SET sets a blocked receiver's result to -EAGAIN so it retries its read\npermission check.  expunge_all() leaves the receiver on q_receivers; a\nsender can hand it a new message before it wakes.  If IPC_SET revoked its\nread access, it receives data that was sent after the revocation.\n\nMark every receiver that expunge_all() touched and skip it in\npipelined_send().  Keep it linked until it wakes so IPC_RMID can still\nfind it and change its result to -EIDRM.  The sender queues the message\ninstead.  On retry, a receiver with read access can take it from the\nqueue; a receiver whose read access was revoked gets -EACCES.\n\n\n ipc/msg.c |    7 +++++++\n 1 file changed, 7 insertions(+)",
+  "datePublished": "Dec 22, 2026, 1:45:58 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:58 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/54152ccc56e825f6105dabe6c4f34a34b9161d55",
+    "https://git.kernel.org/stable/c/b0d01749c1aa06371d76e21a91f53dc38f4103ea",
+    "https://git.kernel.org/stable/c/426dcc144fdc56ef3f4d45481c9deadaed27737e",
+    "https://git.kernel.org/stable/c/d7902932e8c203c0eff50e61ed3cd2f2063bb01d",
+    "https://git.kernel.org/stable/c/d6d8beec4e43f033d31d5f694cbbb79fdd3be36f",
+    "https://git.kernel.org/stable/c/c24a7b1e6914a04910b2a3a88a37f723b6cd78dd"
+  ],
+  "aliases": [
+    "CVE-2026-156708"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "07ca1f09-2b76-3085-ad7f-74186b2851c4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <54152ccc56e825f6105dabe6c4f34a34b9161d55"
+    },
+    {
+      "id": "0ee22519-b484-3677-9f6d-af0f0065732e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <7.3.10"
+    },
+    {
+      "id": "1b0605b3-722e-38c1-a859-ce4e43917cae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <c24a7b1e6914a04910b2a3a88a37f723b6cd78dd"
+    },
+    {
+      "id": "1d60207b-b6e6-39d2-b9f8-ba9286eeefb2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "21c4f1c8-e6ac-3d7b-909c-0bf3f90dd5bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "235e342e-1e3b-3f92-90c5-b6cfa05a62a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <6.18.69"
+    },
+    {
+      "id": "29407c0a-dfb7-3267-81b1-a7a4b4d1be92",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "3ffa1dd8-82be-3645-a999-4eb4ab734599",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "6a12f425-d878-3803-8b31-93649880b2ac",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <426dcc144fdc56ef3f4d45481c9deadaed27737e"
+    },
+    {
+      "id": "7a774faf-f5f2-392c-8b5d-6b0bcae9b8b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <6.1.196"
+    },
+    {
+      "id": "9ea2427a-1238-3771-a1b8-41daeebee862",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <6.6.166"
+    },
+    {
+      "id": "a820beb4-3def-3982-97ef-5d9059129fce",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "b4b1a7ab-99d7-39ec-b83f-f0396db7e788",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <d6d8beec4e43f033d31d5f694cbbb79fdd3be36f"
+    },
+    {
+      "id": "bcbc54ef-7b5b-3cb9-9e8f-8997be393715",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <d7902932e8c203c0eff50e61ed3cd2f2063bb01d"
+    },
+    {
+      "id": "bf18274b-d4d5-34dc-971a-97893b8e5730",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "c3d1fc52-52ca-3e97-a722-3ee688e243d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <b0d01749c1aa06371d76e21a91f53dc38f4103ea"
+    },
+    {
+      "id": "d50b3cf1-3f30-32c8-bf32-10022a5ce981",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <6.12.123"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "3538cc9f-ca60-381b-a932-7dfc0d70eb67",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

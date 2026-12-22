@@ -1,0 +1,249 @@
+{
+  "id": "EUVD-2026-164142",
+  "enisaUuid": "38777b30-9299-33e8-b95e-dfee7688a567",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: xhci: Fix ep0 maxpacket update on enabled slots\n\nA slot in Enabled state has uninitialized output contexts;\nit doesn't need and cannot accept Evaluate Context command.\nAttempting the command only results in a (harmless) warning,\nobserved when core uses \"old scheme\" on a full-speed device:\n\n  WARN: invalid context state for evaluate context command.\n\nThis problem doesn't seem to have existed before ep0 update\nwas moved from urb_enqueue() to endpoint_reset(). USB core\ndoesn't use URBs before enable_device() or address_device(),\nbut it may call endpoint_reset() on ep0.\n\nA more serious bug has been identified by Sashiko review bot.\nTransaction Error of Address Device may cause the slot to be\nreallocated and left in Enabled state, but the input context\nis (needlessly) regenerated before actually being needed by\nthe next Address Device. xhci_check_ep0_maxpacket() corrupts\nthis context by copying uninitialized ep0 output context.\n\nThis matters when core resets a device and doesn't reallocate\nudev after address_device() errors. Some HCs reject the next\nAddress Device with Parameter Error, some break. ASMedia HCs\nwrite a Setup Stage TRB to the event ring and stop working:\n\n  ERROR unknown event type 2\n  INFO: task usbreset:4071 blocked for more than 122 seconds.\n\nThis exact case is a relatively recent regression, but even\nif xhci_setup_device() didn't regenerate the input context\non Transaction Error, next iteration could regenerate it and\nkeep it there when command timeout leaves the slot Enabled.\n\nWe can kill both bugs with one stone by checking slot state.\nIf it's Enabled, do nothing and let next xhci_setup_device()\nconfigure ep0 later. It will actually ignore the packet size\nrequested by core, but its defaults match core expectations\nat the time of address_device() and enable_device() calls.",
+  "datePublished": "Dec 22, 2026, 1:46:12 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:12 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d89fed0868603831adb37359378ef865b0304b9a",
+    "https://git.kernel.org/stable/c/31ef7c331070b3f4d4b9836ee299f1a8d37cce21",
+    "https://git.kernel.org/stable/c/2dbb43c83e9a52a03112dc11652d33ec98f6a257",
+    "https://git.kernel.org/stable/c/e214556a001aa4c5b4e6597acb20a3007e6a763d"
+  ],
+  "aliases": [
+    "CVE-2026-156733"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00cd28c8-325a-3b0e-9433-7310bcfb7da2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0f0654318e25b2c185e245ba4a591e42fabb5e59"
+    },
+    {
+      "id": "248e1b07-3186-31eb-9979-67db119e403b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.8"
+    },
+    {
+      "id": "295b8bc3-3fa4-3c70-9670-fe536b388741",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6b99de301d78e1f5249e57ef2c32e1dec3df2bb1"
+    },
+    {
+      "id": "34dba1e8-9530-3a7b-9397-ccf92637a367",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "365ef7c4277fdd781a695c3553fa157d622d805d"
+    },
+    {
+      "id": "38359a19-610f-3bc3-a64b-144347e2006f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "3bce13ef-6826-3d9d-aaef-85ab1cb6b67f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e34900f46cd69b2859b9894275415134a0988d9d <e214556a001aa4c5b4e6597acb20a3007e6a763d"
+    },
+    {
+      "id": "3f5ad52f-382c-3d0b-8f5b-d618a2f8f1d6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e34900f46cd69b2859b9894275415134a0988d9d <2dbb43c83e9a52a03112dc11652d33ec98f6a257"
+    },
+    {
+      "id": "4b459d49-3f96-386b-ac1a-1753784b445b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.4.283 <5.5"
+    },
+    {
+      "id": "66af1f7d-4bb9-383b-aae4-d4bf1e0a8e53",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.19.321 <4.20"
+    },
+    {
+      "id": "6afdfe47-cf0f-35ed-8829-656df574f14e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "6e34148e-8ea1-3f0f-b200-3a2de4a8d0c3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a57b0ebabe6862dce0a2e0f13e17941ad72fc56b"
+    },
+    {
+      "id": "737af641-f8d3-3efa-8e30-ce9d2a3e126d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a87f77a0-e464-3b55-9751-d4a7f3be2755",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e34900f46cd69b2859b9894275415134a0988d9d <d89fed0868603831adb37359378ef865b0304b9a"
+    },
+    {
+      "id": "b9603a57-cd1a-3bb9-8a4d-26d02b24e062",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10.225 <5.11"
+    },
+    {
+      "id": "bf7c1217-09cb-3d9f-8ce2-fabc099097f9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "e34900f46cd69b2859b9894275415134a0988d9d <31ef7c331070b3f4d4b9836ee299f1a8d37cce21"
+    },
+    {
+      "id": "ca1f4432-2c31-36e4-bb41-c72fce20ff2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5ad898ae82412f8a689d59829804bff2999dd0ea"
+    },
+    {
+      "id": "cd17389c-39de-3ef6-9770-678216eddeb4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ef0a0e616b2789bb804a0ce5e161db03170a85b6"
+    },
+    {
+      "id": "e9a78c99-08a2-3ac8-9a15-88b848fa05b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.48 <6.7"
+    },
+    {
+      "id": "f2848d74-ca3b-34c3-b860-1e3543aa0def",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "f9db037e-071f-3295-ad17-3b64fbf95b8b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "fbe93305-0c34-33e3-9184-35f3eafb54ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.166 <5.16"
+    },
+    {
+      "id": "feff9131-b4c9-37ad-ba13-62144ec6bd4f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.107 <6.2"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "2ec948a9-ba26-3ee0-bdfe-fdebb942da9a",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

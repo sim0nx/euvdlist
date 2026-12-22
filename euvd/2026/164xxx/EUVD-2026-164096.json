@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-164096",
+  "enisaUuid": "e419dca0-cdbd-36d2-b510-457565d946b9",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/sched: act_gate: bound the cycle time and start time arithmetic\n\nThe issue:\nTCA_GATE_BASE_TIME and TCA_GATE_CYCLE_TIME are u64 attributes read into a\nsigned ktime_t; a value above S64_MAX turns negative and the cycle\narithmetic wraps instead of saturating.\n\nWith base_time = 1 and cycle_time = 0xffffffffffffffff the start time\ncomes out as 0: the timer is armed in the past and every expiry recomputes\nit, so the softirq never finishes.  Neither attribute has ever been\nbounded, so one request stalls a CPU on any kernel that has the action.\n\nReported by syzbot and independently by shaos; the request below\nreproduces the stall.\n\nThe Fix:\nCap base_time and cycle_time at KTIME_MAX in the policy.  Both keep NLA_U64\nand 0 stays accepted (a 0 cycle time derives from the entries); the _EXT\nattribute does not drive the timer and stays unbounded.\n\nWork out the part of the cycle still ahead of now and add it with\nktime_add_safe(), so an unrepresentable expiry saturates instead of\nwrapping into the past.  gate_timer_func() reuses that helper, stores the\nboundary it computes, and restarts the walk at the first entry.\n\nConditions to recreate the bug:\nCONFIG_NET_ACT_GATE=y.  The action can also be created from a filter,\nwhere the only capability check is netns-scoped, so a user namespace of\nits own is enough:\n\n  unshare -Urn\n  ip link set lo up\n  tc qdisc add dev lo clsact\n  tc filter add dev lo ingress matchall action gate base-time 1 \\\n      cycle-time -1 sched-entry close 1000000\n\niproute2 parses the attribute as a signed 64-bit value, so -1 reaches the\nkernel as 0xffffffffffffffff.  The raw RTM_NEWACTION path also tests\nnetlink_capable() against the init ns; the reproducer writes those values.\n\nThe send never returns and the CPU stays in the timer softirq.  With\nsoftlockup_panic=1 and watchdog_thresh=5 the kernel reports\n\n  watchdog: BUG: soft lockup - CPU#0 stuck for 13s! [poc:832]\n\nwith tcf_gate_init() on the stack; on the fixed kernel both requests are\nrefused.",
+  "datePublished": "Dec 22, 2026, 1:45:47 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:47 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/06f0ea2123b1d70cfb347caeec318ad2adab092d",
+    "https://git.kernel.org/stable/c/69061cabc509134c52402e07b2c1285a21d1ec32",
+    "https://git.kernel.org/stable/c/f6a8d11e187c6297b46b96c802011ed9ae04f2c1",
+    "https://git.kernel.org/stable/c/a1ce5639ccb6bd8c23d4973793f806654be7509b",
+    "https://git.kernel.org/stable/c/a91c0563d2941ad8bd8efcabb549863e392d3b27",
+    "https://git.kernel.org/stable/c/836cbd7b947f195b65c8818b7d9c24da6657cb9d"
+  ],
+  "aliases": [
+    "CVE-2026-146375"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0475d2e8-57fa-3a47-a42e-b50ad68239ca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <69061cabc509134c52402e07b2c1285a21d1ec32"
+    },
+    {
+      "id": "06f9ff58-c29b-383a-870b-e0535e30987f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <06f0ea2123b1d70cfb347caeec318ad2adab092d"
+    },
+    {
+      "id": "389883dc-9838-3d52-b1d0-3e913a1f8d06",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "45d567bd-0b75-39fe-8780-2787ce151e52",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "4ab20519-5e83-3136-885f-eb20b84848b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <a91c0563d2941ad8bd8efcabb549863e392d3b27"
+    },
+    {
+      "id": "6f5cdc2b-6516-3acc-a028-a491b54ffa51",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "800c0175-f0b5-3379-98de-c83dc3201668",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <f6a8d11e187c6297b46b96c802011ed9ae04f2c1"
+    },
+    {
+      "id": "859a956e-53f5-36ec-8234-0b38052b61e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "95da7454-0216-33ff-970e-08ff6e1d435e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "9f440b8e-e2ce-3450-8ceb-9a4f4cbb98d0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.8"
+    },
+    {
+      "id": "d4157f0b-82e2-34ef-a5ac-85b99a12415a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <836cbd7b947f195b65c8818b7d9c24da6657cb9d"
+    },
+    {
+      "id": "f0574c50-44fc-3a79-b245-08107a9ed948",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a51c328df3106663879645680609eb49b3ff6444 <a1ce5639ccb6bd8c23d4973793f806654be7509b"
+    },
+    {
+      "id": "f7c3c5dd-70ca-30c0-85ae-878d8c835f26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "f95606d5-6f52-33d9-9c4d-d8b88c2746ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "53c914ba-fbaf-310b-9056-2729abd5e9e1",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-164349",
+  "enisaUuid": "ceff4b25-e2a3-3b5c-ac5b-c6f5118473d3",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nASoC: meson: gx-formatter: change stream lock from mutex to spinlock\n\nCurrently a mutex is being used in 'struct gx_stream' to serialize\naccess to structure data. This was inherited from the AXG design. An\nimportant difference though is that in axg-card dai_links are nonatomic\nso callback functions like 'trigger' are allowed to sleep. In GX instead\ndai_links are atomic.\n\nFor example, starting playback from userspace with\n'CONFIG_DEBUG_ATOMIC_SLEEP=y' results in a warning message like:\n\n[ ] BUG: sleeping function called from invalid context at kernel/locking/mutex.c:316\n[ ] in_atomic(): 1, irqs_disabled(): 1, non_block: 0, pid: 272, name: speaker-test\n[ ] preempt_count: 1, expected: 0\n\ndue to the following call stack:\n\nsnd_pcm_do_start (called with spinlock taken)\n  dpcm_fe_dai_trigger\n    dpcm_fe_dai_do_trigger\n      dpcm_dai_trigger_fe_be\n        dpcm_be_dai_trigger\n          soc_pcm_trigger\n            snd_soc_pcm_dai_trigger\n              soc_dai_trigger\n                aiu_encoder_i2s_trigger\n                  gx_stream_start (takes 'ts->lock')\n\nFix this by changing the lock type from mutex to spinlock. This is safe\non GX platform because all formatters' functions only perform MMIO regmap\ncalls that do not sleep.\n\n'spin_lock_irqsave' is used in 'gx_stream_start'/'gx_stream_stop' because\ntrigger runs with IRQs already disabled and stop can also run in IRQ\ncontext (e.g. in case of XRUN while executing 'aiu_fifo_isr').\n'spin_lock_irq' is instead used in 'gx_formatter_attach'/\n'gx_formatter_detach' in order to prevent IRQs on the same CPU that might\nend up calling 'gx_stream_stop' and therefore deadlock.\n\nWhile at this also improve 'gx_formatter_detach()' by moving\n'gx_formatter_disable()' under the spinlock guard. This makes it symmetric\nto 'gx_formatter_attach()' and ensures that the prepare/enable/disable\nformatter callbacks are called with spinlock held.",
+  "datePublished": "Dec 22, 2026, 1:48:01 PM",
+  "dateUpdated": "Dec 22, 2026, 1:48:01 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f5c9ff7d05fe6d38237ff8e000db8aa602bd1d46",
+    "https://git.kernel.org/stable/c/0bd345a04dc4e74fdd610464506706df0a46ff8a"
+  ],
+  "aliases": [
+    "CVE-2026-157522"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03a2bebc-95f5-39d1-b815-9cd7bbc05b94",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a295be8d6210ab6a6ec9710b5b146cba34f36c6f <f5c9ff7d05fe6d38237ff8e000db8aa602bd1d46"
+    },
+    {
+      "id": "36b429f7-2862-345d-bf64-f18a7ca12908",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "75005965-e517-3f88-8ea0-0ed30f364942",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7b24f3eb-2ad7-36f4-88fa-d4d49fc36ad9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "a295be8d6210ab6a6ec9710b5b146cba34f36c6f <0bd345a04dc4e74fdd610464506706df0a46ff8a"
+    },
+    {
+      "id": "8b7ad9f2-fffd-31f4-9b16-9526bc12b85f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a77d4019-442a-3243-9a22-b226a4006d75",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.3"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "30c2a3c1-ff23-3252-bfb1-a664d0f8cf38",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-164092",
+  "enisaUuid": "acd5664a-5da8-3d4f-a00c-8e13598366a3",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: ethernet: mtk_eth_soc: reset dma_addr for every RX\n\nmtk_poll_rx() keeps one dma_addr_t across the whole poll loop and only\nrefreshes it when a replacement buffer was mapped for the descriptor\nbeing processed.  The paths that jump straight to release_desc (no\nnetdev for the source port, MTK_RESETTING set, or a refill allocation\nfailure) re-arm the descriptor with the buffer it still holds.  The\naddress written back must therefore come from the descriptor's own\nrxd2, and the release path relies on dma_addr being DMA_MAPPING_ERROR\nto select those bits.\n\nThe declaration was moved to function scope and initialised to\nDMA_MAPPING_ERROR by commit e10a35abb3da (\"net: ethernet: mtk_eth_soc:\nfix uninitialized variable\"), which also added the first check for\nthat sentinel on the release path.  The check was later replaced with\nthe FIELD_GET(rxd2) fallback below by commit 6e0490fc36cd (\"net:\nethernet: mtk_eth_soc: fix SER panic with 4GB+ RAM\").  Because the\nsentinel is\nonly still true before the first successful mapping in a poll, that\nfallback has only ever been taken before that point.  From the\nsecond iteration on, the previous descriptor's high address bits are\ncombined with the current descriptor's low bits in rxd1.  With\nMTK_36BIT_DMA and DRAM above 4 GiB the hardware then DMAs the next\nframe into kernel memory the driver does not own, silently corrupting\nit, and the driver passes the stale contents of the untouched buffer up\nthe stack.  mtk_rx_clean() unmaps the same mismatched address during a\nSER, which is the panic that commit was fixing.\n\nEugene Markus reports that on an MT7988 board with 8 GiB of RAM,\nmisdirected frames corrupted page-cache and page-table pages.\n\nReset dma_addr to DMA_MAPPING_ERROR at the start of every iteration,\nso a descriptor that is released without a new mapping keeps its own\naddress bits.\n\nThis change depends on the FIELD_GET(rxd2) fallback, so that commit or\nits stable backport has to be present: on a tree without it the\nrelease path would clear the high bits instead of preserving them.",
+  "datePublished": "Dec 22, 2026, 1:45:45 PM",
+  "dateUpdated": "Dec 22, 2026, 1:45:45 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f7e37c50833ec67c2c37dadcc390bd2f3fe4e20d",
+    "https://git.kernel.org/stable/c/a3097350181a2dcfe37311c001b1a712b58ba7b5",
+    "https://git.kernel.org/stable/c/54734c47698f4abe100e4bd91e2dd224d93e4bee",
+    "https://git.kernel.org/stable/c/62a62abea3150f4ada4bda942e5b520a3c54dad1"
+  ],
+  "aliases": [
+    "CVE-2026-146371"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "304fec8b-80df-368a-9318-cbdc1dbe135b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "49f9ce52-e41c-3258-898c-8aa421dc3484",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2d75891ebc09ba9cf30697dfd54497ef0220308f <f7e37c50833ec67c2c37dadcc390bd2f3fe4e20d"
+    },
+    {
+      "id": "738f93f1-5d04-3f7c-9f04-a3e23b6ac49c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2d75891ebc09ba9cf30697dfd54497ef0220308f <a3097350181a2dcfe37311c001b1a712b58ba7b5"
+    },
+    {
+      "id": "a506bbac-c0b1-385f-bf54-4259d6f9c7ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "add7c87a-18b3-303f-868e-8d7f12e81bf4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "b235dee8-0a93-3878-9eb4-43de204072a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c7c756e8-cd31-3d8a-9f46-593ca620abe2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "cd7513ab-ca39-3f17-b7b1-5cdc4286bb30",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2d75891ebc09ba9cf30697dfd54497ef0220308f <54734c47698f4abe100e4bd91e2dd224d93e4bee"
+    },
+    {
+      "id": "d97af7f3-dd67-3d68-83bb-0886da767cd7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2d75891ebc09ba9cf30697dfd54497ef0220308f <62a62abea3150f4ada4bda942e5b520a3c54dad1"
+    },
+    {
+      "id": "dc77df84-35d6-378d-82f6-a93a31b897ce",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "712a369e-b7c3-3e13-86f7-d73b099ba5fd",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

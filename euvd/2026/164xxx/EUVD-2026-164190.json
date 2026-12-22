@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-164190",
+  "enisaUuid": "e0bfae4a-87fb-3488-bf02-e8594f3f2cd6",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/xe/vm: restore userptr invalidations on VMA op unwind\n\nWhen xe_vma_op_commit() commits DRM_GPUVA_OP_UNMAP or\nDRM_GPUVA_OP_REMAP, prep_vma_destroy() sets XE_VMA_DESTROYED while the\nold VMA's GPU page tables remain live. If a subsequent step fails and\nunwinds (for example splitting a userptr VMA where new_vma() fails, or a\nlater op in an array of binds failing), a concurrent MMU notifier\ninvalidation is lost on non-fault-mode VMs:\n\n  CPU0 (VM_BIND / MADVISE)            CPU1 (MMU notifier)\n  ------------------------            -------------------\n  down_write(&vm->lock)\n  xe_vma_op_commit()\n    prep_vma_destroy(vma)\n      flags |= XE_VMA_DESTROYED\n  ...\n  /* later step fails */\n                                      xe_vma_userptr_invalidate_start()\n                                        down_write(&notifier_lock)\n                                        mmu_interval_set_seq()\n                                        /* XE_VMA_DESTROYED set: skips\n                                         * vm->userptr.invalidated\n                                         */\n                                        drm_gpusvm_unmap_pages()\n                                        up_write(&notifier_lock)\n  xe_vma_op_unwind()\n    flags &= ~XE_VMA_DESTROYED\n    xe_vm_insert_vma(vm, vma)\n  up_write(&vm->lock)\n\nOnce vm->lock is dropped, the VMA remains in the VM with live GPU PTEs\npointing at unmapped pages, while neither exec nor the rebind worker\nknows to repin and rebind it.\n\nAdd unprep_vma_destroy() to check xe_vma_userptr_check_repin() while\nclearing XE_VMA_DESTROYED under the notifier lock and queue invalidated\nnon-fault-mode userptr VMAs onto vm->userptr.invalidated.\n\n(cherry picked from commit a26465d2077e8a92e1bda9823e2957d8bf10a9d9)",
+  "datePublished": "Dec 22, 2026, 1:46:33 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:33 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/3dc04aec6b572fa9ef71598502cf6378388833ba",
+    "https://git.kernel.org/stable/c/0722e753db2eaa99fb439347b39edcc602eccb1a",
+    "https://git.kernel.org/stable/c/9f2f8677e35a3542cb35270fefffc4742a65f056"
+  ],
+  "aliases": [
+    "CVE-2026-157363"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3162d464-3d70-3124-80c3-eb155e7b89b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "59ecbff5-6834-394f-bf8c-d868633efe8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "5c080200-82d8-30b4-b153-b26f738e2ac4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b06d47be7c83165d3b3e45e1d5f9520b79c7f5cc <3dc04aec6b572fa9ef71598502cf6378388833ba"
+    },
+    {
+      "id": "61bc1cce-eeb8-36cf-89c3-b4afe6bb3533",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b06d47be7c83165d3b3e45e1d5f9520b79c7f5cc <0722e753db2eaa99fb439347b39edcc602eccb1a"
+    },
+    {
+      "id": "639de7fd-edf1-353d-bb34-ce234e1b3b43",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b06d47be7c83165d3b3e45e1d5f9520b79c7f5cc <9f2f8677e35a3542cb35270fefffc4742a65f056"
+    },
+    {
+      "id": "98ce6242-a83b-3caf-bdb9-fea751937b37",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "c4e72c11-1cd6-3543-ae80-8c7d7bd1d3cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.8"
+    },
+    {
+      "id": "c74f3756-9b57-3c46-8964-41cbbf947e8a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "dbae47b2-e27c-3e79-97a6-3bb2f9b75060",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

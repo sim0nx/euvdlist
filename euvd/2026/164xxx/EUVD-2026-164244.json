@@ -1,0 +1,128 @@
+{
+  "id": "EUVD-2026-164244",
+  "enisaUuid": "53f2f4cd-2f09-3223-8e88-d8a1f0740853",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndma-buf/dma-fence: Prevent misordering for error checks\n\nMany users of dma_fence do things like:\n\n// Thread A\ndma_fence_set_error(f, -EINVAL);\ndma_fence_signal(f); // <- test_and_set_bit() orders against the above.\n\n// Thread B\nif (dma_fence_is_signaled(f)) // <- Does test_bit(), no ordering.\n\tpr_info(\"err: %i\\n\", f->error); // <- Can be loaded first.\n\nThere is no memory ordering between reading of the signaled-bit and\nreading of the error code. This can result in outdated, wrong error\ncodes being evaluated by the user. That's a significant bug when we\nconsider that fences' purpose is to propagate the state of jobs running\non hardware.\n\ndma_fence_get_status() does take the fence lock, presumably to ensure\nordering, but it is broken, too, because the read misordering can simply\nhappen within the critical section.\n\nIt's not entirely clear since when this bug exists, but at least since\ndma_fence_get_status() was added, which is why its birth commit is\nmarked as the Fixes commit here.\n\nEnsure ordering for everyone evaluating the error code centrally by\nusing test_bit_acquire() in dma_fence_test_signaled_flag().",
+  "datePublished": "Dec 22, 2026, 1:47:03 PM",
+  "dateUpdated": "Dec 22, 2026, 1:47:03 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/fc9e0070558f504a6152b8283942ace7d1301b3c",
+    "https://git.kernel.org/stable/c/75e6120dc82782f89cafd2abdbdedeefccb410ff",
+    "https://git.kernel.org/stable/c/878c885830ef004a32e8974c4d1ae14e2ea30c5a"
+  ],
+  "aliases": [
+    "CVE-2026-157417"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0b34b8e6-65e3-3089-a30a-32f7db4ea961",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d6c99f4bf093a58d3ab47caaec74b81f18bc4e3f <75e6120dc82782f89cafd2abdbdedeefccb410ff"
+    },
+    {
+      "id": "10059f7f-0cb2-37cf-8cc1-c61b147a39a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.11"
+    },
+    {
+      "id": "342b4318-6704-3b3b-9785-7e61935addca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.9.68 <4.10"
+    },
+    {
+      "id": "3f43eee1-0afa-3330-a416-3fd4e4d4f37c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "4b607dcc-0ca7-3841-869b-8f35aefb6452",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d6c99f4bf093a58d3ab47caaec74b81f18bc4e3f <878c885830ef004a32e8974c4d1ae14e2ea30c5a"
+    },
+    {
+      "id": "537cefe3-ba84-39c6-b584-075e51602595",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "5622eba5-eebc-314f-9ff7-591abd34ed82",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d3b029a44e14f5226fd9b410a0a70eb9b7ed6beb"
+    },
+    {
+      "id": "7974b290-a6f3-3c81-8777-61799caabee9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "90277712-de9e-3d93-8718-dba1920776eb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c23440a6-7768-304a-bddb-9c759e64c094",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d6c99f4bf093a58d3ab47caaec74b81f18bc4e3f <fc9e0070558f504a6152b8283942ace7d1301b3c"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "29a0da34-b1a2-3c11-ad45-ecb98b9bb205",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

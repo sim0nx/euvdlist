@@ -1,0 +1,128 @@
+{
+  "id": "EUVD-2026-164234",
+  "enisaUuid": "5f137bad-8c4f-3c71-b7ae-ff548c304f05",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngpiolib: let the character device free its IRQs first on chip removal\n\ngpiochip_remove() force-frees the remaining IRQs, removes the irqchip,\nand only then calls the notifier on which the character device frees\nits IRQs. It may then free an IRQ it no longer owns, after its mapping\nwas disposed of and the number reused, or from a release racing\ngpiod_free_irqs() and gpiochip_irqchip_remove(). free_irq() then warns\n\"Trying to free already-free IRQ\" or uses a disposed descriptor.\n\nHerve Codina first proposed calling the notifier earlier [1]. Call it\nafter the chip pointer is cleared and SRCU synchronized, when no ioctl\ncan request IRQs, then free the rest. The release paths now free their\nIRQs before unregistering, under the lock the callback takes\n(config_mutex, or a new mutex for v1 line events). Initialise\nconfig_mutex on allocation: linereq_free() takes it, also on\nlinereq_create()'s error returns.\n\nIRQs left requested by in-kernel users are now freed after the chip\npointer is cleared, when gpiod_*() calls fail.\n\nReproduced with a test chip on the hierarchical irqchip: both races\nwarned in 30 of 30 cycles; with this change, none.",
+  "datePublished": "Dec 22, 2026, 1:46:57 PM",
+  "dateUpdated": "Dec 22, 2026, 1:46:57 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/eb2e2b721827fd450b7ee68c50aa583eea608106",
+    "https://git.kernel.org/stable/c/a8a1b86c498da4b070b75d7c1f0c3b1f0d49a7a5",
+    "https://git.kernel.org/stable/c/93552fdc4a400ed2742f57502c42439a4b7da293"
+  ],
+  "aliases": [
+    "CVE-2026-157407"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "094db1b4-349e-34b3-998b-c0f7c0a8671c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "1933ae98-879f-3943-a4c6-f5f48deff12c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "3a16adc0-1763-331e-8037-d6416ea2bed7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "3a173508-b291-35e8-9249-08b04ae00d9d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "3fa2c7c4-60c0-39f4-99dc-045931995019",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ec8b6f55b98146c41dcf15e8189eb43291e35e89 <a8a1b86c498da4b070b75d7c1f0c3b1f0d49a7a5"
+    },
+    {
+      "id": "8b012b2a-42b3-36cb-a318-0503581d1b50",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ec8b6f55b98146c41dcf15e8189eb43291e35e89 <eb2e2b721827fd450b7ee68c50aa583eea608106"
+    },
+    {
+      "id": "8ce86c2d-e01b-31fd-b13b-7daa5538a439",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ec8b6f55b98146c41dcf15e8189eb43291e35e89 <93552fdc4a400ed2742f57502c42439a4b7da293"
+    },
+    {
+      "id": "f6b12a07-977d-31d6-b46d-33aa69c5709c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "f8d47232-4afd-3816-a3b2-586ba795c6d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.5 <6.13"
+    },
+    {
+      "id": "fc0cee5c-8932-3c28-a2a8-14e218798ae8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3946e07552de0cd6ea996fb11998ed1ecd67220d"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "495f380d-d1a4-3f63-b01e-f6df88e5220b",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
