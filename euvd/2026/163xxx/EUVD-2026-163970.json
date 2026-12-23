@@ -3,7 +3,7 @@
   "enisaUuid": "dd252986-8e38-3a96-add1-b9c4ed253013",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdgpu: switch vm->tlb_seq to dma_fence_chain handling v4\n\nThe vm->tlb_seq handling for per VMID based TLB invalidation was always\nrather fragile and relied on grabbing the dma_fence spinlock to make sure\nthat callbacks executed in the right order. Otherwise it could happen that\ndifferent callbacks raced with each other (e.g. callback 1 starting\nworker while callback 2 incremented the sequence which is read by\nworker).\n\nAlan now pointed out that even this doesn't work correctly because\ndifferent PTDE/PTE updates might use different locks and their signaling\nis not necessarily in the same order and on the same GPU.\n\nDitch the whole approach and drop the callback, instead use a\ndma_fence_chain to track all PDE/PTE updates and just iterate over them\nto get the last completed one when asked. Also make sure that PDE updates\nuse the same path as PTE updates for consistency.\n\nThis not only fixes rare GPU page faults in the kernel queues but also\npotentially issues with the user queues should a PDE update make a TLB\ninvalidation necessary.\n\nv2: also handle the case where the chain head is already signaled as\n    pointed out by Alan.\nv3: keep stub fence and add NULL pointer check for CPU update\nv4: fix memory leak in amdgpu_vm_update_pdes and improve GC.\n\n(cherry picked from commit d4ff70871a0040681ae577f1a617d54a18cd152c)",
   "datePublished": "Dec 22, 2026, 1:44:37 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:37 PM",
+  "dateUpdated": "Dec 23, 2026, 5:17:24 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c59b0a0e858292043a357e66c238e8a8d15afdfa",
@@ -17,24 +17,24 @@
   "epss": 0.0,
   "enisaIdProduct": [
     {
-      "id": "00a2de9f-ad62-3873-abd3-821d70dbc144",
+      "id": "4cb899b0-6b7b-3f8c-9112-e7d85828933d",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "0 <7.3.10"
+      "product_version": "patch: 0"
     },
     {
-      "id": "47653faf-d48e-324e-8a56-84dc46f286fe",
+      "id": "7ef963b7-7e01-332f-8153-34a06baa2606",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <512bf5c2e57d4b4a139fdc3ab055e069630ac897"
+      "product_version": "5255e146c99a677d4d55fdb988544bd20c539a0b <512bf5c2e57d4b4a139fdc3ab055e069630ac897"
     },
     {
       "id": "872a151a-61d0-3da6-b6aa-9e3b2bba3e0f",
@@ -47,14 +47,14 @@
       "product_version": "patch: 7.3.10"
     },
     {
-      "id": "b568d849-620b-38fa-adb7-8a3bd7802bed",
+      "id": "88fee3f1-9b2a-3d5b-9fcd-eb62af426a5c",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <c59b0a0e858292043a357e66c238e8a8d15afdfa"
+      "product_version": "5255e146c99a677d4d55fdb988544bd20c539a0b <c59b0a0e858292043a357e66c238e8a8d15afdfa"
     },
     {
       "id": "b5fdc44b-a405-3101-9536-a222fb715602",
@@ -65,6 +65,16 @@
         }
       },
       "product_version": "patch: 7.4"
+    },
+    {
+      "id": "f41c47dc-785f-3996-897e-f8e735286532",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
     }
   ],
   "enisaIdVendor": [
