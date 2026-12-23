@@ -3,8 +3,10 @@
   "enisaUuid": "a3563b5f-5a5e-31b7-80fc-13aaf36ec94d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmedia: videobuf2: publish buffers in bufs_bitmap under mmap_lock\n\nvb2_mmap() only takes q->mmap_lock, not the main queue lock (q->lock).\nTo keep vb2_mmap() safe, newly allocated buffers must not become visible\nin vb2_get_buffer() until they are fully initialized and q->mmap_lock is\nheld.\n\nCommit a286b0837e13 (\"media: core: Add bitmap manage bufs array entries\")\nstarted setting q->bufs_bitmap inside __vb2_queue_alloc() before buffer\nmemory is allocated and without holding q->mmap_lock. As a result:\n\n- A concurrent mmap() can find a half-initialized buffer, and if buffer\n  allocation or .buf_init() fails, __vb2_queue_alloc() frees that buffer\n  without holding q->mmap_lock, causing a use-after-free in vb2_mmap().\n- If fewer buffers are allocated than requested, they are already\n  counted as active in q->bufs_bitmap before .queue_setup() checks\n  whether the smaller count is acceptable.\n\nFix this by keeping new buffers only in q->bufs[] during allocation and\nsetting their bits in q->bufs_bitmap under q->mmap_lock once allocation\nand .queue_setup() succeed, and let __vb2_queue_free() read q->bufs[]\ndirectly when cleaning up unexposed buffers.",
   "datePublished": "Dec 22, 2026, 1:45:29 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:29 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 23, 2026, 5:21:12 AM",
+  "baseScore": 7.8,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/a91d60d1dd521b905130b7d9a1cc1c2a581c02d3",
     "https://git.kernel.org/stable/c/7bfb037c6e65ba090e90418890784ad7a2c8fd92",

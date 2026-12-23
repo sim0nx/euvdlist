@@ -3,8 +3,10 @@
   "enisaUuid": "b1951321-a338-3994-ba94-2bd6cb5edb40",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\npmdomain: core: Wait for device link removals before dropping genpd->dev\n\ngenpd->dev is embedded in struct generic_pm_domain and its release\nfunction is empty, so providers free the containing genpd with a plain\nkfree() once of_genpd_remove_last() returns, ignoring its refcount.\n\nSince genpd->dev is registered on the genpd provider bus, fw_devlink\ncreates device links to it, and those are torn down asynchronously.\nNothing made genpd_remove() wait for those teardowns, so the provider\ncould free the memory backing genpd->dev while the queued workers still\nused it.\n\nThis is reachable at boot on qrb2210, where the firmware rejects PC mode\nand psci_cpuidle_domain_probe() removes all the CPU PM domains before\nreturning -EPROBE_DEFER. The bug is asymptomatic on defconfig, but shows\nup when enabling KASAN or INIT_ON_FREE_DEFAULT_ON. In some builds, it\ncauses the kernel to crash a few hundred ms into the boot.\n\nCall device_link_wait_removal() before dropping the final reference. All\nlink removal work is queued from device_del(), via\ndevice_links_driver_cleanup() and device_links_purge(), which precedes\ngenpd_free_data(), and flush_workqueue() waits for it to complete.",
   "datePublished": "Dec 22, 2026, 1:45:01 PM",
-  "dateUpdated": "Dec 22, 2026, 1:45:01 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 23, 2026, 5:20:56 AM",
+  "baseScore": 7.4,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
   "references": [
     "https://git.kernel.org/stable/c/f4191d4b022c8d0acaf061ed2005cacf7ae17b7e",
     "https://git.kernel.org/stable/c/5dd81b4cdc513860086d7c3bf5f9875595d812ff",
