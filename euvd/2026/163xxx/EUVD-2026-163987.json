@@ -3,9 +3,10 @@
   "enisaUuid": "37807472-7a8a-3a50-a5c7-393e02632b32",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: smbdirect: use separate cqes for MR registration and invalidation\n\nsmbdirect_connection_register_mr_io() posts a signaled IB_WR_REG_MR\nwith mr->cqe.done = smbdirect_connection_mr_io_register_done, and\nsmbdirect_connection_deregister_mr_io() reused the same mr->cqe for\nIB_WR_LOCAL_INV, overwriting cqe.done with\nsmbdirect_connection_mr_io_local_inv_done.\n\nIf the deregistration happens before the REG_MR completion was\npolled, that completion already ran local_inv_done(): it set the mr\nto SMBDIRECT_MR_INVALIDATED and completed invalidate_done too early,\nso the mr went back to SMBDIRECT_MR_READY (and ready.count++) while\nthe LOCAL_INV was still outstanding. Its real completion later set the\nalready reused mr to SMBDIRECT_MR_INVALIDATED again, leaving\nready.count counting mrs that are no longer READY, which can make\nsmbdirect_connection_get_mr_io() spin forever.\n\nRename mr->cqe to mr->reg_cqe and add a separate mr->inv_cqe for the\nLOCAL_INV.",
   "datePublished": "Dec 22, 2026, 1:44:47 PM",
-  "dateUpdated": "Dec 22, 2026, 1:44:47 PM",
+  "dateUpdated": "Dec 23, 2026, 9:50:56 AM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/21018ee9420f8fcbf94afaeaeec7c5e9734424f3",
     "https://git.kernel.org/stable/c/9f4b6c8c6562445e32be87a4f877f8c64bb41130",
     "https://git.kernel.org/stable/c/108fabae9ab2430f29bc0510b158c92506f6331f"
   ],
@@ -47,6 +48,16 @@
       "product_version": "c7398583340a6d82b8bb7f7f21edcde27dc6a898 <9f4b6c8c6562445e32be87a4f877f8c64bb41130"
     },
     {
+      "id": "96bb837c-a2b9-3330-bc7e-596319669036",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c7398583340a6d82b8bb7f7f21edcde27dc6a898 <21018ee9420f8fcbf94afaeaeec7c5e9734424f3"
+    },
+    {
       "id": "982348ea-67e3-3736-9e72-2f2d0ad36354",
       "product": {
         "name": "Linux",
@@ -55,6 +66,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "bcb6f6bc-5ae3-3ef9-bbd5-ea1efa04f51f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
     },
     {
       "id": "c45b53ed-1540-387b-a18a-499137ff7fc3",
