@@ -1,0 +1,39 @@
+{
+  "id": "EUVD-2026-168979",
+  "enisaUuid": "af640389-e29d-3974-8f4d-67c573b37acd",
+  "description": "In the Bluetooth Classic L2CAP signaling code (subsys/bluetooth/host/classic/l2cap_br.c), bt_l2cap_br_echo_req() used the signaling channel's rtx_work as the Echo Request RTX timer (30 seconds). l2cap_br_disconnected() cancelled that work only when an Information Request was pending (L2CAP_FLAG_SIG_INFO_PENDING). An Echo Request outstanding at the time of ACL disconnection therefore left the delayable work queued in the kernel timeout queue. A Command Reject that echoed the Echo Request identifier also armed the same timer, through l2cap_br_reject_rsp() treating it as a reject for the signaling channel itself.\n\nWhen a new ACL connection reuses the same connection slot, bt_l2cap_br_connected() re-adds the fixed signaling channel, and l2cap_br_chan_add() calls k_work_init_delayable() on the still-queued rtx_work. It then re-arms that work for the Information Request. Re-initializing and re-inserting a timeout node that the kernel timeout queue still references corrupts the queue.\n\nA remote BR/EDR peer can trigger this when the local application has sent it an Echo Request with bt_l2cap_br_echo_req(). The peer withholds the Echo Response (or answers with a Command Reject), drops the link, and reconnects within the 30-second timeout. The result is corruption of a global kernel data structure, leading to a system hang or crash (denial of service). The fix gives the Echo Request its own identifier and echo_rtx_work, cancels that work whenever the signaling channel is disconnected, and handles a Command Reject for the Echo Request without disconnecting the signaling channel.",
+  "datePublished": "Dec 28, 2026, 7:46:39 PM",
+  "dateUpdated": "Dec 28, 2026, 7:46:39 PM",
+  "baseScore": 5.3,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+  "references": [
+    "https://github.com/zephyrproject-rtos/zephyr/commit/b93c1009e602d2d91390e7f0afddf9c2601a160a",
+    "https://github.com/zephyrproject-rtos/zephyr/security/advisories/GHSA-j899-h349-c956"
+  ],
+  "aliases": [
+    "CVE-2026-120025"
+  ],
+  "assigner": "zephyr",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "876c13b8-6dfd-3bf8-aa98-9068a617eb1a",
+      "product": {
+        "name": "Zephyr",
+        "vendor": {
+          "name": "zephyrproject-rtos"
+        }
+      },
+      "product_version": "4.2.0 <4.5.1"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "7a5c8b90-8033-3c79-b8ea-a0b360aaac10",
+      "vendor": {
+        "name": "zephyrproject"
+      }
+    }
+  ]
+}
