@@ -1,0 +1,129 @@
+{
+  "id": "EUVD-2026-169829",
+  "enisaUuid": "4cc2705a-a504-3479-a305-8c46db318453",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbacking-file: pass RWF_NOAPPEND to synchronous writes\n\npwritev2() with RWF_NOAPPEND ignores the offset and appends the data on\nan overlayfs or FUSE passthrough file that was opened with O_APPEND, and\nthe call still returns success. The flag must make the write go to the\ngiven offset even though the file is in append mode. Any user who can\nwrite to the file is affected, with the default mount options.\n\noverlayfs and FUSE passthrough forward the reads and writes on their\nfiles to a backing file on an underlying filesystem, through the helpers\nin fs/backing-file.c.\n\nThe flag works for the file that the user opened: kiocb_set_rw_flags()\nclears IOCB_APPEND in the write's kiocb. It also copies RWF_NOAPPEND\ninto ki_flags, as it does with every RWF_ flag.\n\noverlayfs and FUSE passthrough then pass the write on to the backing\nfile. They opened it with the open flags of the user's file, so it is in\nappend mode too.\n\nFor a synchronous write, do_backing_file_write_iter() calls\nvfs_iter_write(), which sets up a new kiocb for the backing file. That\nkiocb starts out with IOCB_APPEND set. vfs_iter_write() is only given\nthe flags of the user's kiocb that are in BACKING_IOCB_MASK, and\nRWF_NOAPPEND is not one of them. So nothing clears IOCB_APPEND again,\nand the data goes to the end of the file while the call returns success.\n\nAn asynchronous write reuses the flags of the user's kiocb and is not\naffected.\n\nReproduced by calling pwritev2() with RWF_NOAPPEND at offset 0, on an\noverlayfs file and on a FUSE passthrough file opened with O_APPEND: the\ndata was at the end of the file afterwards.\n\nFix this by adding RWF_NOAPPEND to BACKING_IOCB_MASK.",
+  "datePublished": "Dec 29, 2026, 3:29:45 PM",
+  "dateUpdated": "Dec 29, 2026, 3:29:45 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d5f589cae81e9d648906356920cee7d59c19cdc7",
+    "https://git.kernel.org/stable/c/dcd0f4b14395ad9a0e102d8da5d2765d17e43ed0",
+    "https://git.kernel.org/stable/c/a00454f04c77eed67b53a446fb8490d8fc3f2ae1",
+    "https://git.kernel.org/stable/c/afa735786a89bde4959db52f20e3579de54ec740"
+  ],
+  "aliases": [
+    "CVE-2026-161632"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "194be0d2-1ff3-3e2c-b354-16e7785ed684",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "73fa7547c70b32cc69685f79be31135797734eb6 <d5f589cae81e9d648906356920cee7d59c19cdc7"
+    },
+    {
+      "id": "2b629ae8-ba27-3bc1-a3d6-6b1671100346",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.120"
+    },
+    {
+      "id": "40f474ae-6985-3e29-b0c8-c04a18768c48",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "525a1e1c-c553-3af7-a255-688403fa21b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.66"
+    },
+    {
+      "id": "82d08fa3-ea45-3ce9-b8a9-95a55f0d5861",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.9"
+    },
+    {
+      "id": "831bef85-8a57-3961-8272-72f6eead0da8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d55c5c64-ce55-3d3b-8402-61c6087c539f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "73fa7547c70b32cc69685f79be31135797734eb6 <a00454f04c77eed67b53a446fb8490d8fc3f2ae1"
+    },
+    {
+      "id": "e3f49cb0-0623-37e2-86e4-b5e0573d90e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.7"
+    },
+    {
+      "id": "e3f78ce1-fc50-3499-b234-7b07fda3ed40",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "73fa7547c70b32cc69685f79be31135797734eb6 <dcd0f4b14395ad9a0e102d8da5d2765d17e43ed0"
+    },
+    {
+      "id": "f2111b53-df3a-3c09-8b9a-ee5fbbd587b4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "73fa7547c70b32cc69685f79be31135797734eb6 <afa735786a89bde4959db52f20e3579de54ec740"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "30b022e4-4bed-34ba-a03c-a1df825de36d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
