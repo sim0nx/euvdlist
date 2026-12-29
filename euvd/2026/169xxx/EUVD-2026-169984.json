@@ -1,0 +1,118 @@
+{
+  "id": "EUVD-2026-169984",
+  "enisaUuid": "f8209470-7e3d-3bb1-9795-7e22ca04bc07",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: smbdirect: don't warn about a status changed by a concurrent teardown\n\nsyzbot reported this warning:\n\n  expected[RESOLVE_ADDR_RUNNING] != DISCONNECTED first_error=-ERESTARTSYS local=127.0.0.1:51036 remote=127.0.0.1:445\n  WARNING: fs/smb/smbdirect/connect.c:307 at smbdirect_connect_rdma_event_handler+0x1e02/0x2820 fs/smb/smbdirect/connect.c:307, CPU#1: kworker/u8:7/198\n  Workqueue: rdma_cm cma_work_handler\n  Call Trace:\n   cma_cm_event_handler+0xac/0x2c0 drivers/infiniband/core/cma.c:2181\n   cma_work_handler+0x265/0x520 drivers/infiniband/core/cma.c:3040\n\nThe waiter in smbdirect_connection_wait_for_connected() was interrupted\nby a signal, so it called smbdirect_socket_schedule_cleanup(), which\nsets first_error and changes the status, without the handler lock of\nthe rdma cm id, while smbdirect_connect_rdma_event_handler() was\nrunning.\n\nSMBDIRECT_CHECK_STATUS_{WARN,DISCONNECT}() check first_error before\nthe status, but there was nothing that made sure the first_error\nwritten before the status is also seen before it, the compiler could\neven reuse the value of the first_error check at the start of the\nevent handler. So the handler saw first_error == 0 and the status\nchanged by the teardown, which is not unexpected.\n\nNow __smbdirect_socket_schedule_cleanup() and, if it sets first_error\nitself, smbdirect_socket_cleanup_work() write first_error with\nWRITE_ONCE() and order it before the status changes with smp_wmb() and\n__SMBDIRECT_CHECK_STATUS_FAILED() reads both with READ_ONCE() and\nchecks first_error again, after smp_rmb(), if the status is not the\nexpected one, so such a status change is handled like an error\nwithout a warning.",
+  "datePublished": "Dec 29, 2026, 3:32:06 PM",
+  "dateUpdated": "Dec 29, 2026, 3:32:06 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/df9b68c9453fbc72ad44220da95a3c5bd7e0f0f7",
+    "https://git.kernel.org/stable/c/a472cf80800c6950f33305e3192a558c63a5e33a",
+    "https://git.kernel.org/stable/c/c6173c363f6cf1d61a2182593d7d02aeac5968bf"
+  ],
+  "aliases": [
+    "CVE-2026-161638"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "06da92db-0a00-3ad1-a197-40e7ad3dd3a5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "5a5aec1e-fe65-3a17-b50b-19150d97003b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "781d851e-cee4-3def-a002-8761161c5cf0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.2 <6.18.71"
+    },
+    {
+      "id": "a0bd2df6-2cf7-30da-8e46-2ae7c18b1042",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "b478f78e-7683-3632-887e-86095757f3a6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1adb2dab9727c5beaaf253f67bf4fc2c54ae70e7 <a472cf80800c6950f33305e3192a558c63a5e33a"
+    },
+    {
+      "id": "c83f66fe-dcc2-32f7-8630-044819bedcc7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.19"
+    },
+    {
+      "id": "d5faec04-b07d-3cd7-8362-df39398a6c28",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7d077222555e2dd8e06870950c513510c57d1b10 <df9b68c9453fbc72ad44220da95a3c5bd7e0f0f7"
+    },
+    {
+      "id": "ddd75fce-efd6-3a49-bf7c-8ff06ac61d6e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1adb2dab9727c5beaaf253f67bf4fc2c54ae70e7 <c6173c363f6cf1d61a2182593d7d02aeac5968bf"
+    },
+    {
+      "id": "ec49616e-6f37-3bda-9a39-4c82080420b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "d47d3314-04df-34c9-abf5-02bfb56ea551",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

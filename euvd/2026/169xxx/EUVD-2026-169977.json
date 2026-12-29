@@ -1,0 +1,171 @@
+{
+  "id": "EUVD-2026-169977",
+  "enisaUuid": "8108b3a5-c7e1-3f6c-94f7-88a585eb094a",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntracing/filters: Use atomic bitops and READ_ONCE() for trace_event_file::flags\n\nsyzbot reported a KCSAN data race on struct trace_event_file::flags\nbetween filter_disable() and __trace_trigger_soft_disabled():\n\n  BUG: KCSAN: data-race in __trace_trigger_soft_disabled /\n  apply_subsystem_event_filter\n\n  write to 0xffff888100172888 of 8 bytes by task 5433 on cpu 0:\n   filter_disable [inline]\n   process_system_preds [inline]\n   create_system_filter [inline]\n   apply_subsystem_event_filter+0x28f/0xcd0\n   subsystem_filter_write+0x79/0xd0\n\n  read to 0xffff888100172888 of 8 bytes by task 5440 on cpu 1:\n   __trace_trigger_soft_disabled+0x20/0x1a0\n   trace_trigger_soft_disabled [inline]\n\nfilter_disable() and event_set_filtered_flag() update\nEVENT_FILE_FL_FILTERED using non-atomic read-modify-write operations on\nfile->flags and compare old_flags != file->flags to decide whether to\ncall trace_buffered_event_disable() / trace_buffered_event_enable().\n\nBecause other bits in file->flags (such as\nEVENT_FILE_FL_SOFT_DISABLED_BIT from event enable/disable triggers) can\nbe modified concurrently without event_mutex using atomic bitops, the\nnon-atomic RMW can lose concurrent bit updates or misdetect a flag\ntransition and unbalance the buffered event refcount.\n\nUse test_and_clear_bit() / test_and_set_bit() on\nEVENT_FILE_FL_FILTERED_BIT in filter_disable() and\nevent_set_filtered_flag(), and use READ_ONCE() / test_bit() for lockless\nreaders of file->flags in the trace event fast paths.",
+  "datePublished": "Dec 29, 2026, 3:55:32 PM",
+  "dateUpdated": "Dec 29, 2026, 3:55:32 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6da97d379e0e8cfee317565ba4f2ad9f04e41048",
+    "https://git.kernel.org/stable/c/84c28cbbab901e1fcb38eb9547843e8a3d068f3a",
+    "https://git.kernel.org/stable/c/d604006e37ca438edcd2d759631c445e68b94a07",
+    "https://git.kernel.org/stable/c/1d363bae94de8165a59ba143ada3534002133e22",
+    "https://git.kernel.org/stable/c/95b6f1f3db29ebca54944dee4ab8123d1011c9a8",
+    "https://git.kernel.org/stable/c/86020484c0cf36a72ab998274d051f9a14ff4f40"
+  ],
+  "aliases": [
+    "CVE-2026-161723"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1e8acea1-fb6b-317f-b1d5-9591bb3cf9ee",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <1d363bae94de8165a59ba143ada3534002133e22"
+    },
+    {
+      "id": "25382c43-ca69-3325-964e-ee2c923a7571",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "3162e103-4afd-3ee1-8136-4594a7ebfeb6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "50316a69-35ba-3653-a150-fca2cb7e8484",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "5529f291-9ae7-3dd2-960d-648e5f760e17",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <86020484c0cf36a72ab998274d051f9a14ff4f40"
+    },
+    {
+      "id": "76e7c284-668b-3810-ae09-a968e0d7c738",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "7e992daa-b348-344c-88b0-ff2d05127df1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.7"
+    },
+    {
+      "id": "92b05b74-4b53-398b-ba2b-5324df4a2053",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <6da97d379e0e8cfee317565ba4f2ad9f04e41048"
+    },
+    {
+      "id": "aa6279e4-f3b9-3591-beb2-9c7436a205b2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <d604006e37ca438edcd2d759631c445e68b94a07"
+    },
+    {
+      "id": "bedddf26-abf8-38ad-996d-001ac194630f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.68"
+    },
+    {
+      "id": "e28ff401-d462-3e9e-89d6-ebb25c4979d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <84c28cbbab901e1fcb38eb9547843e8a3d068f3a"
+    },
+    {
+      "id": "e4693209-acd7-36ff-a413-76e6d64fae2b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0fc1b09ff1ff404ddf753f5ffa5cd0adc8fdcdc9 <95b6f1f3db29ebca54944dee4ab8123d1011c9a8"
+    },
+    {
+      "id": "f36abf43-0dad-35cc-9712-a696d9efecd2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "ffbea1d4-b550-3039-834f-dc6328b3d847",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "bcf10baf-9b92-3b84-ae7a-e9621cb69e17",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

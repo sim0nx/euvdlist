@@ -1,0 +1,231 @@
+{
+  "id": "EUVD-2026-169931",
+  "enisaUuid": "9241fa87-7ad6-397e-a2bd-72e6e925bfbc",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxsk: set network header on skb at generic transmit\n\nWhen constructing an skb in the XSK generic transmit path, neither\nxsk_build_skb() nor xsk_build_skb_zerocopy() calls\nskb_reset_network_header(). After __finalize_skb_around(), the\nnetwork_header offset defaults to 0 (pointing to skb->head). The\nsubsequent skb_reserve(skb, hr) moves skb->data forward by hr bytes,\nbut leaves network_header still at 0. This makes skb_network_offset()\nreturn a negative value (-hr).\n\nWhen such an skb reaches a tunnel driver like ipgre_xmit(), the call\nchain pskb_inet_may_pull() -> pskb_network_may_pull_reason() computes:\n\n    pskb_may_pull_reason(skb, skb_network_offset(skb) + nhlen)\n\nThe negative int from skb_network_offset() is implicitly promoted to\nunsigned int, wrapping around to a huge value. This triggers the\nDEBUG_NET_WARN_ON_ONCE(len > INT_MAX) in pskb_may_pull_reason().\n\nCall trace from syzkaller:\n  ipgre_xmit+0x958/0xcd0 net/ipv4/ip_gre.c:658\n  __netdev_start_xmit include/linux/netdevice.h:5400\n  netdev_start_xmit include/linux/netdevice.h:5409\n  __dev_direct_xmit+0x4b6/0x730 net/core/dev.c:4942\n  __xsk_generic_xmit net/xdp/xsk.c:1079\n  xsk_generic_xmit+0x277a/0x40a0 net/xdp/xsk.c:1120\n\nReset the network header so skb_network_offset() is valid (0). For the\nnon-CHECKSUM_PARTIAL case, unlike AF_PACKET, AF_XDP does not need to\nlocate the real L2/L3 boundary: an AF_XDP frame is always a complete,\nopaque blob from userspace. So resetting the network header is enough\nto restore the invariant and avoid the crash.\n\nNote this is not sufficient for CHECKSUM_PARTIAL skbs, where drivers\nderive the L2/L3 split from the header offsets for checksum offload;\nthat will be handled separately after this patch.",
+  "datePublished": "Dec 29, 2026, 3:47:18 PM",
+  "dateUpdated": "Dec 29, 2026, 3:47:18 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/f5af49d499465e621159b99382de3ef9594b3c6c",
+    "https://git.kernel.org/stable/c/96fb3f21d4e4400405d3e842b0d982bc0c2d860d",
+    "https://git.kernel.org/stable/c/aa642fce3de7e20cf9ede4342362a4e4430303b1",
+    "https://git.kernel.org/stable/c/591fb85f022f15d2fa348e82f55ae07e509a0630",
+    "https://git.kernel.org/stable/c/7bafeb4adf7a734edc993dc823e23e0f0dc95ed5",
+    "https://git.kernel.org/stable/c/ef7bf0628915c18d9391fb0c1fa78b581ab2c4be"
+  ],
+  "aliases": [
+    "CVE-2026-161701"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "08c63a79-8a01-3cd6-a8b1-5ad0c611c9a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "613f9d1f1587e1365bcf9a81a5ed009d9e36e648"
+    },
+    {
+      "id": "17de7437-6ddb-310e-a218-778a4d7dc115",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.196"
+    },
+    {
+      "id": "1bdf165a-0050-3228-9201-ac7d6a557fd3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <aa642fce3de7e20cf9ede4342362a4e4430303b1"
+    },
+    {
+      "id": "329ccc78-607f-3076-98e7-ebca9ecc5125",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ced21b2c68aa6399b9a285968a794f0698613d5c"
+    },
+    {
+      "id": "3765f020-8c6e-3c7b-97d2-a973d2b8d474",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <f5af49d499465e621159b99382de3ef9594b3c6c"
+    },
+    {
+      "id": "435853c1-04b2-39cf-96dc-9c2d24e181e3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.12.4 <5.13"
+    },
+    {
+      "id": "5b9c7e32-82a4-38d9-9c1a-68c5f6baa4c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <591fb85f022f15d2fa348e82f55ae07e509a0630"
+    },
+    {
+      "id": "6616f99f-841b-3801-8602-7e5ad69c6e03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10.37 <5.11"
+    },
+    {
+      "id": "68ee4a45-76e8-3504-9bea-a45aa0349c67",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <7bafeb4adf7a734edc993dc823e23e0f0dc95ed5"
+    },
+    {
+      "id": "6c65cd5a-6520-39fb-a56a-72c0e7f0a028",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "75e7503d-05a1-365f-a2de-ca804421bb71",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "86bef148-affb-30d5-a662-eee49f45e079",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.13"
+    },
+    {
+      "id": "911bd64f-dd62-31ed-a9e2-435a00e61070",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.11.21 <5.12"
+    },
+    {
+      "id": "9a4ea0d6-4eb4-3c21-a2c3-1525896dbb15",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <ef7bf0628915c18d9391fb0c1fa78b581ab2c4be"
+    },
+    {
+      "id": "a6b804a3-5abe-3b11-80d0-c9d8ebf2a545",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b963d569fcbee25b9609a7e1c314a9e801dbe281"
+    },
+    {
+      "id": "b57dbfeb-ba58-3277-be6a-0a9454dbf88a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "c6870949-d13f-379e-a6f8-4ffc3f3a2930",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "d273351b-ad36-35bb-ae35-682d89864f82",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3914d88f7608e6c2e80e344474fa289370c32451 <96fb3f21d4e4400405d3e842b0d982bc0c2d860d"
+    },
+    {
+      "id": "df354a88-de51-3164-9cb0-092ae1b31699",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "fddf4539-bd75-3fc8-8479-be4ce52acddf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "02868a95-7482-366f-97c5-5893f3f29a10",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

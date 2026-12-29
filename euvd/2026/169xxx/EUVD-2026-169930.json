@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-169930",
+  "enisaUuid": "86829b64-e36b-3169-8264-6b0dd66dff74",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nptp: vmclock: keep the device state until the last file is closed\n\nvmclock_probe() allocates struct vmclock_state with devm_kzalloc_obj()\nand maps the shared page with devm_memremap(), so both are released\nwhen the driver is unbound, but an open /dev/vmclockN keeps using them\nthrough its file state. After an unbind, read() runs on the freed\nstruct and reads through the released mapping, and a poll() in\nprogress sleeps on a wait queue in the freed struct. KASAN reports a\nslab-use-after-free in vmclock_miscdev_read(). In testing, the same\nread() faulted on the unmapped page once the device had been bound\nagain.\n\nAllocate the state with kzalloc_obj() and map the page with memremap(),\nand release both on the last reference: open() takes a reference and\nrelease() drops it, and a devm action drops the device's own reference\nafter vmclock_remove() has called misc_deregister(). misc_open() calls\nopen() with misc_mtx held, and misc_deregister() takes misc_mtx, so\nopen() always runs while the device's reference is held.\n\nvmclock_remove() now marks the device as removed and wakes every waiter\non the wait queue. A read() or mmap() on a file that is still open fails\nwith -ENODEV once it sees the mark. On a device that supports\nnotifications, poll() returns EPOLLHUP | EPOLLERR, including a poll()\nthat was already waiting; it tests the mark after poll_wait(), so it\ncannot miss the wake-up. The wake-up uses wake_up_interruptible_all(),\nbecause no later notification will reach a waiter that the remove-time\nwake-up skips, such as a second epoll instance that registered the file\nwith EPOLLEXCLUSIVE. Without notifications poll() already returns\nPOLLHUP.\n\nSeparately from the report below, the bug was also found by a\nCoccinelle script that reports device nodes in devm-allocated memory,\nposted at\nhttps://lore.kernel.org/r/20261106193517.3267013-2-ca@modelmiser.com,\nand reproduced in QEMU 10.2.4 with -device vmclock. There is no access\nto EC2 hardware with this device, so the fix has only been tested in\nQEMU. QEMU's device has no notifications, so the poll() path was tested\nwith a local change that lets poll() wait without them.",
+  "datePublished": "Dec 29, 2026, 3:47:17 PM",
+  "dateUpdated": "Dec 29, 2026, 3:47:17 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/85bfc47084a0bf673bd153922f7ecb201b3e0fad",
+    "https://git.kernel.org/stable/c/e6474ead54b8acecb8b0462dde2d77f46d2b7dc1"
+  ],
+  "aliases": [
+    "CVE-2026-161700"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "05a943cf-7b34-3f23-8438-2cb2863c27bf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "20503272422693d793b84f88bf23fe4e955d3a33 <e6474ead54b8acecb8b0462dde2d77f46d2b7dc1"
+    },
+    {
+      "id": "296ef4d9-55e8-3b86-aee5-7e79cc8bd97c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.13"
+    },
+    {
+      "id": "4fcd8410-96d6-3d38-8b53-878fb676935d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9589d840-06d1-36c5-813f-fe4308cb4664",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "20503272422693d793b84f88bf23fe4e955d3a33 <85bfc47084a0bf673bd153922f7ecb201b3e0fad"
+    },
+    {
+      "id": "9ccc2c4a-01bd-336b-98b7-e81876785fc7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "f84d945a-5c05-3b8f-bc39-45bcb6011666",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "39279517-850e-3eb7-89c8-3d224ba49340",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

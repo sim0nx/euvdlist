@@ -1,0 +1,150 @@
+{
+  "id": "EUVD-2026-169935",
+  "enisaUuid": "334980b0-59a9-3399-a6f3-cf5fcfe16387",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\niomap: don't update i_size of block devices on buffered write\n\nWe are seeing this warning on an arm64 linux-next host while the ublk\nselftests run (stress_01 deletes the ublk disks under fio buffered\nwrites):\n\n  WARNING: mm/truncate.c:902 at pagecache_isize_extended+0x37c/0x490, CPU#40: iou-wrk-3496756/3497370\n  Call trace:\n   pagecache_isize_extended+0x37c/0x490 (P)\n   iomap_file_buffered_write+0x38c/0x5d0\n   blkdev_buffered_write+0xcc/0x138\n   blkdev_write_iter+0x32c/0x4e0\n   io_write+0x77c/0xff8\n\nThe theory is that the disk shrank under the write. del_gendisk() sets\nthe capacity to 0, which writes the bdev inode's i_size under\nbd_size_lock only. A writer whose mapping predates that reads\nold_size == 0 in iomap_write_iter(), sets i_size to pos + written and\ncalls pagecache_isize_extended(inode, 0, pos). blkdev_buffered_write()\nholds i_rwsem shared, so a writer at a lower offset can store a smaller\ni_size in between, and WARN_ON(to > inode->i_size) fires. Even without\nthe warning, the write path regrows the size of a dead disk. The block\nlayer owns that size (bdev_set_nr_sectors()), and blkdev_write_end()\nnever touched it before the switch to iomap.\n\nA reproducer on linux-next supports the theory: 128 threads doing 64K\nbuffered writes to a loop device, while another thread flips its\ncapacity between 1M and 1G with LOOP_SET_STATUS64, hit the warning 6\nto 18 times per 30 second run (4 runs). With this patch it never fires,\nand data written through the page cache still reads back intact.\n\nSkip the size update and pagecache_isize_extended() for block devices.",
+  "datePublished": "Dec 29, 2026, 3:47:20 PM",
+  "dateUpdated": "Dec 29, 2026, 3:47:20 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ec0c8cebeb447c34a5b577a3066f2ee99a05d44b",
+    "https://git.kernel.org/stable/c/93bc447ef4406777d1236eb7eaf74faa217751b7",
+    "https://git.kernel.org/stable/c/560a2856a3e1a0c0d212b975baab58f067e73155",
+    "https://git.kernel.org/stable/c/2260478468acaf291505f07f88ea4f9cefad58fb",
+    "https://git.kernel.org/stable/c/dfd4ce60416c46e4ce997300a77c54029d2f25e5"
+  ],
+  "aliases": [
+    "CVE-2026-161705"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "071bc54a-061c-3222-b3fd-352f10e54641",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "0de79922-7d1f-3d2b-a543-a9ee99d9c7c4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "487c607df790d366e67a7d6a30adf785cdd98e55 <dfd4ce60416c46e4ce997300a77c54029d2f25e5"
+    },
+    {
+      "id": "2621219b-56cf-3564-b22f-27a0a71da53f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6"
+    },
+    {
+      "id": "636c81cb-649c-300f-b452-bc517c4a6b2f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.123"
+    },
+    {
+      "id": "648c8c5a-f6ed-34c2-9493-b74e6e668c62",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.9"
+    },
+    {
+      "id": "73e7cee9-8722-3e92-bda5-400436657d2f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "487c607df790d366e67a7d6a30adf785cdd98e55 <560a2856a3e1a0c0d212b975baab58f067e73155"
+    },
+    {
+      "id": "a0312ce1-6255-3e91-9aa0-a89c8e5424ad",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b8656530-018e-37b0-9ff0-5b510b3f57bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "487c607df790d366e67a7d6a30adf785cdd98e55 <ec0c8cebeb447c34a5b577a3066f2ee99a05d44b"
+    },
+    {
+      "id": "c9aa7dd4-54fa-3d2f-beb9-50b238381e93",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "d7a9afd5-6bd2-3665-8627-213ab0390c83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.166"
+    },
+    {
+      "id": "fac5b48e-0111-3dbc-b0fa-a0540005bf0b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "487c607df790d366e67a7d6a30adf785cdd98e55 <2260478468acaf291505f07f88ea4f9cefad58fb"
+    },
+    {
+      "id": "fe8edecc-3845-36c8-9f82-90c5e1e128c2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "487c607df790d366e67a7d6a30adf785cdd98e55 <93bc447ef4406777d1236eb7eaf74faa217751b7"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5a8af810-8dbe-3b94-87cd-6970e043e8fa",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

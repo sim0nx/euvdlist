@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169882",
+  "enisaUuid": "ee769294-b3b4-3e5b-8486-c1a8a0e2939b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: clamp RTT samples in tcp_rtt_estimator()\n\ntcp_rtt_estimator() keeps its state in u32 fields, in microseconds.\nsrtt_us holds 8 times the smoothed RTT, so it wraps at an RTT of\n536.9 s. Samples can be larger than that:\n\n- For an ACK of retransmitted data, the sample is the timestamp clock\n  minus TSecr, and tcp_rtt_tsopt_us() accepts a sample of up to 2,147 s.\n\n- For a SACK of a segment that was never retransmitted, the sample is\n  the age of that segment.\n\nSamples from TSecr could wrap these fields when they still held jiffies.\nThe age of a segment can wrap them since commit 740b0f1841f6 (\"tcp:\nswitch rtt estimations to usec resolution\"), which took the wrap of the\nsmoothed RTT from 2^29 jiffies to 2^29 us.\n\nThe fix used here is to clamp each sample to 120 s, the largest possible\nRTO, in tcp_rtt_estimator(), where the samples of all sources meet.\n\nThe smoothed RTT now saturates at 120 s. A path with a larger real RTT\nsees that in TCP_INFO, in the pacing rate and in the metrics cache. BPF\nprograms on the RTT callback get the clamped sample too.\n\nFound by code inspection (Eric Dumazet), and confirmed with LLM\ngenerated reproducers on an unmodified kernel. Fixed by LLM, and\ntested with the reproducers and existing kernel selftests.",
+  "datePublished": "Dec 29, 2026, 4:05:03 PM",
+  "dateUpdated": "Dec 29, 2026, 4:05:03 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/a426a323bde7e86be3ad2b783502ac04499d6800",
+    "https://git.kernel.org/stable/c/8378a7cfa5d4414ba8a12d7efaebc7d014fa2f51",
+    "https://git.kernel.org/stable/c/fa472d53d9b7aaff384d25f4ca86540d63815113"
+  ],
+  "aliases": [
+    "CVE-2026-161749"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "210aea33-0c74-3f72-bd06-bf5c95115e8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "2949ea71-bf31-3be8-90a1-80239c3b85e4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <fa472d53d9b7aaff384d25f4ca86540d63815113"
+    },
+    {
+      "id": "297aad11-0a02-3c18-b692-dd5fce034e95",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <8378a7cfa5d4414ba8a12d7efaebc7d014fa2f51"
+    },
+    {
+      "id": "3ef51b22-8c17-3730-a170-d02c1aa8e62f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "6e8116d9-d065-3818-b909-27c2e8ae61d3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "7441f97e-2f9f-39d2-8e0a-0037eaa26214",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "8bdfc31a-6bce-3ba6-9931-fbc837809541",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <a426a323bde7e86be3ad2b783502ac04499d6800"
+    },
+    {
+      "id": "d81782ca-bd68-3bd8-8cc6-00a08d2139da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2.6.12"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "74d2978d-61cf-3faf-9494-c4cf9ee31b51",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

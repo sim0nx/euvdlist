@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169873",
+  "enisaUuid": "6bcd9a6c-5e98-3cb7-8c3e-1d66d97c31da",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nkprobes: Make optprobe optimizer multi-generational and asynchronous\n\nCurrently, kprobe_optimizer() holds kprobe_mutex, text_mutex, and\ncpus_read_lock() simultaneously while executing synchronize_rcu_tasks().\nUnder PREEMPT_LAZY and server workloads with long-running CPU-bound kernel\ntasks or heavy cgroup writeback loops, synchronize_rcu_tasks() can block\nfor seconds to minutes. Because text_mutex and cpus_read_lock() are held\nduring this entire wait, any concurrent static key updates, module\nloading/unloading, CPU hotplug, or tracing updates stall, frequently\ntriggering hung-task detector panics.\n\nInstead of penalizing the kernel preemption path with invasive hooks and\nglobal hash lookups, decouple kprobe jump optimization from synchronous\nwaiting entirely:\n\n1. Replace synchronize_rcu_tasks() with call_rcu_tasks(). Locks\n   (text_mutex and cpus_read_lock()) are held only for the brief moment\n   needed to patch instructions via arch_unoptimize_kprobes() and\n   arch_optimize_kprobes() (microseconds), and are completely released\n   while waiting for the Tasks RCU grace period.\n\n2. Introduce a fixed ring of generations (optprobe_gens[OPTPROBE_GEN_MAX])\n   to avoid any dynamic memory allocation (kmalloc) or -ENOMEM failure\n   modes.\n\n3. The last generation slot in the array is reserved as a \"waiting room\"\n   and is not dispatched to RCU until another in-flight generation has\n   finished. While a generation is waiting for its Tasks RCU grace period,\n   any newly registered or unregistered probes accumulate in the waiting\n   room generation without blocking or requiring additional slots.\n\n4. When the Tasks RCU callback fires, it marks the generation as ready\n   and wakes up the optimizer thread to finalize optimization (poking\n   the jump instructions) and free cleaned probe slots. Once finalized,\n   the generation is marked idle, allowing the waiting room generation\n   to be dispatched next.\n\n5. Flushing via wait_for_kprobe_optimizer() waits asynchronously for all\n   in-flight and queued generations to drain without stalling other\n   kernel subsystems.\n\nOn non-preemptive kernels or configs where CONFIG_TASKS_RCU=n,\ncall_rcu_tasks() transparently aliases to call_rcu(), preserving full\nportability.",
+  "datePublished": "Dec 29, 2026, 4:01:04 PM",
+  "dateUpdated": "Dec 29, 2026, 4:01:04 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/2e4e77ec4f78da4adb2b08bc527c8d84f2cbbe05",
+    "https://git.kernel.org/stable/c/4afa8044dbdd35e98be96a7a305bebe7910f1a18",
+    "https://git.kernel.org/stable/c/06e0d3b89da12f24ed5ed434acc8e2cb504f5e4f"
+  ],
+  "aliases": [
+    "CVE-2026-161743"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "04999cb3-fe0e-3b0f-a875-5bf3dcabfd1c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "31478868-9549-367c-8260-e2bdd885bc79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.69"
+    },
+    {
+      "id": "5064377b-8018-338b-bcdc-75874c984599",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <2e4e77ec4f78da4adb2b08bc527c8d84f2cbbe05"
+    },
+    {
+      "id": "5cec259f-545d-3ace-9d0f-e684da8144b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <4afa8044dbdd35e98be96a7a305bebe7910f1a18"
+    },
+    {
+      "id": "85e13d55-1841-3eb7-a0ab-132dc315b4ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <6.18.69"
+    },
+    {
+      "id": "efa7cf1b-e279-3b97-9697-e8a4eb96b4d4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0 <7.3.10"
+    },
+    {
+      "id": "f7ca10f5-4684-3e62-a24b-43f78cbcd4a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.10"
+    },
+    {
+      "id": "fd8bfdb5-d37c-3044-afd8-28b12b18d712",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2 <06e0d3b89da12f24ed5ed434acc8e2cb504f5e4f"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0de72c80-d4a3-3796-8c77-1b6509d36b91",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

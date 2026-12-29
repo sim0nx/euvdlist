@@ -1,0 +1,191 @@
+{
+  "id": "EUVD-2026-169918",
+  "enisaUuid": "9f3fc607-31e6-3ed5-9851-c4f8acb5c09b",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfbcon: Avoid cancel_delayed_work_sync() in atomic context\n\nfbcon_cursor() can be reached from the console printing path, which runs\nin atomic context. When the VT software cursor is enabled\n(vc_cursor_type & CUR_SW), it calls fbcon_del_cursor_work(), which uses\ncancel_delayed_work_sync() and therefore may sleep.\n\nWith CONFIG_DEBUG_ATOMIC_SLEEP enabled, the following is reported:\n\n  BUG: sleeping function called from invalid context at kernel/workqueue.c:4722\n  in_atomic(): 1, irqs_disabled(): 1, non_block: 0\n  ...\n  __cancel_work_sync\n  fbcon_del_cursor_work\n  fbcon_cursor\n  hide_cursor\n  vt_console_print\n  console_unlock\n  ...\n\nMake the default helper safe: fbcon_del_cursor_work() only stops\nblinking, using cancel_delayed_work(), which is allowed in any context.\nEvery \"stop blinking\" call site keeps using it, including fbcon_cursor().\nOnly fbcon_release(), which is about to free @par and must ensure that no\ncallback is still using it, calls the separate\nfbcon_del_cursor_work_sync(). New call sites therefore get the safe\nvariant by default.\n\ncancel_delayed_work() does not wait for a callback that is already\nrunning. Since fb_flashcursor() re-arms itself, a callback that has\nalready been dequeued by process_one_work() can queue the work again\nafter fbcon_del_cursor_work() returns. Add a cursor_blink_on flag to\nstruct fbcon_par: fbcon_add_cursor_work() sets it, fbcon_del_cursor_work()\nclears it, and fb_flashcursor() checks it after taking console_lock and\nreturns without drawing or re-arming once blinking has been stopped.\nKeep the requeue inside the console_lock section so that the flag check\nand the requeue are not split by a concurrent stop.",
+  "datePublished": "Dec 29, 2026, 3:45:00 PM",
+  "dateUpdated": "Dec 29, 2026, 3:45:00 PM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/014276b5619cc6ee3b7ea70a434b40e13a7de4f9",
+    "https://git.kernel.org/stable/c/f849a3c579dd40a1b0f48124aad002a151ee5c06",
+    "https://git.kernel.org/stable/c/ee6a860e7dc5a02c9397912567d7c74f4be68784",
+    "https://git.kernel.org/stable/c/03cfbbf124233f5b891168f242225f8e82bc89c2",
+    "https://git.kernel.org/stable/c/57c76b3a32f5ba8617e43faca6eaa3e8ce6e015e",
+    "https://git.kernel.org/stable/c/b3a3f241dace3d4a775e1401b53a3f6d304534f0"
+  ],
+  "aliases": [
+    "CVE-2026-161689"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "20af9c16-8d65-3ac4-98bb-b612692ed831",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <f849a3c579dd40a1b0f48124aad002a151ee5c06"
+    },
+    {
+      "id": "33b91eaf-4e9f-3e87-b2b2-2fe79ed78a83",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "420b1493-fa5f-315a-944e-08bf8559e90b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "4259a897-8d35-334d-a640-47bdbe91f72a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.203 <5.16"
+    },
+    {
+      "id": "48b9664d-d0b2-3354-969d-de54a71293f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.19"
+    },
+    {
+      "id": "636a4c18-b96d-31ee-9c24-2951adfe6f78",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3a848caea0ba81217c46262fef60b7dac8679cc9"
+    },
+    {
+      "id": "73cd6929-8e58-3a24-a2b0-f3b034589cec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.8"
+    },
+    {
+      "id": "741ffe13-3b01-30ff-afeb-e63ff32af13f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.195"
+    },
+    {
+      "id": "8b6c0338-d43e-3458-b29a-cc4ed0c8ada1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.67"
+    },
+    {
+      "id": "8b707f7b-fac3-3114-aaa3-cd1000a1d01b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <ee6a860e7dc5a02c9397912567d7c74f4be68784"
+    },
+    {
+      "id": "91ab1854-43db-3b66-9a16-99dbc310513e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <014276b5619cc6ee3b7ea70a434b40e13a7de4f9"
+    },
+    {
+      "id": "91cca12c-bd4a-3002-83d6-17fe22486374",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <57c76b3a32f5ba8617e43faca6eaa3e8ce6e015e"
+    },
+    {
+      "id": "96bb3bf4-f51e-3ff7-8bd7-f6f798ebf77b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.122"
+    },
+    {
+      "id": "9d80f202-b56c-34a5-b553-974ec9ef1b31",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <03cfbbf124233f5b891168f242225f8e82bc89c2"
+    },
+    {
+      "id": "b73775d3-4a32-3bed-a920-bbb76f8a3693",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3b0fb6ab25dda03f6077bf8fce9407bb0d4db6ea <b3a3f241dace3d4a775e1401b53a3f6d304534f0"
+    },
+    {
+      "id": "c12ab53e-140d-3db7-b035-cd8857edcd8e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.165"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "5b43ee83-51ae-3165-b6bc-727cb87968e5",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
