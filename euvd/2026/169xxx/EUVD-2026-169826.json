@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169826",
   "enisaUuid": "b596a712-aa37-3e4e-93ac-a99ec3c9988f",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndm crypt: fix use of uninitialized percpu_counter in ctr error path\n\nIf percpu_counter_init() fails in crypt_ctr() (e.g. when the\nunderlying percpu allocation fails under memory pressure or fault\ninjection), the error path jumps to \"bad\", which calls\ncrypt_dtr().  crypt_dtr() then evaluates\nWARN_ON(percpu_counter_sum(&cc->n_allocated_pages) != 0) and calls\npercpu_counter_destroy() on a counter that was never initialized,\nbecause __percpu_counter_init_many() returns -ENOMEM before\ncalling raw_spin_lock_init() on fbc->lock.\n\nWith lockdep enabled this triggers \"INFO: trying to register\nnon-static key\" in __percpu_counter_sum(), as reported by syzbot.\nThe console additionally shows \"crypt: Unknown error (-ENOMEM)\"\nbecause this failure path sets no ti->error.\n\nMove percpu_counter_init() to right after the allocation of cc,\nbefore ti->private is set and before any \"goto bad\" can happen.\nOn failure, set ti->error and free cc directly, so that\ncrypt_dtr() is only ever called with an initialized counter.",
-  "datePublished": "Dec 29, 2026, 6:31:49 PM",
-  "dateUpdated": "Dec 29, 2026, 6:31:50 PM",
+  "datePublished": "Dec 29, 2026, 3:29:44 PM",
+  "dateUpdated": "Dec 29, 2026, 3:29:44 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/678b49f9c605146a960cbea860c7545e6075e32d",
@@ -13,8 +13,7 @@
     "https://git.kernel.org/stable/c/c93c0282f0cc2b97b443731b278e14b9d2cea5e4",
     "https://git.kernel.org/stable/c/263652c471b0f2e81e4eacb0a665a7aef61106d2",
     "https://git.kernel.org/stable/c/d9f0547f149110fb4403e21491af4f292c56b141",
-    "https://git.kernel.org/stable/c/8ba1ade3e6b595b9091040feaa3341d7e45ba95d",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-161629"
+    "https://git.kernel.org/stable/c/8ba1ade3e6b595b9091040feaa3341d7e45ba95d"
   ],
   "aliases": [
     "CVE-2026-161629",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169949",
   "enisaUuid": "8760fa0d-795e-3541-8f7c-77c47fa31ba4",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ntcp: purge Fast Open RST queue when listen() fails\n\ninet_csk_listen_start() moves the socket to TCP_LISTEN before calling\n->get_port() and ->hash(). If one of them fails, the socket goes back\nto TCP_CLOSE without going through inet_csk_listen_stop().\n\nIf the socket was a Fast Open listener in a previous life, and was\nstopped with shutdown(SHUT_RD) or connect(AF_UNSPEC) while an accepted\nFast Open child was still in TCP_SYN_RECV state, the request_sock of\nthis child still points to the listener.\n\nA valid RST received for this child while the listener is transiently\nin TCP_LISTEN state makes reqsk_fastopen_remove() queue the\nrequest_sock in rskq_rst_head. When listen() fails, for instance with\n-EADDRINUSE because another SO_REUSEADDR socket started listening on\nthe same port, nothing reclaims it:\n\n- __tcp_close(), tcp_disconnect() and tcp_abort() only call\n  inet_csk_listen_stop() for sockets in TCP_LISTEN state.\n\n- A later successful listen() overwrites rskq_rst_head in\n  reqsk_queue_alloc().\n\nThe request_sock is leaked, together with the reference it holds\non the listener.\n\nMove the rskq_rst_head purge to a helper, and call it from the\ninet_csk_listen_start() error path as well, after the socket state\nhas been set back to TCP_CLOSE: reqsk_fastopen_remove() checks\nsk_state under fastopenq.lock, so it either queued the request before\nthe purge acquires the lock, or does not queue it at all.",
-  "datePublished": "Dec 29, 2026, 6:32:10 PM",
-  "dateUpdated": "Dec 29, 2026, 6:32:11 PM",
+  "datePublished": "Dec 29, 2026, 3:50:38 PM",
+  "dateUpdated": "Dec 29, 2026, 3:55:27 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/2bd0758af66a6fd05606fcabf9dcc370c8a18482",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/fdc589c09c404c6d661a620d6f928f63bb805564",
     "https://git.kernel.org/stable/c/949c7e8e73704c34af1595dcdbe5fa1992019d4e",
     "https://git.kernel.org/stable/c/4a07f82b7381d8a2e4a0605b0fbf3b64f70deb7c",
-    "https://git.kernel.org/stable/c/342e62fd34c2674e82bffc89cb5c7091924986d9",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-161718"
+    "https://git.kernel.org/stable/c/342e62fd34c2674e82bffc89cb5c7091924986d9"
   ],
   "aliases": [
     "CVE-2026-161718",

@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169919",
   "enisaUuid": "81b9b2bd-13d2-3e2d-9c09-a6138ab52c16",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\njbd2: set JBD2_LOADED under j_state_lock\n\nj_flags is protected by j_state_lock, with only quick racy checks done\nwithout it.  jbd2_journal_load() however sets JBD2_LOADED with a plain\nread-modify-write after journal_reset() has already started kjournald2,\nwhich tests and may update j_flags under the lock.  KCSAN reports this\nwhile mounting the root file system:\n\n  BUG: KCSAN: data-race in jbd2_journal_load / kjournald2\n\n  write to 0xffff9c6b012c6000 of 8 bytes by task 1 on cpu 3:\n   jbd2_journal_load+0x279/0x3c0\n   ext4_fill_super+0x34dc/0x5740\n   get_tree_bdev_flags+0x21d/0x340\n   ...\n  read to 0xffff9c6b012c6000 of 8 bytes by task 77 on cpu 0:\n   kjournald2+0xc8/0x3e0\n   kthread+0x1bd/0x200\n   ...\n\n  value changed: 0x00000000000000a8 -> 0x00000000000000b8\n\nA concurrent update of another flag, e.g. JBD2_ABORT, could be lost.\nTake j_state_lock when setting JBD2_LOADED, like the other writers of\nj_flags do.",
-  "datePublished": "Dec 29, 2026, 6:32:03 PM",
-  "dateUpdated": "Dec 29, 2026, 6:32:03 PM",
+  "datePublished": "Dec 29, 2026, 3:45:00 PM",
+  "dateUpdated": "Dec 29, 2026, 3:45:00 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/6941a841be4f36ea1e3a32a3470889024ea26af9",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/341b617ebd24b4440c0bfb659c951e5b2a132bc7",
     "https://git.kernel.org/stable/c/d640d01b0007156a2cdc6f7cff68afa248e3c615",
     "https://git.kernel.org/stable/c/b56c61b3771cfd0eb6ba8357e60eb416cba1b8e0",
-    "https://git.kernel.org/stable/c/40e53dad45a92e932156de23a69c991f3e2512c9",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-161690"
+    "https://git.kernel.org/stable/c/40e53dad45a92e932156de23a69c991f3e2512c9"
   ],
   "aliases": [
     "CVE-2026-161690",

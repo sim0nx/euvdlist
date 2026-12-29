@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169899",
   "enisaUuid": "aadd69db-ff09-3854-b7bc-a0640753bad3",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nusb: musb: cancel the delayed works after quiescing the interrupt\n\nmusb_remove() cancels finish_resume_work and deassert_reset_work up\nfront, while the interrupt is still enabled and the root hub is still\nregistered, and cancels irq_work only later.  All three works can be\narmed past their cancel:\n\n- musb_handle_intr_resume() schedules finish_resume_work from\n  interrupt context (RESUME in OTG_STATE_A_SUSPEND, via\n  musb_stage0_irq());\n- musb_hub_control() schedules finish_resume_work (ClearPortFeature\n  SUSPEND -> musb_port_suspend()) and deassert_reset_work\n  (SetPortFeature RESET -> musb_port_reset()) from process context,\n  and the root hub is only torn down by musb_host_cleanup();\n- musb_stage0_irq() schedules irq_work, which can also re-arm itself\n  from the session recheck path (musb_pm_runtime_check_session()).\n\nA work armed after its cancel runs musb_host_finish_resume(),\nmusb_deassert_reset() or musb_irq_work() after musb_free() has\nreleased the struct.\n\nTear down the host and gadget sides first so no process-context\nproducer remains, mask the interrupts and synchronize the IRQ line so\nno interrupt handler can be running, and only then cancel all three\nworks.  This also restores the pre-f730f205cc51 ordering, which had\nthe cancels behind the interrupt masking.\n\nFound by static analysis.",
-  "datePublished": "Dec 29, 2026, 6:31:59 PM",
-  "dateUpdated": "Dec 29, 2026, 6:31:59 PM",
+  "datePublished": "Dec 29, 2026, 3:32:24 PM",
+  "dateUpdated": "Dec 29, 2026, 3:32:24 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/191c300b96be1588af240411c533ad822354d70e",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/9ce8d485e1e9fbe433e611530d163b152d2385d9",
     "https://git.kernel.org/stable/c/cd5e72c39bcccdaa08307ab2eabe30e416185cb0",
     "https://git.kernel.org/stable/c/b453b74a44aa0347945ecef1a5583ac54fa2cce0",
-    "https://git.kernel.org/stable/c/cea2b866edae835cc272cb7ac5b4cc5f99db3ae3",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-161670"
+    "https://git.kernel.org/stable/c/cea2b866edae835cc272cb7ac5b4cc5f99db3ae3"
   ],
   "aliases": [
     "GHSA-rh95-qfmm-9r2r",

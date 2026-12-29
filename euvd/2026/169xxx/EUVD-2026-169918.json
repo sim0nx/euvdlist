@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169918",
   "enisaUuid": "9f3fc607-31e6-3ed5-9851-c4f8acb5c09b",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nfbcon: Avoid cancel_delayed_work_sync() in atomic context\n\nfbcon_cursor() can be reached from the console printing path, which runs\nin atomic context. When the VT software cursor is enabled\n(vc_cursor_type & CUR_SW), it calls fbcon_del_cursor_work(), which uses\ncancel_delayed_work_sync() and therefore may sleep.\n\nWith CONFIG_DEBUG_ATOMIC_SLEEP enabled, the following is reported:\n\n  BUG: sleeping function called from invalid context at kernel/workqueue.c:4722\n  in_atomic(): 1, irqs_disabled(): 1, non_block: 0\n  ...\n  __cancel_work_sync\n  fbcon_del_cursor_work\n  fbcon_cursor\n  hide_cursor\n  vt_console_print\n  console_unlock\n  ...\n\nMake the default helper safe: fbcon_del_cursor_work() only stops\nblinking, using cancel_delayed_work(), which is allowed in any context.\nEvery \"stop blinking\" call site keeps using it, including fbcon_cursor().\nOnly fbcon_release(), which is about to free @par and must ensure that no\ncallback is still using it, calls the separate\nfbcon_del_cursor_work_sync(). New call sites therefore get the safe\nvariant by default.\n\ncancel_delayed_work() does not wait for a callback that is already\nrunning. Since fb_flashcursor() re-arms itself, a callback that has\nalready been dequeued by process_one_work() can queue the work again\nafter fbcon_del_cursor_work() returns. Add a cursor_blink_on flag to\nstruct fbcon_par: fbcon_add_cursor_work() sets it, fbcon_del_cursor_work()\nclears it, and fb_flashcursor() checks it after taking console_lock and\nreturns without drawing or re-arming once blinking has been stopped.\nKeep the requeue inside the console_lock section so that the flag check\nand the requeue are not split by a concurrent stop.",
-  "datePublished": "Dec 29, 2026, 6:32:03 PM",
-  "dateUpdated": "Dec 29, 2026, 6:32:04 PM",
+  "datePublished": "Dec 29, 2026, 3:45:00 PM",
+  "dateUpdated": "Dec 29, 2026, 3:45:00 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/014276b5619cc6ee3b7ea70a434b40e13a7de4f9",
@@ -11,8 +11,7 @@
     "https://git.kernel.org/stable/c/ee6a860e7dc5a02c9397912567d7c74f4be68784",
     "https://git.kernel.org/stable/c/03cfbbf124233f5b891168f242225f8e82bc89c2",
     "https://git.kernel.org/stable/c/57c76b3a32f5ba8617e43faca6eaa3e8ce6e015e",
-    "https://git.kernel.org/stable/c/b3a3f241dace3d4a775e1401b53a3f6d304534f0",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-161689"
+    "https://git.kernel.org/stable/c/b3a3f241dace3d4a775e1401b53a3f6d304534f0"
   ],
   "aliases": [
     "GHSA-jg99-29fh-9fj5",
