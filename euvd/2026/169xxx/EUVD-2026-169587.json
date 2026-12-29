@@ -1,0 +1,147 @@
+{
+  "id": "EUVD-2026-169587",
+  "enisaUuid": "98120e58-01cd-32f8-8464-12ec9c818d04",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvirtiofs: fix forget leak on submount unmount\n\ngeneric_shutdown_super() clears SB_ACTIVE before calling evict_inodes(),\nso fuse_evict_inode() skipped both the FUSE_FORGET for fi->nlookup and\nfuse_cleanup_submount_lookup() for every remaining inode.\n\nFor a full unmount that is mostly fine: FUSE_DESTROY has already told the\nserver to drop everything.  But a submount unmount takes the same path\nwith the connection still alive: fuse_mount_remove() returns false, so\nfuse_conn_destroy() is not called and no FUSE_DESTROY is sent.  The\nserver then keeps the lookup count of every inode of the submount for the\nlifetime of the connection, which can be arbitrarily long if the parent\nmount stays around and submounts come and go.\n\nfuse_submount_lookup is worse, because it is freed nowhere else: the\nobject and its embedded forget are leaked on any unmount, including a\nfull one, for every inode that has one.\n\nQueue both regardless of SB_ACTIVE.  On a full unmount, and on an aborted\nconnection, fuse_conn_destroy() has disconnected the input queue before\ninodes are evicted, so both fuse_dev_queue_forget() and\nvirtio_fs_send_forget() just free the link; fc->chan stays valid until\nfuse_free_conn(), well after evict_inodes().\n\nA failed mount is different: sb->s_root is NULL, so fuse_sb_destroy()\nnever calls fuse_conn_destroy() and the input queue stays connected.\nAnything queued on it would be leaked, as the forget list is drained\nonly by fuse_chan_abort().  Nothing is queued there, though: the only\ninode such a mount evicts is the root, which has no submount lookup and,\nsince commit f40abd54ccdf (\"fuse: don't take a lookup count on the root\ninode\"), no lookup count either.  That commit is a prerequisite for this\none.",
+  "datePublished": "Dec 29, 2026, 11:53:09 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:09 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d6ad420e9c05981ecddff8226a8d9dc70ed80e1a",
+    "https://git.kernel.org/stable/c/19b83abcff62ebe2e32d8c1ff512ceabf7fafbe7"
+  ],
+  "aliases": [
+    "CVE-2026-157817"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1ce8ca07-3fe6-319c-96a3-4c9318759652",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "706448f716c19cc45c52e9a800f0293be1c79fe2"
+    },
+    {
+      "id": "28ba8967-2099-3f26-b9ba-8c50f471a12c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15.146 <5.16"
+    },
+    {
+      "id": "2b763145-971d-372f-8b3f-9cf2d92632f7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c4d361f66ac91db8fc65061a9671682f61f4ca9d <d6ad420e9c05981ecddff8226a8d9dc70ed80e1a"
+    },
+    {
+      "id": "48c9ea96-bd58-35e7-bd01-24177ae57b6f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "b54b9fbc16a056793a9bb8f5fe80d048c4198662"
+    },
+    {
+      "id": "9152e5ec-9842-3530-98ea-55f82492188b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.7"
+    },
+    {
+      "id": "999e1d0a-e467-3e1c-b7c9-c39c8ab8ea26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c4d361f66ac91db8fc65061a9671682f61f4ca9d <19b83abcff62ebe2e32d8c1ff512ceabf7fafbe7"
+    },
+    {
+      "id": "a3d29599-4a3a-397d-a937-fff72bfe2a03",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "b13fb186-5d0b-3d5f-a41d-5643ca6d3407",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "bcd858e5-e397-32bb-b26d-edddeb9f122f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "2939dd306b1f00faf71472f2b16dead077f74c36"
+    },
+    {
+      "id": "d5b823f4-833d-3013-bcf8-e4604816fba7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.70 <6.2"
+    },
+    {
+      "id": "f95f004f-d6fd-30b0-ab9c-055bf7324df5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.8 <6.7"
+    },
+    {
+      "id": "fb80eec0-7abd-3c19-9365-2d6982e29fa8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "88e250b5-331d-3dc1-afa7-8ec671cece38",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

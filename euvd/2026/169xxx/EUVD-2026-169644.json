@@ -1,0 +1,168 @@
+{
+  "id": "EUVD-2026-169644",
+  "enisaUuid": "1976dab8-c825-3b7b-9c87-a86dd01c9d3c",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnospec: hide the resulting array index mask from the compiler too\n\nThis was another thing that Alexei reported for the new ternary_nospec\nhelpers: architectures using the generic version can turn the masking\ninto conditionals.\n\nHowever, that isn't actually a new issue: it turns out that the generic\narray_index_mask_nospec() helper has potentially had that problem from\nthe very beginning, because once the compiler sees a test of the result\nof this function, it can realize that the games we play with shifting\ndown the sign bit will always result in either 0 or ~0.\n\nEven our existing games with the array masking could potentially trigger\nthis on targets that use the generic code (like riscv64 or ppc64), see\n__fget_files_rcu() and files_lookup_fd_raw().\n\nSo just hiding the incoming index from the compiler isn't sufficient:\nthe logic that generates the resulting mask should also be hidden from\nthe compiler so that it doesn't see that testing the end result can be\nequivalent to comparing the pre-shifted result and turning it all into\nan earlier conditional test rather than a masking operation.\n\nIn the case of the file accesses, this likely doesn't really matter\nsince the array access itself happened with the mask.  It was wrong, in\nthat it could speculatively end up using the wrong file pointer\n(effectively using 'fd[0]'), but it was a file pointer that the process\n*could* have accessed, so the speculative case was effectively harmless.\n\nBut that speculative case in the new ternary_nospec() would end up\nbreaking the logic entirely: the compiler could see that the conditional\nwas always equivalent to an all-ones mask (and not used for the all\nzeroes case), and so for a rv64imac target the generic code might never\nmask at all (made-up test-case):\n\n\tsub  a1, a1, a2        # f_op - &socket_file_ops\n\tneg  a2, a1\n\tor   a2, a2, a1\n\tli   a1, 0\n\tbltz a2, ...           # branch\n\tld   s0, 8(a0)         # ->private_data, not masked\n\nso now it could speculatively use that file->private_data pointer\ndespite the sock_from_file() ternary_nospec_eq() logic as the compiler\nhad (correctly) figured out that architecturally the mask did nothing.\n\nAdmittedly any architecture that really _cares_ about Spectre v1 issues\nshould probably always do its own architecture-specific version of this\ngeneric function, but we should still fix this issue.",
+  "datePublished": "Dec 29, 2026, 11:52:06 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:06 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6ddb1652f09aa0e7d2492516763875d85d7ff8d5",
+    "https://git.kernel.org/stable/c/45a6916435793cb0d753a17dfc036a644633d17a",
+    "https://git.kernel.org/stable/c/d36794e015336c3d3a3778e05a34d58dc3a0ebf6"
+  ],
+  "aliases": [
+    "CVE-2026-157703"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0cc03ae9-c6d4-39aa-b9b8-8434d5a5deda",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.16.56 <3.17"
+    },
+    {
+      "id": "1ae1da24-f05f-3f3c-9fc3-63f17a80d426",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.1.50 <4.2"
+    },
+    {
+      "id": "24033bff-b20e-3dae-a8f6-e1653f250588",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "34ef1c53-5e3e-324d-9def-d3b075a1e108",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f3804203306e098dae9ca51540fcd5eb700d7f40 <6ddb1652f09aa0e7d2492516763875d85d7ff8d5"
+    },
+    {
+      "id": "69444328-e69d-341e-9918-b2d54320dfb9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "7b46867f-83f2-3758-9aec-6192ef7ee680",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.16"
+    },
+    {
+      "id": "80bcbae3-c44d-3d90-9341-8d17e3de280a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f3804203306e098dae9ca51540fcd5eb700d7f40 <45a6916435793cb0d753a17dfc036a644633d17a"
+    },
+    {
+      "id": "885b4854-0653-35b7-9549-c968c487373c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.2.101 <3.3"
+    },
+    {
+      "id": "8b0cf033-c756-38ed-94cd-88ae92e042b1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "a66c7f5c-2ec1-3e14-b993-bad86e316d2c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "a79955a8-de3f-306c-a2a6-5981fbadda82",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0510dfd3cc0f01fbea0857736afc2e06c8c59014"
+    },
+    {
+      "id": "a846084a-cf52-349a-aab6-bc79046fab69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "442a11fcf4dabb8cc754dd46103c6ddc77f81aa5"
+    },
+    {
+      "id": "bb93336b-28ab-3b70-a02a-3251b5260338",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9c6bfff3c4e1599b4f8ee495a30d270163a8e1d4"
+    },
+    {
+      "id": "e50325a2-64cd-3948-a1a4-a4ac8bf1bf77",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f3804203306e098dae9ca51540fcd5eb700d7f40 <d36794e015336c3d3a3778e05a34d58dc3a0ebf6"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "77c7bad5-eb6d-3142-b9cb-0c1600cad8f9",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

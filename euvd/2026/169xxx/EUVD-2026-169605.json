@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169605",
+  "enisaUuid": "1d44f453-46ec-3ef7-a66c-23173fd33f17",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmacvlan: drop the conntrack entry of source-mode clones to fix a double free\n\nmacvlan_forward_source_one() hands a clone of each frame from a listed\nsource address to a source-mode macvlan device, while the original goes\non up the lower device. The clone keeps the original's conntrack entry.\nThat entry is still unconfirmed if tc act_ct attached it at the lower\ndevice's ingress, or if the lower device is a bridge and conntrack ran\non the bridge for a frame to the host. netfilter treats an unconfirmed\nentry as owned by a single skb: nf_ct_ext_add() moves its extension\narea with krealloc() without any locking. When RPS processes the clone\non another CPU, the original and the clone can do this at the same\ntime, and the old area is freed twice:\n\n  BUG: KASAN: double-free in krealloc_node_align_noprof+0x1c6/0x340\n  Free of addr ff11000010c04200 by task macvlan_source_/215\n\nAn unprivileged user can trigger this from a user and network\nnamespace: RPS can be enabled there for new devices through\nnet.core.rps_default_mask, and an nftables \"ct expectation\" adds an\nextension on both paths.\n\nFix this by dropping the clone's conntrack entry, as __dev_forward_skb()\ndoes when macvlan forwards a frame between its own devices.",
+  "datePublished": "Dec 29, 2026, 11:53:19 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:19 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/53749853861845d2991041b0d473abcddbfa58a2",
+    "https://git.kernel.org/stable/c/97ea131abfa7a36df9ea64ae344fe06f3aceb3a6",
+    "https://git.kernel.org/stable/c/3b06e1686f150fe7dd68d44db88cb9fae805eb89"
+  ],
+  "aliases": [
+    "CVE-2026-157835"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "243cccd1-6e43-380c-80a2-8a6a59edf96f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "695a30dc-a2e1-36e3-89dd-adc3061809f1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "7767f745-288f-3a92-ae6a-37e615fa1b26",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "79cf79abce71eb7dbc40e2f3121048ca5405cb47 <3b06e1686f150fe7dd68d44db88cb9fae805eb89"
+    },
+    {
+      "id": "81268ec0-7cf9-3587-ad63-fc56e0836ed5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "79cf79abce71eb7dbc40e2f3121048ca5405cb47 <97ea131abfa7a36df9ea64ae344fe06f3aceb3a6"
+    },
+    {
+      "id": "8fefe377-f2d0-326f-bb3f-14e5df914f5b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "a646da44-fbd4-3df6-bdc7-ef2ec5340992",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c83be30a-9a99-34db-bdd4-fae2a3740737",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "79cf79abce71eb7dbc40e2f3121048ca5405cb47 <53749853861845d2991041b0d473abcddbfa58a2"
+    },
+    {
+      "id": "e883b07f-8d24-39e1-934e-5cf8a39ace7e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3.18"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "858ff491-b984-3bec-9d9d-c49761d94932",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

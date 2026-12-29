@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169651",
+  "enisaUuid": "7ae01297-f0d5-3ce2-b482-d8ac51bb8904",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nbnxt_en: Return XDP_TX fragments when freeing a TX ring\n\nbnxt sends the fragments of a multi-buffer XDP_TX frame from pages of\nthe RX page pool, and returns them when the frame completes. With TPH,\na queue restart, as bnxt_tph_update() does, frees the TX ring, so\nframes still in flight never complete. bnxt_free_one_tx_ring_skbs()\nfrees only skbs and XDP_REDIRECT frames, so their fragments stay in\nflight, and the old page pool is never released.\n\nReturn the fragments to the page pool of their RX ring. Close, reset\nand a failed open run the same walk, with the NAPI disabled or never\nenabled. Like the one for skbs, it must not race with the NAPI\ncompleting the same frames, but the restart walks the TX ring before\nit disables the NAPI. Free only the TX ring while the NAPI runs, as\nthe ring free waits for a completion that the NAPI handles. Free the\ncompletion ring and walk the TX ring once the NAPI is disabled. A\nfailed ring free is handled as before.\n\nOn a BCM57504 at MTU 9000, a link partner sent 8062-byte UDP frames at\n49.9 Gb/s, which XDP_TX returned, so the XDP ring was full. 300 RX\nqueue restarts from a test-only debugfs hook left 154 page pools with\n47764 pages in flight. With this patch, none, also under KASAN,\nkmemleak and lockdep.",
+  "datePublished": "Dec 29, 2026, 11:52:10 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:10 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/74ed78f2deb2339a93e3da6d100a4e7fcab5df26",
+    "https://git.kernel.org/stable/c/5866898c662fe7ee66b0a88da8980c920319f502",
+    "https://git.kernel.org/stable/c/6a892330932e9f21e64ffa9a84507953138048d1"
+  ],
+  "aliases": [
+    "CVE-2026-157710"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "02ec1584-a837-3db2-973d-f68985c0fb4c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fe96d717d38ecd8e6e8d710ebf88e82ac35a0032 <6a892330932e9f21e64ffa9a84507953138048d1"
+    },
+    {
+      "id": "0d98c9f3-9b60-3b2d-a266-71c70b037ac8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "8b593545-b360-3057-9098-715a260c19da",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "94bdccc0-b5fe-3f43-bca9-62ce60c7f75e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fe96d717d38ecd8e6e8d710ebf88e82ac35a0032 <5866898c662fe7ee66b0a88da8980c920319f502"
+    },
+    {
+      "id": "a7445d00-59d3-3f3d-8542-5c4c423d0925",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "ae923ebc-9a43-344b-b000-50662096f845",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fe96d717d38ecd8e6e8d710ebf88e82ac35a0032 <74ed78f2deb2339a93e3da6d100a4e7fcab5df26"
+    },
+    {
+      "id": "c529d729-b411-3ab8-9d9a-d8df7c757e64",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.15"
+    },
+    {
+      "id": "d4e88bc5-dd83-37ac-a960-174b07d56ccf",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "206fdf57-c5f4-38bc-8e62-f39b33bc0a95",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

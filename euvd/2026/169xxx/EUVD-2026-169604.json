@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169604",
+  "enisaUuid": "a954c77e-4631-3149-ae6f-67382bf35a65",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/huge_memory: order the MMF_HUGE_ZERO_FOLIO test before the huge_zero_folio load\n\nWith CONFIG_PERSISTENT_HUGE_ZERO_FOLIO=n, mm_get_huge_zero_folio() tests\nMMF_HUGE_ZERO_FOLIO with a plain test_bit() and then loads\nhuge_zero_folio, ordered only by a control dependency.\n\nA reader can see the flag set by another thread of the same mm and still\nload a stale huge_zero_folio value.\n\nIf that value is NULL, the fault falls back to a normal page. But the\nstale value can also be an old huge zero folio that the shrinker has\nalready freed:\n\n    faulting thread                 other CPUs\n    ===============                 ==========\n    loads huge_zero_folio early\n                                    shrinker frees that folio\n                                    sibling thread installs a new one\n                                    and sets MMF_HUGE_ZERO_FOLIO\n    sees MMF_HUGE_ZERO_FOLIO\n    maps the freed folio\n\nThe faulting process then maps a freed page, through which it can\nread whatever data the page gets reused for.\n\nAdd mm_flags_test_acquire() and use it for this test; it pairs with the\nfull barrier of mm_flags_test_and_set().\n\n[ david: adjust description ]",
+  "datePublished": "Dec 29, 2026, 11:53:18 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:18 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ac883d22d05b86c9b127f6e661d2a1e75211de3e",
+    "https://git.kernel.org/stable/c/d5aa8f3aebac58ecf7df470f164bfd09bf0e147d",
+    "https://git.kernel.org/stable/c/09462829c7cb71d458fe3214fbf169e15c031adf"
+  ],
+  "aliases": [
+    "CVE-2026-157834"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "03ca8c6c-6ce0-3882-afc6-5c824ba90310",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.9"
+    },
+    {
+      "id": "2f7542c0-503a-3042-bbcf-5241756611d9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "4af071d1-696a-3f2e-8fcb-730e79897c69",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "740a9632-f80d-35e5-ac66-9205e24c6a21",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6fcb52a56ff60d240f06296b12827e7f20d45f63 <ac883d22d05b86c9b127f6e661d2a1e75211de3e"
+    },
+    {
+      "id": "958c8b67-3e7e-3ce6-bda7-e148f95146ef",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6fcb52a56ff60d240f06296b12827e7f20d45f63 <d5aa8f3aebac58ecf7df470f164bfd09bf0e147d"
+    },
+    {
+      "id": "d7bf1f38-9daa-33d3-ac48-866136b97e2e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6fcb52a56ff60d240f06296b12827e7f20d45f63 <09462829c7cb71d458fe3214fbf169e15c031adf"
+    },
+    {
+      "id": "e97701d2-335e-316f-9de5-53af8b4aed90",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "f4499a16-67b1-31e2-8a66-5129795f0fd6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "1d72354a-d5c1-392b-993c-80556f4ca768",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

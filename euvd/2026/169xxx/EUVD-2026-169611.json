@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169611",
+  "enisaUuid": "ede4e105-51f1-3698-8aba-b6bab4eb2185",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nipmr: Fix use-after-free when resolving queued packets\n\nUDP early demux attaches the socket's cached dst to the skb without\ntaking a reference. Such a dst is only valid in the current RCU\nread-side critical section.\n\nWhen a multicast packet does not match an MFC entry, ip_mr_input()\nqueues it (or a clone of it) on the unresolved queue of the (S, G) until\nuser space installs a matching entry or the unresolved entry expires. If\nthe socket is closed in the meantime, the dst is freed and when the\nentry is later resolved the queued packets are forwarded with a dangling\ndst, resulting in a use-after-free [1].\n\nUnlike in ip6mr, the dst cannot simply be dropped before queueing the\npacket as ip_mr_forward() uses it to identify looped back packets.\n\nFix by taking a reference on the dst before queueing the packet and drop\nthe packet if this fails. Do it before taking the unresolved queue lock\nsince it is a global lock and we want to avoid doing unnecessary work\nwhile holding it. This also avoids creating an unresolved entry and\nnotifying user space about a packet that is going to be dropped.\n\n[1]\nBUG: KASAN: slab-use-after-free in skb_dst_force.isra.0 (include/linux/rcuref.h:87 include/net/dst.h:311 include/net/dst.h:327)\nWrite of size 4 at addr ffff88800b852080 by task d5-ipmr-noref/328\n\nCall Trace:\n<TASK>\n[...]\nskb_dst_force.isra.0 (include/linux/rcuref.h:87 include/net/dst.h:311 include/net/dst.h:327)\n__sock_queue_rcv_skb (net/core/sock.c:512)\nsock_queue_rcv_skb_reason (net/core/sock.c:535 net/core/sock.c:526)\nipmr_cache_report (include/net/sock.h:2553 net/ipv4/ipmr.c:1154)\nipmr_prepare_xmit (net/ipv4/ipmr.c:1949)\nipmr_queue_fwd_xmit.isra.0 (net/ipv4/ipmr.c:2016)\nip_mr_forward (net/ipv4/ipmr.c:2182)\nipmr_cache_resolve (net/ipv4/ipmr.c:1063)\nipmr_mfc_add (net/ipv4/ipmr.c:1341)\nip_mroute_setsockopt (net/ipv4/ipmr.c:1550)\n[...]\n\nFreed by task 0:\n[...]\nkmem_cache_free (include/linux/kasan.h:239 mm/slub.c:2780 mm/slub.c:6637 mm/slub.c:6764)\ndst_destroy (net/core/dst.c:122)\nrcu_do_batch (kernel/rcu/tree.c:2650)\nrcu_core (kernel/rcu/tree.c:2919)\nhandle_softirqs (kernel/softirq.c:669)\n[...]",
+  "datePublished": "Dec 29, 2026, 11:53:22 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:22 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/4f7771815c8a884c250548f153d4866a6dc57159",
+    "https://git.kernel.org/stable/c/96953cbba8322e994efa477c645fcd2ab6838083",
+    "https://git.kernel.org/stable/c/091fd658d7b2db6de0536e994f9ad76f1dc40731"
+  ],
+  "aliases": [
+    "CVE-2026-157841"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "00042e69-6290-3523-8c65-5c1f08adb80e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.13"
+    },
+    {
+      "id": "4b018c92-1ef5-3790-a050-e850b6b334c7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d24406c85d123df773bc4df88ad5da2233896919 <091fd658d7b2db6de0536e994f9ad76f1dc40731"
+    },
+    {
+      "id": "639ab4b7-e1ab-3c72-aab0-ae0fab178641",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d24406c85d123df773bc4df88ad5da2233896919 <4f7771815c8a884c250548f153d4866a6dc57159"
+    },
+    {
+      "id": "b395bf0e-1d07-3b66-bd7e-81350f79cf22",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "b5a24916-73b7-34dc-a742-e51a2c354ac6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "c5152eee-b93d-32c1-a425-4a0b2a7558dc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d24406c85d123df773bc4df88ad5da2233896919 <96953cbba8322e994efa477c645fcd2ab6838083"
+    },
+    {
+      "id": "c94cfcf1-b4f5-354a-ab8e-54884300d3a7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "e47efd43-f70d-3e1f-afa4-7a822daa289c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0ed4f578-c34e-37b5-9525-d1b77325512d",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

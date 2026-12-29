@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169555",
+  "enisaUuid": "2d16e304-45fb-379a-ae39-b84b5d8543fa",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nLoongArch: Fix return address offset in function graph tracing\n\nEnabling the function graph tracer on LoongArch breaks tracing: the\nrecorded call tree does not match what the traced function actually\ncalls, and set_graph_function() can't scope the trace to the requested\nfunction. With set_graph_function() set to vfs_write(), the tracer\nrecords a bogus vfs_write() frame whose children are the unrelated IRQ\nhandlers:\n\n  0)               |  vfs_write() {\n  0)               |    irq_enter_rcu() {\n  0) ! 130.380 us  |      irqtime_account_irq();\n  0)               |    handle_cpu_irq() {\n  0)               |          hrtimer_interrupt() { ...\n\nWorse, for shallow frames the tracer writes 8 bytes below the thread\nstack, and LoongArch has no VMAP_STACK, so neighbouring kernel memory\nallocations get corrupted.\n\nNow the offset of the saved return address is computed by\nftrace_get_parent_ra_addr(), which scans the function prologue for the\n\"st.d ra, sp, imm\" instruction. And is_ra_save_ins() only accepts a non-\nnegative imm, so the slot is sp + imm, but the offset is evaluated as\n-((1 << 12) - imm), i.e. imm - 4096: the tracer reads the parent address\nfrom, and stores its return hook 4096 bytes below, the real slot.\n\nCompute the offset directly from the encoded immediate. The graph tracer\nthen records the scoped subtree:\n\n  1)               |  vfs_write() {\n  1)               |    rw_verify_area() {\n  1) ! 125.050 us  |      security_file_permission();\n  1)               |    }\n\nThis path is reached only through the function graph tracer since plain\nfunction tracing passes the parent address in registers.",
+  "datePublished": "Dec 29, 2026, 11:52:51 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:51 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/52a35111a29e17253027c5ed3978dcab2e287490",
+    "https://git.kernel.org/stable/c/017248f8b99fe2bb8ab0b892039a85e457b7cceb",
+    "https://git.kernel.org/stable/c/664d65efc9f52410000ca62ee2394da5f8f8abe2"
+  ],
+  "aliases": [
+    "CVE-2026-157785"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "06b4725b-3f81-33ac-b1e9-dea82a421d0e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "dbe3ba3018ec1fc53ea0d0adf0f687f5d438039d <017248f8b99fe2bb8ab0b892039a85e457b7cceb"
+    },
+    {
+      "id": "296e8d7e-f949-31ee-b859-45320300e3c1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "339f7ecf-1229-36e0-bfd8-0a6fcfe1c9f4",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.2"
+    },
+    {
+      "id": "3a24369f-9def-3d6d-8300-e67f466a10f5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "71b2ebe8-d8c0-394e-9292-2acc20df8c52",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "dbe3ba3018ec1fc53ea0d0adf0f687f5d438039d <664d65efc9f52410000ca62ee2394da5f8f8abe2"
+    },
+    {
+      "id": "9d2720b3-5afb-360e-ab68-5c6c1724306a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "dbe3ba3018ec1fc53ea0d0adf0f687f5d438039d <52a35111a29e17253027c5ed3978dcab2e287490"
+    },
+    {
+      "id": "a2d708ac-b014-32c8-b779-e935923442ea",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "e2b13b1b-5763-39d1-973a-e8ef11531881",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "3eb5e31d-63c8-3acc-9bea-bb74017ad585",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

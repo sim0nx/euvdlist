@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169588",
+  "enisaUuid": "588757cc-eeb4-34a7-9b58-38b179426ff3",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvirtiofs: fix DAX range leak on unmount\n\ngeneric_shutdown_super() clears SB_ACTIVE before calling evict_inodes(),\nso at unmount time fuse_evict_inode() skipped fuse_vdax_inode_cleanup()\nfor every remaining inode.  The DAX ranges owned by those inodes stay on\nfc->vdax->busy_ranges instead of being returned to the free pool, and\nfuse_vdax_conn_free() only frees free_ranges before kfree()ing the\nconnection, so the busy fuse_dax_mapping objects are leaked.  Nothing\nwarns about it: fuse_free_inode() kfree()s fi->vdax without checking\nthat the interval tree is empty.\n\nCall fuse_vdax_inode_cleanup() regardless of SB_ACTIVE.  That is what\nvirtio_fs_conn_destroy() has always assumed (\"Soon evict_inodes() will\nbe called which will free all memory ranges belonging to all inodes\").\nUnlike the FORGET in the same block, which is pointless once DESTROY has\nbeen sent, the DAX cleanup is the only thing there that owns memory.\n\nOn a full unmount virtio_fs_conn_destroy() has already run by the time\nevict_inodes() is called, so the FUSE_REMOVEMAPPING requests sent by\nfuse_vdax_inode_cleanup() fail with -ENOTCONN, which\ninode_reclaim_dmap_range() ignores.  On a submount unmount the\nconnection is still alive and those requests are both valid and needed.",
+  "datePublished": "Dec 29, 2026, 11:53:09 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:09 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/ba01203a31687c09a387bbb03f39d782a28084e5",
+    "https://git.kernel.org/stable/c/fedda84fc83adb5c446f0b9054f5f9fb3ac4155c",
+    "https://git.kernel.org/stable/c/af26326fe13156b7352d6fb31300322703f7d276"
+  ],
+  "aliases": [
+    "CVE-2026-157818"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "18bfbde4-68df-3862-afc5-963d7f3436e5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "40cab570-dc01-3b3e-8eea-60df89aff4c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "79356c77-4936-35d9-b707-68a68b9607bc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c2d0ad00d948de73c78f05d2b3e5bdfa605035cc <ba01203a31687c09a387bbb03f39d782a28084e5"
+    },
+    {
+      "id": "93f0a8cc-6096-3993-a4c0-60eead26f7b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c2d0ad00d948de73c78f05d2b3e5bdfa605035cc <af26326fe13156b7352d6fb31300322703f7d276"
+    },
+    {
+      "id": "dc6f0529-2a1b-332c-a9a6-1be1dccc3dfb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "ea285a0d-c224-3dad-9ce1-78d7f084ede9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.10"
+    },
+    {
+      "id": "ea65218d-cf15-3c5c-bc70-7f96d2f17f18",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c2d0ad00d948de73c78f05d2b3e5bdfa605035cc <fedda84fc83adb5c446f0b9054f5f9fb3ac4155c"
+    },
+    {
+      "id": "ebfa7729-7538-3f83-8689-39ee7e1753a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "04ecfa18-1e8a-3391-99e3-f8a279d434dc",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

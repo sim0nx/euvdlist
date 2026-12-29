@@ -1,0 +1,87 @@
+{
+  "id": "EUVD-2026-169548",
+  "enisaUuid": "3541236f-46fe-301d-9f9b-ec34e81bd139",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amdkfd: fix eviction of a secondary context used after execve()\n\nA program can create a secondary KFD context with\nAMDKFD_IOC_CREATE_PROCESS on a /dev/kfd file opened without O_CLOEXEC,\ncall execve(), and keep using the context from the new program. If the\nnew program acquires the context's VM and runs a queue, evicting that\ncontext's buffers does not stop the queue. TTM moves the buffer while\nthe queue keeps writing through the old page table entries: the writes\nland in VRAM that has already been freed, and the program's data is\nlost. The context is never restored, and later evictions do nothing\nfor it.\n\nThe eviction fence records the mm of the task that acquired the VM,\nwhich is the new program's mm. Eviction looks the context up by the mm\nit was created with, the old program's mm. The lookup fails with\n-ENODEV and the fence signals as if the queues were already stopped.\n\nFix it in three parts:\n- Store the context's own mm in the fence (process_mm) and use it for\n  the eviction lookup.\n- Keep fence->mm as the mm of the task that acquired the VM. TTM uses\n  it so a process's allocations do not evict that process's own\n  buffers; that behavior is unchanged.\n- After execve() nothing holds the old mm, so it could be freed while\n  the context still uses it as its lookup key. A secondary context now\n  holds a reference on its mm until it is released. The primary\n  already holds one through its MMU notifier.\n\nA primary context already released by its MMU notifier has no mm. Its\nfence keeps using current->mm, as before.\n\n(cherry picked from commit 48d75dc6d4b9c7f60204207bcc16d9212007e243)",
+  "datePublished": "Dec 29, 2026, 11:52:47 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:47 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/25db339afb048e42cd850656a3e4eb2e922b79d2",
+    "https://git.kernel.org/stable/c/d6f336b47c118a2b4d6f2bd36cafc6f9cd84e0da"
+  ],
+  "aliases": [
+    "CVE-2026-157778"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "47499703-20fd-3289-9b1a-2208d9172537",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.0"
+    },
+    {
+      "id": "513918d0-b0f5-3fcf-a426-3ab6b2fdd754",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "18a695030bf91604c168ad352b764f506accf219 <d6f336b47c118a2b4d6f2bd36cafc6f9cd84e0da"
+    },
+    {
+      "id": "78480276-c0bd-3229-bcfe-2f04c08465aa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "c8908cb3-2185-3cc1-a68b-a27c6883717d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "18a695030bf91604c168ad352b764f506accf219 <25db339afb048e42cd850656a3e4eb2e922b79d2"
+    },
+    {
+      "id": "d4b8ee39-31cf-3115-a3ac-aab104098ce1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "ee604e54-a0e6-3c28-b962-4cb9a074f849",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "8a2885b8-6d0a-3f11-ab70-85b290548ad4",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

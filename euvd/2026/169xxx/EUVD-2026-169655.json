@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169655",
+  "enisaUuid": "e5ad3ff5-d9ce-36e2-90a1-0bd9779bd610",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/sched: protect indev name lookup with RCU\n\nFlower filter changes can run without RTNL. tcf_change_indev() calls\n__dev_get_by_name(), which walks the netdevice name hash without RCU.\nConcurrent alternate-name removal can free a hash node while the lookup\nstill follows it. An unprivileged user can trigger this from a user and\nnetwork namespace and crash the kernel with a general protection fault.\n\nFlower chain template notifications can also run without RTNL. Their\ndump path calls fl_dump_key(), which uses __dev_get_by_index() and then\ncopies the device name without RCU protection. Concurrent device\nunregistration can free a device while that path walks the index hash\nor copies its name. A concurrent rename can also change dev->name in\nplace while the dump copies it, even when RCU keeps the device alive.\n\nLook up the input device under RCU and copy its ifindex before leaving\nthe read-side critical section. The fw and u32 callers can also use\nthe RCU-protected lookup while they hold RTNL. In fl_dump_key(), look\nup the device by index under RCU, snapshot its name with\nnetdev_copy_name() under the rename seqlock, and put that copy into the\nnetlink message before leaving the read-side critical section. Export\nnetdev_copy_name() so cls_flower also links when built as a module.\n\nA reproducer is available on request.",
+  "datePublished": "Dec 29, 2026, 11:52:12 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:12 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/69e2e5cfe92fe380bee2d07c902cbfeec6c89ba5",
+    "https://git.kernel.org/stable/c/3f143bc94d04c46b694a635d4cb40c8044f90154",
+    "https://git.kernel.org/stable/c/8781069abd894082f13ec5e17aafd776347b52f2"
+  ],
+  "aliases": [
+    "CVE-2026-157714"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "32eaad59-1f0b-312b-9abb-08bd0eaa5953",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.2"
+    },
+    {
+      "id": "35a3c732-2d64-313f-8502-ef094bb9f96c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "3e0a03dd-a122-32ff-ae0b-b4e5c338cf16",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "48d00f1f-2f9f-3f7f-9e0e-a02b3341d393",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "92149190067dc1ba656ce63a328c4b88b34e3f09 <3f143bc94d04c46b694a635d4cb40c8044f90154"
+    },
+    {
+      "id": "83b9c6a9-6fcf-3768-8980-0a0d347c4e33",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "92149190067dc1ba656ce63a328c4b88b34e3f09 <69e2e5cfe92fe380bee2d07c902cbfeec6c89ba5"
+    },
+    {
+      "id": "96366566-f319-33e5-b7c9-1bbbdc3497a1",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "9cd3eac4-1e7b-3c78-a7ae-54defa90cb3e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "92149190067dc1ba656ce63a328c4b88b34e3f09 <8781069abd894082f13ec5e17aafd776347b52f2"
+    },
+    {
+      "id": "f2714ca0-f4b7-3fc7-a98f-1d67566a47f9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "a1751ced-b969-3f16-83d4-424199b3563f",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

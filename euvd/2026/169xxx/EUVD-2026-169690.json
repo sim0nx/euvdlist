@@ -1,0 +1,198 @@
+{
+  "id": "EUVD-2026-169690",
+  "enisaUuid": "7d51dd8e-3b7d-37ca-a227-0590a1206119",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvfio/ccw: Flush notoper_work before returning from reset\n\nvfio_ccw_dma_unmap() is the DMA invalidation callback, which must unpin\nthe pages covering the range before it returns.  It calls\nvfio_ccw_mdev_reset(), which raises a CLOSE event.\n\nOn the normal path fsm_close() calls cp_free() itself, so the pages are\nunpinned synchronously.  But if the subchannel cannot be disabled or\nquiesced, fsm_close() falls through to a NOT_OPER event.  Since commit\n0c11f61a876e (\"s390/vfio_ccw: Move cp cleanup out of not operational\"),\nfsm_notoper() only queues notoper_work, which is where cp_free() then\nruns.  That commit flushes the work in vfio_ccw_mdev_close_device() and\nvfio_ccw_mdev_release_dev(), but nothing waits for it on the reset\npath, so the callback returns with the pages still pinned.\n\nBecause notoper_work runs asynchronously, vfio_dma_do_unmap() can exhaust\nits 10 retries before cp_free() completes, hitting BUG_ON(++retries > 10)\nand taking the host down.  A further CLOSE cannot help either, as both\nCLOSE and OPEN are fsm_nop in the NOT_OPER state.\n\nFlush notoper_work after the CLOSE event, as vfio_ccw_mdev_close_device()\nalready does.  The flush returns immediately when the work was never\nqueued, so the normal path is unaffected.",
+  "datePublished": "Dec 29, 2026, 11:52:31 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:31 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6f201395398b554f7029b7d23641f4f6b0cbcdd3",
+    "https://git.kernel.org/stable/c/c642599d22b91bef8bef6a0b399d5e97ca830f91",
+    "https://git.kernel.org/stable/c/4f4cc34b3d23f1c1c92ac062de6a0a6ee919d63c"
+  ],
+  "aliases": [
+    "CVE-2026-157749"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "002b8c93-9f20-3488-8e72-77ee29286446",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.185 <6.2"
+    },
+    {
+      "id": "0b136496-1ac0-3187-95e9-d7a9d636e675",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f98a9890ca42f4223d2d4c50e0660af3e012fcb4"
+    },
+    {
+      "id": "0dee6f69-d4ea-3584-b766-5788e92feeec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "af1759d8e6e6da9ba94f30a2f92546f406899aa7 <6f201395398b554f7029b7d23641f4f6b0cbcdd3"
+    },
+    {
+      "id": "1645dbb2-14cb-3ef4-9daf-e7869a1fa0a7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.18.46 <6.18.71"
+    },
+    {
+      "id": "1820fe7b-3ad9-3182-b669-a5caae7f3918",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "56100baa0eb7055b1026dfa73e696e8066ff71fd"
+    },
+    {
+      "id": "2aec090b-b111-3a5b-8751-f7e1e96ea2bd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.1.10 <7.2"
+    },
+    {
+      "id": "7d624e4f-5e6f-3d74-b39a-e96f7133887c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "9445bfc7-d0de-39c2-879f-e34f94af0be0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.105 <6.13"
+    },
+    {
+      "id": "96b92535-6880-305c-b859-6527568701ec",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "7.2"
+    },
+    {
+      "id": "a9256283-1675-3fe1-b63d-d6b8f47e346b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "c9b85aa2cf73ea645e55e2c2670e0ddebfe1589b"
+    },
+    {
+      "id": "b481cca4-f90f-36a7-b367-66e4222fa96f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.153 <6.7"
+    },
+    {
+      "id": "c3ee552e-da59-3c59-9f1d-475e7cb02e5b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "c5bb5438-0167-3544-b3e9-7cbc4f9eabbc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c11f61a876ed6fcca53d442ed3f33ea8362a0f9 <4f4cc34b3d23f1c1c92ac062de6a0a6ee919d63c"
+    },
+    {
+      "id": "cad6430f-6863-3cd1-afbf-4b988f2b692c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4e3301e2a651d742c05914f6074a25b8e41bce19"
+    },
+    {
+      "id": "cc3c560a-3f98-3c28-8e64-0d7eba5771e3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "f12eb205-26f1-3778-8456-a426b74249cb",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "0c11f61a876ed6fcca53d442ed3f33ea8362a0f9 <c642599d22b91bef8bef6a0b399d5e97ca830f91"
+    },
+    {
+      "id": "fa43b70c-3dd0-3c94-b406-577bb42040c5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "936659e8-9841-3c26-8b6f-f255d374f315",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169576",
+  "enisaUuid": "f3acae10-f1d7-3b87-bd6b-ae7eefc17c6f",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ni2c: muxes: pca954x: free parent IRQ before dismantling IRQ domain\n\nWhen the chip has an interrupt, the parent IRQ threaded handler reads the\nmux status register and dispatches nested child IRQs via\nhandle_nested_irq(irq_find_mapping(data->irq, ...)).  The parent IRQ is\nrequested with devm_request_threaded_irq(), so without an explicit free\nit is only released after pca954x_remove() returns, i.e. after the IRQ\ndomain has already been removed in pca954x_cleanup().  A parent interrupt\narriving in that window would look up a mapping in a domain that no\nlonger exists.\n\nTrack whether the parent IRQ was requested and free it in\npca954x_cleanup() before the IRQ domain is torn down.  The parent IRQ is\nrequested with IRQF_SHARED, so free it only after the child adapters have\nbeen removed: this lets the child drivers quiesce their own interrupt\nsources first and avoids leaving the shared line asserted with no handler\nwhile children still exist.  This keeps the ordering as: remove child\nadapters, free the parent IRQ, dispose the child mappings and remove the\ndomain, then disable the regulator.\n\nThe flag also keeps the probe error-unwind path correct, since\npca954x_cleanup() is reused there and the parent IRQ may not have been\nrequested yet.",
+  "datePublished": "Dec 29, 2026, 11:53:03 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:03 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/6b6f6665ccaec6113e5697eb3cc28400e5582d2b",
+    "https://git.kernel.org/stable/c/b6fd37598f9c9d20bd9080cb7e0a035ef98ce5d8",
+    "https://git.kernel.org/stable/c/d4f750317ec2bee784c3ee64f598883b737ba622"
+  ],
+  "aliases": [
+    "CVE-2026-157806"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "1590bec9-d258-30e5-a5e0-5ea404506eca",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "42cbe790-34a4-3d40-9c5b-9c78ccc81393",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "eb89c885-ac83-33d6-ae69-d772e7fc03b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2114795f721bd5028284ddf84b150798a9b7a73 <d4f750317ec2bee784c3ee64f598883b737ba622"
+    },
+    {
+      "id": "ebe23725-db0d-3e7e-92d7-50a00a25e788",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "4.11"
+    },
+    {
+      "id": "ed69692e-602d-3aaa-b79f-6ce5ea4786cc",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2114795f721bd5028284ddf84b150798a9b7a73 <b6fd37598f9c9d20bd9080cb7e0a035ef98ce5d8"
+    },
+    {
+      "id": "f2c05ed4-a81c-3ea4-bf51-e840a82d44f7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f2114795f721bd5028284ddf84b150798a9b7a73 <6b6f6665ccaec6113e5697eb3cc28400e5582d2b"
+    },
+    {
+      "id": "f49ab6da-33b3-3c69-a606-2ea2e69959ae",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "fae98cc9-a254-3abc-87e1-7f2d6f5859a2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "0ab9cea3-bb4f-39a1-b099-13779070657c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

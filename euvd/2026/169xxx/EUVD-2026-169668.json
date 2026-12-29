@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169668",
+  "enisaUuid": "385eb847-c39f-3f7e-9c17-7e6c05481995",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nkernfs: fix a race on the count of mmapped files\n\nkernfs can leave a file mapped after the file has been removed.  A\nprocess which has mmapped a sysfs binary attribute keeps access to the\nmemory behind it after the driver has removed the attribute, where it\nshould get SIGBUS.  The same race can also fire the WARN_ON_ONCE() at\nthe end of kernfs_drain_open_files().\n\nIt is unlikely to be hit: two processes have to mmap or close the same\nfile at the same moment, and the window is a few instructions wide.  I\nknow of no report from the field.  KCSAN reports the race.  With a delay\nadded in the window, the mapping stayed readable after removal in 20\nattempts out of 20, and the other ordering fired the WARN_ON_ONCE().\nWith this patch the same tests get SIGBUS and no warning.\n\nThe cause: kernfs_open_node->nr_mmapped counts the mmapped open files of\na node, and kernfs_should_drain_open_files() uses it to decide whether a\nnode which is being removed has anything to unmap.  kernfs_fop_mmap()\nincrements it holding only that file's of->mutex, while close and drain\ndecrement it under the hashed open file mutex.  These are plain\nincrements and decrements under different locks, so an update can be\nlost.  A lost increment leaves the count at zero with a file still\nmapped, and removal skips the unmap.  A lost decrement leaves it above\nzero forever, and the drain finds nothing to do and warns.\n\nMake the count atomic.  Taking the open file mutex in kernfs_fop_mmap()\nwould also do, but that nests it inside of->mutex and mmap_lock, which\nnothing does today.",
+  "datePublished": "Dec 29, 2026, 11:52:19 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:19 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/0f61a3a107436193991f753c72276fea904a1d29",
+    "https://git.kernel.org/stable/c/03bc335c81e53a7be019ca6d05b4d26e330b5374",
+    "https://git.kernel.org/stable/c/98ef9df1c031b231e7ac141de8385af59f448d59"
+  ],
+  "aliases": [
+    "CVE-2026-157727"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "3b65c7cb-4c37-33d7-98a1-3d4e9b1c52ed",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "50823542-6b96-36cc-afc6-ea86b5f745d5",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "60a6603f-e045-3e0a-931f-182d4200a47d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bdb2fd7fc56e197a63c0b0e7e07d25d5e20e7c72 <0f61a3a107436193991f753c72276fea904a1d29"
+    },
+    {
+      "id": "6f7ef913-5a5d-3536-b288-4036360ed13b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1"
+    },
+    {
+      "id": "7274ad08-5363-3cd3-b914-8af89df0b67f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "b28ae0b5-3a7a-3986-80e4-21f4be53d000",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "d157e31a-8b1f-3e49-a409-14a47b2727de",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bdb2fd7fc56e197a63c0b0e7e07d25d5e20e7c72 <03bc335c81e53a7be019ca6d05b4d26e330b5374"
+    },
+    {
+      "id": "d1df1bb4-862d-3186-a2ea-1ca1902e2964",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "bdb2fd7fc56e197a63c0b0e7e07d25d5e20e7c72 <98ef9df1c031b231e7ac141de8385af59f448d59"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "e094ac60-4485-3ae6-832d-b47bfaa386eb",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "EUVD-2026-169601",
+  "enisaUuid": "3d444167-260a-3694-bf5d-ed8c3deec7f5",
+  "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nvhost-vdpa: use vma_lookup() in vhost_vdpa_va_map()\n\nfind_vma() returns the first VMA whose vm_end is past the address and\nsays nothing about vm_start.  When uaddr lies in an unmapped gap,\nvhost_vdpa_va_map() uses that VMA anyway: uaddr - vma->vm_start\nwraps in u64 arithmetic, so map_file->offset becomes a file offset\nthat belongs to no VMA, and map_size counts the gap towards it.\n\nMeasured on v7.4-rc5: a request whose uaddr lies in a gap below a\nfile-backed VMA reaches the parent as dma_map with\noffset=0xfffffffffffff000, and vhost_vdpa_map() has already added the\nrange to the IOTLB at that point, so the address space ends up\nmapping bytes that no VMA backs.\n\nUse vma_lookup(), which returns a VMA only when it holds the address:\nunmapped bytes then fail the request with -EINVAL, as they do on the\nphysical address path, where pin_user_pages() cannot pin what no VMA\ncovers.  When the first lookup fails, map_iova is still iova, so the\nrollback calls vhost_vdpa_unmap() with size 0: that is what the\nprevious patch of this series closes.",
+  "datePublished": "Dec 29, 2026, 11:53:16 AM",
+  "dateUpdated": "Dec 29, 2026, 11:53:16 AM",
+  "baseScore": 0.0,
+  "references": [
+    "https://git.kernel.org/stable/c/d2b9b1f7db5c447ff56ed75dedc6f28547200d6b",
+    "https://git.kernel.org/stable/c/fad99dd10b760431df5aaf9cadfe7b46e910c266",
+    "https://git.kernel.org/stable/c/bce99a83cb7e1165a2020bf8afcd1ea375d0ebcf"
+  ],
+  "aliases": [
+    "CVE-2026-157831"
+  ],
+  "assigner": "Linux",
+  "epss": 0.0,
+  "enisaIdProduct": [
+    {
+      "id": "0432c151-6af8-3376-af2d-3e54f1c9a4e2",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "5.15"
+    },
+    {
+      "id": "172b95a6-fddb-3e3d-b888-e81d7e07ee11",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "2df0c297-98ea-3d7a-9563-f733c081cb01",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 7.4"
+    },
+    {
+      "id": "5dfd8adf-8319-38a7-a70f-af246d5570fa",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "8d57337f-7677-3138-81ae-203dddfcb6c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8945ec411209272bcd4ae9e75ea1b078257e492 <d2b9b1f7db5c447ff56ed75dedc6f28547200d6b"
+    },
+    {
+      "id": "a58b910f-62b2-31fe-b083-75c2fa9df8e7",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8945ec411209272bcd4ae9e75ea1b078257e492 <bce99a83cb7e1165a2020bf8afcd1ea375d0ebcf"
+    },
+    {
+      "id": "ba29fd22-74e4-36c4-924b-7fabab8c41de",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 0"
+    },
+    {
+      "id": "d689ac0d-14cc-31a5-bd5e-d11510a01a14",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d8945ec411209272bcd4ae9e75ea1b078257e492 <fad99dd10b760431df5aaf9cadfe7b46e910c266"
+    }
+  ],
+  "enisaIdVendor": [
+    {
+      "id": "3beb8a02-5087-3d72-9a88-33079b89e68c",
+      "vendor": {
+        "name": "Linux"
+      }
+    }
+  ]
+}
