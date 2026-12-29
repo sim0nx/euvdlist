@@ -2,16 +2,18 @@
   "id": "EUVD-2026-169979",
   "enisaUuid": "aaebdd37-2036-39c1-9278-63d6d06d1d6d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ngpio: virtuser: refuse the atomic attributes for lines that can sleep\n\nThe *_atomic debugfs attributes run the non-sleeping GPIO calls from a\nhard irq_work, but they are created for every line, also for lines on\nchips that can sleep. Using them on such a line, for example one of\ngpio-sim, makes gpiolib warn and the chip driver sleep in hard\ninterrupt context. Reading value_atomic of a gpio-sim line gives:\n\n  WARNING: drivers/gpio/gpiolib.c:3689 at gpiod_get_value+0xb4/0x128\n  BUG: sleeping function called from invalid context at kernel/locking/mutex.c:623\n  [ BUG: Invalid wait context ]\n  cat/108 is trying to lock:\n   (mutex_){+.+.}-{4:4}, at: gpio_sim_get+0x30/0xb4\n   ...\n   gpio_sim_get+0x30/0xb4\n   gpiochip_get+0x78/0x150\n   gpiod_get_raw_value_commit+0x10c/0x2ac\n   gpiod_get_value+0x74/0x128\n   gpio_virtuser_get_value_atomic+0x34/0x9c\n   irq_work_single+0xb0/0x1e0\n\nand value_atomic writes and values_atomic reads and writes hit the\nmatching warnings in gpiod_set_value() and the array helpers.\n\nReturn -EOPNOTSUPP from the atomic variants when a line can sleep,\nbefore queueing the irq_work. Lines on chips that don't sleep behave\nas before.",
-  "datePublished": "Dec 29, 2026, 3:55:33 PM",
-  "dateUpdated": "Dec 29, 2026, 3:55:33 PM",
+  "datePublished": "Dec 29, 2026, 6:32:13 PM",
+  "dateUpdated": "Dec 29, 2026, 6:32:13 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/9b8e78873bc97c86a68fb5fb4590549f8f8c9f48",
     "https://git.kernel.org/stable/c/aa1d5f712e438547b8246fc548710bfb41b06a37",
     "https://git.kernel.org/stable/c/2a94c4cafc1dd9edd8d1e4fff8bc4bca45f5ab5c",
-    "https://git.kernel.org/stable/c/d6b9cf7be9315cde6470a760d047c3b358625dc1"
+    "https://git.kernel.org/stable/c/d6b9cf7be9315cde6470a760d047c3b358625dc1",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-161725"
   ],
   "aliases": [
+    "GHSA-gg2g-m4ww-8m9w",
     "CVE-2026-161725"
   ],
   "assigner": "Linux",

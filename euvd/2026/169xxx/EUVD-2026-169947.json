@@ -2,8 +2,8 @@
   "id": "EUVD-2026-169947",
   "enisaUuid": "c73a1db3-1cc1-3087-aefe-ffa5f607a01e",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nBluetooth: RFCOMM: serialize RFCOMM_CONNINFO dlc->session dereference\n\nrfcomm_sock_getsockopt_old() checks rfcomm_pi(sk)->dlc->session and then\ndereferences dlc->session->sock->sk while holding only lock_sock(sk).\nrfcomm_dlc_unlink() clears d->session and rfcomm_session_del() frees the\nsession under rfcomm_mutex without taking the socket lock, leaving a\ncheck-then-dereference race against concurrent session teardown.\n\nCommit 46f8ffd0a1f1 (\"Bluetooth: RFCOMM: fix NULL dereference of\ndlc->session in RFCOMM_CONNINFO\") added the NULL check for the\npost-disconnect case on deferred-setup sockets, but did not serialize\nthe dereference against concurrent unlink and kfree().\n\nAdd rfcomm_dlc_get_conninfo() to read the underlying L2CAP connection\nfields under rfcomm_lock(). Hold a reference on the DLC and drop the\nsocket lock around the helper call to preserve the established\nrfcomm_mutex -> lock_sock(sk) lock ordering used by krfcommd.\n\nFound with an LLM-assisted code review tool and verified by inspection on\nv7.4-rc4 (b6a9fa34ce4). Build-tested only; no runtime reproducer was\nconstructed for the narrow disconnect race window.",
-  "datePublished": "Dec 29, 2026, 3:50:37 PM",
-  "dateUpdated": "Dec 29, 2026, 3:55:26 PM",
+  "datePublished": "Dec 29, 2026, 6:32:10 PM",
+  "dateUpdated": "Dec 29, 2026, 6:32:11 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/10b3566ea3eb292057bf451947a37379d4c5a616",
@@ -11,9 +11,11 @@
     "https://git.kernel.org/stable/c/5fda5e28e4a8d17fa63eda3a0ec09afac4c2eace",
     "https://git.kernel.org/stable/c/33328be56a4e2aa7d46b5e9db14a8db3966d8baa",
     "https://git.kernel.org/stable/c/67fc295105efd17d7e83f14814aa7f635a21e6a8",
-    "https://git.kernel.org/stable/c/77bc0f253ff9fe1656f6e0fe9e9f5d3da91faf60"
+    "https://git.kernel.org/stable/c/77bc0f253ff9fe1656f6e0fe9e9f5d3da91faf60",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-161716"
   ],
   "aliases": [
+    "GHSA-5w6f-c9x9-7m5g",
     "CVE-2026-161716"
   ],
   "assigner": "Linux",

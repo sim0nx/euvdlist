@@ -2,18 +2,20 @@
   "id": "EUVD-2026-169889",
   "enisaUuid": "35e3b698-caff-34c8-93c7-49dee3824b34",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncxl/region: Restore a target's position from its slot after sorting\n\nRegion auto-discovery records each arriving endpoint decoder in the\nfirst free @targets slot and sets cxled->pos to that slot. Once every\nmember has arrived, cxl_region_sort_targets() calculates each one's\ninterleave position and sorts the array by it. The original version of\nthat function then restored cxled->pos from the member's slot in the\nsorted array, so that follow-on code could rely on\np->targets[cxled->pos] naming the member, failed sort or not.\n\nCommit 0cf36a85c140 (\"cxl/region: Use cxl_calc_interleave_pos() for\nauto-discovery\") dropped that restore. cxled->pos now keeps whatever\ncxl_calc_interleave_pos() returned, which on failure is a negative\nerrno. A member that could not be placed is left in a region it cannot\nbe detached from by position: deleting that region runs\n__cxl_decoder_detach(), which finds pos < 0 and triggers:\n\n  cxl region0: expected mem0:decoder3.0 at position -6\n  WARNING: drivers/cxl/core/region.c:2314 at __cxl_decoder_detach+0x483/0x910\n\nA decoder committed by firmware behind a switch whose own decoders\nwere not committed for the range is enough to get there\n\nThe same stale position is what commit cbda6a2c2bec (\"cxl/region: Fix\nout-of-bounds access in cxl_cancel_auto_attach()\") had to work around\nby walking the array instead of indexing it.\n\nRestore cxled->pos from the member's slot after the sort.",
-  "datePublished": "Dec 29, 2026, 3:32:18 PM",
-  "dateUpdated": "Dec 29, 2026, 3:32:18 PM",
+  "datePublished": "Dec 29, 2026, 6:31:57 PM",
+  "dateUpdated": "Dec 29, 2026, 6:31:58 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/dfc6ed252981f40d313d4e2124575c2ea022a7b2",
     "https://git.kernel.org/stable/c/7048f01ba91217a5b67a071c2a7b0f546db1f63d",
     "https://git.kernel.org/stable/c/faf469d6691d1b24798188b217a20071ecb3b076",
     "https://git.kernel.org/stable/c/592d73af0f627de153ab836284c2020810a2fc02",
-    "https://git.kernel.org/stable/c/1731c729762b54e41965a822415dd35b91570b81"
+    "https://git.kernel.org/stable/c/1731c729762b54e41965a822415dd35b91570b81",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-161660"
   ],
   "aliases": [
-    "CVE-2026-161660"
+    "CVE-2026-161660",
+    "GHSA-2gr7-7mr6-7994"
   ],
   "assigner": "Linux",
   "epss": 0.0,
