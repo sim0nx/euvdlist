@@ -2,14 +2,13 @@
   "id": "EUVD-2026-169661",
   "enisaUuid": "250b1cdb-280b-383e-a02c-e66d41906b14",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/packet: reject MSG_SPLICE_PAGES in tpacket_snd()\n\nWith a TX ring, packet_sendmsg() hands the message to tpacket_snd(),\nwhich sends the frames queued in the ring instead of msg->msg_iter and\nreturns the number of ring bytes it sent. That can be more than\nmsg_data_left(msg).\n\nsplice() to such a socket goes through splice_to_socket(), which passes\npipe pages to sock_sendmsg() with MSG_SPLICE_PAGES and then releases\npipe buffers for as many bytes as sendmsg() reports. Splicing one byte\nto a socket with two 64-byte frames queued in its ring returns 128, and\nthe loop releases an empty pipe buffer past the one it handed over:\n\n  KASAN: null-ptr-deref in range [0x0000000000000008-0x000000000000000f]\n  RIP: 0010:splice_to_socket (fs/splice.c:827)\n  Call Trace:\n   do_splice (fs/splice.c:863 fs/splice.c:1304)\n   __do_splice (fs/splice.c:1386)\n   __x64_sys_splice (fs/splice.c:1583 fs/splice.c:1565)\n\nMSG_SPLICE_PAGES is in MSG_INTERNAL_SENDMSG_FLAGS, so only in-kernel\ncallers such as splice_to_socket() can set it, and the ring path never\nuses the pages they pass. Reject it with -EOPNOTSUPP. The non-ring\npacket_snd() path is unchanged.",
-  "datePublished": "Dec 29, 2026, 12:31:03 PM",
-  "dateUpdated": "Dec 29, 2026, 12:31:04 PM",
+  "datePublished": "Dec 29, 2026, 11:52:15 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:15 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/df1b23ea4da8533ae437c715d526b63e65f3a029",
     "https://git.kernel.org/stable/c/e34f30ab41daa742ead97449d2885770200738e0",
-    "https://git.kernel.org/stable/c/a219d9ce3b857f5ee15fd9c410213d24e78a56e4",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-157720"
+    "https://git.kernel.org/stable/c/a219d9ce3b857f5ee15fd9c410213d24e78a56e4"
   ],
   "aliases": [
     "GHSA-9g62-v5j2-6v7r",

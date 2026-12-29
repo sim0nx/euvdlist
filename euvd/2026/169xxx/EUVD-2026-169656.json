@@ -2,14 +2,13 @@
   "id": "EUVD-2026-169656",
   "enisaUuid": "e0d5e6a5-c327-386d-98e1-c9665cbe04dc",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet: bgmac: fix RX frame length check\n\nWhile reviewing commit 77dac783f113\n(\"net: bgmac: rate limit RX error messages\"), Florian spotted that the RX\nlength sanity check compares the length reported in the RX header against\nBGMAC_RX_ALLOC_SIZE. That is the size of the whole fragment, including the\nspace reserved for struct skb_shared_info. The data area handed to the\nhardware is only BGMAC_RX_BUF_SIZE bytes, and the frame starts\nBGMAC_RX_FRAME_OFFSET bytes into it, so at most BGMAC_RX_MAX_FRAME_SIZE\nbytes of a frame fit in one RX buffer.\n\nA corrupted length between those two limits passes the check, and the\nfollowing skb_put() runs past the skb tailroom and calls\nskb_over_panic() instead of dropping the frame.\n\nThe check has no lower bound either. A length below ETH_FCS_LEN wraps\nwhen the FCS is subtracted, so skb_put() asks for almost 64 KiB and hits\nthe same skb_over_panic(). A length that leaves less than an Ethernet\nheader makes eth_type_trans() parse bytes the hardware never wrote.\n\nReject lengths below ETH_HLEN + ETH_FCS_LEN or above\nBGMAC_RX_MAX_FRAME_SIZE, and print the bad length.\n\nOnly compile tested. Not tested on hardware.",
-  "datePublished": "Dec 29, 2026, 12:31:02 PM",
-  "dateUpdated": "Dec 29, 2026, 12:31:03 PM",
+  "datePublished": "Dec 29, 2026, 11:52:13 AM",
+  "dateUpdated": "Dec 29, 2026, 11:52:13 AM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c001ac588d72a843c52e4119df0121a246a96b06",
     "https://git.kernel.org/stable/c/3b9bbc2f8a8c5ab3719c045545a695899646f4ef",
-    "https://git.kernel.org/stable/c/c4d02c5edb1218ccb97c886b0ba2034689c677dc",
-    "https://nvd.nist.gov/vuln/detail/CVE-2026-157715"
+    "https://git.kernel.org/stable/c/c4d02c5edb1218ccb97c886b0ba2034689c677dc"
   ],
   "aliases": [
     "CVE-2026-157715",
