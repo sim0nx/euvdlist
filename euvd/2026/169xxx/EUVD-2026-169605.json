@@ -2,15 +2,17 @@
   "id": "EUVD-2026-169605",
   "enisaUuid": "1d44f453-46ec-3ef7-a66c-23173fd33f17",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmacvlan: drop the conntrack entry of source-mode clones to fix a double free\n\nmacvlan_forward_source_one() hands a clone of each frame from a listed\nsource address to a source-mode macvlan device, while the original goes\non up the lower device. The clone keeps the original's conntrack entry.\nThat entry is still unconfirmed if tc act_ct attached it at the lower\ndevice's ingress, or if the lower device is a bridge and conntrack ran\non the bridge for a frame to the host. netfilter treats an unconfirmed\nentry as owned by a single skb: nf_ct_ext_add() moves its extension\narea with krealloc() without any locking. When RPS processes the clone\non another CPU, the original and the clone can do this at the same\ntime, and the old area is freed twice:\n\n  BUG: KASAN: double-free in krealloc_node_align_noprof+0x1c6/0x340\n  Free of addr ff11000010c04200 by task macvlan_source_/215\n\nAn unprivileged user can trigger this from a user and network\nnamespace: RPS can be enabled there for new devices through\nnet.core.rps_default_mask, and an nftables \"ct expectation\" adds an\nextension on both paths.\n\nFix this by dropping the clone's conntrack entry, as __dev_forward_skb()\ndoes when macvlan forwards a frame between its own devices.",
-  "datePublished": "Dec 29, 2026, 11:53:19 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:19 AM",
+  "datePublished": "Dec 29, 2026, 12:31:29 PM",
+  "dateUpdated": "Dec 29, 2026, 12:31:30 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/53749853861845d2991041b0d473abcddbfa58a2",
     "https://git.kernel.org/stable/c/97ea131abfa7a36df9ea64ae344fe06f3aceb3a6",
-    "https://git.kernel.org/stable/c/3b06e1686f150fe7dd68d44db88cb9fae805eb89"
+    "https://git.kernel.org/stable/c/3b06e1686f150fe7dd68d44db88cb9fae805eb89",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157835"
   ],
   "aliases": [
+    "GHSA-xg9r-xhfg-6fjq",
     "CVE-2026-157835"
   ],
   "assigner": "Linux",

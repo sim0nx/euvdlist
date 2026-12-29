@@ -2,15 +2,17 @@
   "id": "EUVD-2026-169530",
   "enisaUuid": "747b566f-f142-3778-a517-f69d5e3a84d1",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ncan: j1939: fix \"struct j1939_ecu\" refcount leak\n\nsyzbot is reporting \"struct j1939_ecu\" refcount leak, for\n\n  j1939_ecu_get(ecu);\n  priv->ents[ecu->addr] = ecu;\n\nin j1939_ecu_map_locked() from j1939_ecu_timer_handler() can succeed\neven after\n\n  priv->ents[ecu->addr] = NULL;\n  j1939_ecu_put(ecu);\n\nin j1939_ecu_unmap_locked() from j1939_ecu_unmap_all() from\n__j1939_rx_release() from j1939_netdev_stop() has completed.\n\nFix this problem by making j1939_ecu_map_locked() no-op\nwhen __j1939_rx_release() was already called (indicated by\necu->priv->rx_kref == 0).\n\nThis hung up problem was reproduced using a reproducer [1]. Oleksij Rempel\nhas confirmed using this reproducer that making j1939_ecu_map_locked()\nno-op can cause UAF on \"struct j1939_priv\" at write_unlock(&priv->lock)\nwhich follows j1939_ecu_put(ecu) in j1939_ecu_timer_handler(), for\nkfree(priv) is synchronously called from __j1939_priv_release() from\nj1939_priv_put() from __j1939_ecu_release() from j1939_ecu_put(ecu) from\nj1939_ecu_timer_handler(). Fix this UAF problem by holding a temporary ref\non this priv.",
-  "datePublished": "Dec 29, 2026, 11:53:37 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:37 AM",
+  "datePublished": "Dec 29, 2026, 12:31:47 PM",
+  "dateUpdated": "Dec 29, 2026, 12:31:47 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/c2c451e8bf450a32a9ac33af2d050d370d20f9ff",
     "https://git.kernel.org/stable/c/d2083787d7d174f4d7e51c7f93c32aab50825c22",
-    "https://git.kernel.org/stable/c/9b66149381ebe95f37deb294b55002d0ed241321"
+    "https://git.kernel.org/stable/c/9b66149381ebe95f37deb294b55002d0ed241321",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-161614"
   ],
   "aliases": [
+    "GHSA-98j4-hw96-97h4",
     "CVE-2026-161614"
   ],
   "assigner": "Linux",

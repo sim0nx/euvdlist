@@ -2,16 +2,18 @@
   "id": "EUVD-2026-169604",
   "enisaUuid": "a954c77e-4631-3149-ae6f-67382bf35a65",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/huge_memory: order the MMF_HUGE_ZERO_FOLIO test before the huge_zero_folio load\n\nWith CONFIG_PERSISTENT_HUGE_ZERO_FOLIO=n, mm_get_huge_zero_folio() tests\nMMF_HUGE_ZERO_FOLIO with a plain test_bit() and then loads\nhuge_zero_folio, ordered only by a control dependency.\n\nA reader can see the flag set by another thread of the same mm and still\nload a stale huge_zero_folio value.\n\nIf that value is NULL, the fault falls back to a normal page. But the\nstale value can also be an old huge zero folio that the shrinker has\nalready freed:\n\n    faulting thread                 other CPUs\n    ===============                 ==========\n    loads huge_zero_folio early\n                                    shrinker frees that folio\n                                    sibling thread installs a new one\n                                    and sets MMF_HUGE_ZERO_FOLIO\n    sees MMF_HUGE_ZERO_FOLIO\n    maps the freed folio\n\nThe faulting process then maps a freed page, through which it can\nread whatever data the page gets reused for.\n\nAdd mm_flags_test_acquire() and use it for this test; it pairs with the\nfull barrier of mm_flags_test_and_set().\n\n[ david: adjust description ]",
-  "datePublished": "Dec 29, 2026, 11:53:18 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:18 AM",
+  "datePublished": "Dec 29, 2026, 12:31:29 PM",
+  "dateUpdated": "Dec 29, 2026, 12:31:30 PM",
   "baseScore": 0.0,
   "references": [
     "https://git.kernel.org/stable/c/ac883d22d05b86c9b127f6e661d2a1e75211de3e",
     "https://git.kernel.org/stable/c/d5aa8f3aebac58ecf7df470f164bfd09bf0e147d",
-    "https://git.kernel.org/stable/c/09462829c7cb71d458fe3214fbf169e15c031adf"
+    "https://git.kernel.org/stable/c/09462829c7cb71d458fe3214fbf169e15c031adf",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-157834"
   ],
   "aliases": [
-    "CVE-2026-157834"
+    "CVE-2026-157834",
+    "GHSA-5wqv-2j3q-q3fx"
   ],
   "assigner": "Linux",
   "epss": 0.0,
