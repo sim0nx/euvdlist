@@ -2,17 +2,19 @@
   "id": "EUVD-2026-170137",
   "enisaUuid": "5c4cc1a3-ed90-39b7-85c2-b6a1338ac66f",
   "description": "Issue summary: An application that installs a CCM key before setting the IV\nlength, tag length or L value may have its nonce silently truncated, so that\ndistinct nonces produce identical ciphertext and tag.\n\nImpact summary: An attacker who observes the resulting ciphertexts and knows\nor guesses one plaintext can recover the other plaintext, because the reused\nkeystream reduces to a two-time pad. Applications that set the CCM parameters\nbefore installing the key are not exposed.\n\nCWE: CWE-323: Reusing a Nonce, Key Pair in Encryption.\n\nDescription: The provider CCM implementations for AES, ARIA and SM4 let an\napplication set the IV length, tag length and L value with\nEVP_CIPHER_CTX_ctrl() before it supplies the nonce. When an application\nchanges these parameters after the key has been installed, only the provider's\ncopy is updated. The raw CCM state keeps the values that were baked in at key\ninstallation, so the nonce is silently truncated to 14 - L bytes and every\ncall still returns success.\n\nOnly applications that install the key first and configure the parameters\nafterwards are exposed; setting the parameters before the key, as the\ndocumentation's examples do, is not affected. OpenSSL's TLS implementation\nconfigures the CCM parameters before key installation and never reaches the\nvulnerable path. The tag length and L controls follow the same pattern.\n\nTwo nonces that differ only in the discarded bytes then yield identical\nciphertext and tag, and an attacker who observes both messages and knows one\nplaintext recovers the other. The severity is limited because the flaw depends\non the application's call ordering and cannot be reached through TLS.\n\nFIPS impact: yes\nThe FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected by this issue\nbecause the AES-CCM is a FIPS approved algorithm and the issue lies within\nthe FIPS module boundary.",
-  "datePublished": "Dec 29, 2026, 7:11:29 PM",
-  "dateUpdated": "Dec 29, 2026, 7:11:29 PM",
+  "datePublished": "Dec 29, 2026, 9:32:36 PM",
+  "dateUpdated": "Dec 29, 2026, 9:32:37 PM",
   "baseScore": 0.0,
   "references": [
     "https://openssl-library.org/news/secadv/20261229.txt",
     "https://github.com/openssl/openssl/commit/21f73c3321fd4e0da4ee4110731b91771acd89e7",
     "https://github.com/openssl/openssl/commit/f1e717457f34cf7aabbb05dc47683dc45d6c7b77",
-    "https://github.com/openssl/openssl/commit/9174ab1d126ac2b10b38c9ca825fa7330f4250f1"
+    "https://github.com/openssl/openssl/commit/9174ab1d126ac2b10b38c9ca825fa7330f4250f1",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-72896"
   ],
   "aliases": [
-    "CVE-2026-72896"
+    "CVE-2026-72896",
+    "GHSA-gq4j-pwg3-qj9f"
   ],
   "assigner": "openssl",
   "epss": 0.0,
