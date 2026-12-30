@@ -3,8 +3,10 @@
   "enisaUuid": "57769099-cf00-3aa5-8f80-c1b0fb5f755d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nsmb: client: don't fail writeback preparation if the task is dying\n\ncifs_prepare_write() may need to reopen an invalidated handle and to wait\nfor credits, both from the context of the task doing writeback.  A dying\ntask gets the reopen refused at send time and the killable credit wait\ninterrupted, so the subrequest is failed and, as with refused sends, its\nfolios end writeback clean and the data is lost.\n\nFor writeback in a dying task, skip both and prepare a credit-less\nsubrequest capped at SMB2_MAX_BUFFER_SIZE, as already done when the\nserver is low on credits.  It gets issued from cifswritebackd, which\nreopens the handle if needed and takes a single credit when sending,\nneither of which can be interrupted there.  Do the same when the reopen\nor credit wait fails because a fatal signal arrived meanwhile.\n\ncifs_begin_writeback() reopens the handle too when all the writable ones\ngot invalidated, e.g. by a reconnect.  If that fails, there is no\nupload stream, so netfs ends writeback of every folio clean with no\nerror recorded.  Take an invalidated handle as is there and leave\nreopening it to cifs_prepare_write().  If there is no writable handle at\nall, record -EIO for the mapping, so that the loss gets reported.",
   "datePublished": "Dec 29, 2026, 3:42:37 PM",
-  "dateUpdated": "Dec 29, 2026, 3:42:37 PM",
-  "baseScore": 0.0,
+  "dateUpdated": "Dec 30, 2026, 1:48:52 PM",
+  "baseScore": 7.5,
+  "baseScoreVersion": "3.1",
+  "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
   "references": [
     "https://git.kernel.org/stable/c/84d7e86a84129f5a79a149ba4aa6f0e011fdf806",
     "https://git.kernel.org/stable/c/4036fd9b83808d1be9b35520c517db58d32d63ef",
