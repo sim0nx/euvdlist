@@ -3,9 +3,12 @@
   "enisaUuid": "46027225-a1ce-358a-8241-ff652a24d526",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nwriteback: pin bdi in inode_switch_wbs_work_fn() for root wb\n\nCommit 31c1d19ead2c (\"writeback: use a per-sb counter to drain inode wb\nswitches at umount\") replaced flush_workqueue(isw_wq) in\ncgroup_writeback_umount() with a per-sb counter drained via\ncgroup_writeback_unpin(sb).  However, process_inode_switch_wbs() calls\ncgroup_writeback_unpin(sb) before calling wb_put(new_wb), and\ninode_switch_wbs_work_fn() subsequently calls wb_put(new_wb).\n\nFor non-root cgwbs, inode_switch_wbs_work_fn() grabs a percpu_ref on\nnew_wb via wb_get(new_wb), which pins new_wb->bdi until\ncgwb_release_workfn() drops it.  For the root writeback (&bdi->wb),\nwb->refcnt is unused, so wb_get() and wb_put() do not keep bdi alive\n(while wb_put() still dereferences wb->bdi).  Once\ncgroup_writeback_unpin(sb) wakes umount, generic_shutdown_super() can\nunregister and free bdi via bdi_put(sb->s_bdi) -> release_bdi() ->\nkfree(bdi) before process_inode_switch_wbs() and\ninode_switch_wbs_work_fn() finish accessing &bdi->wb:\n\n  BUG: KASAN: slab-use-after-free in inode_switch_wbs_work_fn+0xf9c/0x1330\n  Read of size 8 at addr ffff00000c632068 by task kworker/0:2/67\n  Workqueue: inode_switch_wbs inode_switch_wbs_work_fn\n  Call trace:\n   __asan_load8\n   inode_switch_wbs_work_fn\n   process_one_work\n  Freed by task 93:\n   kfree\n   release_bdi\n   bdi_put\n   generic_shutdown_super\n   kill_anon_super\n   btrfs_kill_super\n\nIn inode_switch_wbs_work_fn(), while list is non-empty every queued\nisw still holds cgroup_writeback_pin(sb) and pinned inodes referencing\na non-root old_wb, keeping bdi alive. So pin bdi with bdi_get() next to\nwb_get() there and drop it with bdi_put() after wb_put() once all items\nare processed. That keeps the root wb alive as well.\n\n[brauner: pin the bdi unconditionally as Jan suggested]",
   "datePublished": "Dec 29, 2026, 11:53:32 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:32 AM",
+  "dateUpdated": "Dec 30, 2026, 1:06:37 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/121e106c72bda6a28dda4bf822c2beaa34db0cdc",
+    "https://git.kernel.org/stable/c/7ef4a0508b55ddae27d358909f2d88645ce0e379",
+    "https://git.kernel.org/stable/c/a755f707ab9903992cca74a0a43ed06b3a1f611e",
     "https://git.kernel.org/stable/c/03f97fb6322167277f4eb7b6f8f3f27e5f4db191",
     "https://git.kernel.org/stable/c/0706bc963b7c1fecf6f12280ad70dea247b9bbfb",
     "https://git.kernel.org/stable/c/24f91aae050e10d3744a75bb3c93d357dd54f44e"
@@ -48,14 +51,64 @@
       "product_version": "patch: 7.4"
     },
     {
-      "id": "2d20f52b-738b-3703-aeb4-54a426489f8d",
+      "id": "428dbee1-d33b-3ccd-80d4-3cf101586c3e",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "d072b38a64ddbc2d58c2e525a24af24ecbfebcb7"
+      "product_version": "6.6.145 <6.6.167"
+    },
+    {
+      "id": "46b1acb3-d75f-3a22-a026-8eb8de35849b",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "fabfc1fcddc5d8185722d4fde5f0968c4760b71e <a755f707ab9903992cca74a0a43ed06b3a1f611e"
+    },
+    {
+      "id": "4937fda9-5c3d-3806-8842-da01bcf49efd",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ac7b2c21f2269d815ad0cdf0f8258d55185b805c <7ef4a0508b55ddae27d358909f2d88645ce0e379"
+    },
+    {
+      "id": "4999d080-273e-3f37-8c6b-b7f1188d2a91",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "d072b38a64ddbc2d58c2e525a24af24ecbfebcb7 <121e106c72bda6a28dda4bf822c2beaa34db0cdc"
+    },
+    {
+      "id": "4f55f843-d5ca-3cbe-86cb-458a1de801c8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.178 <6.1.197"
+    },
+    {
+      "id": "55365aa0-c28e-3c14-92e9-7ac9a826998f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.167"
     },
     {
       "id": "579ac425-cd3b-39b8-bc77-419f5c9978f3",
@@ -68,14 +121,24 @@
       "product_version": "6.18"
     },
     {
-      "id": "6f949636-e895-3766-8c31-893a23cb9329",
+      "id": "5effb4c2-774e-3bfc-8326-45e9837b6440",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.1.178 <6.2"
+      "product_version": "patch: 6.12.124"
+    },
+    {
+      "id": "5f7a7bdf-1e48-397e-9c7d-542db002ad45",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.94 <6.12.124"
     },
     {
       "id": "700cf296-38ea-3b44-af2b-efb549b92ce0",
@@ -108,44 +171,14 @@
       "product_version": "patch: 6.18.71"
     },
     {
-      "id": "a086ef0a-def7-3808-84d6-e63ece5e9d92",
+      "id": "b67e84d7-5904-31df-8847-57b9be79f151",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "fabfc1fcddc5d8185722d4fde5f0968c4760b71e"
-    },
-    {
-      "id": "b079a86d-5a5e-3944-b826-971034f800cf",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "6.12.94 <6.13"
-    },
-    {
-      "id": "e598937d-7cd5-3cd6-bced-0d2b196ef5e7",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "6.6.145 <6.7"
-    },
-    {
-      "id": "ed9824c9-99b1-383f-95ea-255f17b5b7cf",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "ac7b2c21f2269d815ad0cdf0f8258d55185b805c"
+      "product_version": "patch: 6.1.197"
     },
     {
       "id": "fcf3f485-2499-3961-9895-9262cf53f66c",

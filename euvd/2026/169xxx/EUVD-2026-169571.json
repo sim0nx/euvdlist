@@ -3,9 +3,12 @@
   "enisaUuid": "433fd36e-fcbe-364e-826f-27312c4d1195",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: reset the subflow on abort after fallback\n\nAfter a fallback to TCP, closing an MPTCP socket with unread data did\nnot reset the connection as TCP does: the data still in the MPTCP send\nqueue was dropped, and the subflow was closed with a FIN. The peer then\ngot a truncated stream, followed by EOF, without error.\n\nmptcp_do_fastclose() sends a reset on each subflow, except after a\nfallback: send it in this case too. No MPTCP option is added after a\nfallback: this is a plain TCP reset. In the other cases using it, with\nSO_LINGER set to 0, on disconnect() and when the close timeout of an\norphan expires, the subflow was already reset after a fallback, via\ntcp_disconnect(), in most states: the reset is now sent as without a\nfallback, also in LAST_ACK or CLOSING, while TCP does not send one there\nonce everything has been sent.\n\nWhen a listener is closed, its MPTCP sockets not accepted yet then got a\nsecond reset from tcp_disconnect(), as already without fallback since\nthe commit below: move their subflow to TCP_CLOSE after the first reset\ntoo, as done for the other subflows. This has been found by an AI code\nreview agent (Clashiko), and confirmed with Packetdrill, by counting the\nresets: two in both cases, one with TCP.\n\nThis issue has been found by an AI code review agent, while reviewing\nanother fix, and confirmed with a new Packetdrill test: an MPTCP client\nfalls back to TCP, receives data, and closes the socket without reading\nit. Without this patch, a FIN was sent instead of a reset:\n\n  v1_connect_tcpfallback_close_unread_data.pkt:19: error handling packet: live packet field tcp_fin: expected: 0 (0x0) vs actual: 1 (0x1)",
   "datePublished": "Dec 29, 2026, 11:53:00 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:00 AM",
+  "dateUpdated": "Dec 30, 2026, 1:06:23 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/61db06eeb40612dae774953a49a54411d4a74090",
+    "https://git.kernel.org/stable/c/8da89762a4be81a90a264df28d554ed19a4055ac",
+    "https://git.kernel.org/stable/c/5b083916ce74c0a8e0557b68990cb516e895988d",
     "https://git.kernel.org/stable/c/4f31d7d2ad5fef044772cc8c0f45853201c86568",
     "https://git.kernel.org/stable/c/776b0d54fb82d5cbf7271b84e46cbd69a505efd5",
     "https://git.kernel.org/stable/c/595c602643cd282baf56f6790947ba7081000b4f"
@@ -18,14 +21,24 @@
   "epss": 0.0,
   "enisaIdProduct": [
     {
-      "id": "132902cc-ca87-3ebd-b0c5-a292eb6a9509",
+      "id": "06134ff8-dd93-32c3-9fe4-139ac5bbe468",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.1.159 <6.2"
+      "product_version": "patch: 6.12.124"
+    },
+    {
+      "id": "1e771b4c-0b60-3025-9bd0-07b90978769d",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.167"
     },
     {
       "id": "3dcc363d-c4a4-3fdd-ac66-e54d05aaa04a",
@@ -38,24 +51,34 @@
       "product_version": "c4f7b0916b95fd2226e5ab98882482b08f52e1c0"
     },
     {
-      "id": "49c4799f-908c-3eae-b2fc-07a761492dde",
+      "id": "47a93639-d8c7-3614-8717-b07c396eae07",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.6.119 <6.7"
+      "product_version": "patch: 6.1.197"
     },
     {
-      "id": "4be86186-48e6-3e5c-9aa3-b58f144b9829",
+      "id": "4c9a7e2a-125c-30cd-904c-6ac9e06b9883",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.12.60 <6.13"
+      "product_version": "9ea05fabce31ff93a0adae8221c58bc6d7b832f3 <61db06eeb40612dae774953a49a54411d4a74090"
+    },
+    {
+      "id": "5e29b410-3b64-32a6-8b10-d02f79b605b3",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "3a13454fd098ed51e733958488f8ec62859a9ed8 <8da89762a4be81a90a264df28d554ed19a4055ac"
     },
     {
       "id": "608dcaa8-a35a-39a6-b8e0-9d0c876d9759",
@@ -88,16 +111,6 @@
       "product_version": "6.18"
     },
     {
-      "id": "76994320-89cb-3cb5-96e4-d2975df98ee4",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "f6fb2cbc91a81178dea23d463503b4525a76825d"
-    },
-    {
       "id": "8074b63e-5c6f-3a50-8c7e-c323a7a3879f",
       "product": {
         "name": "Linux",
@@ -108,14 +121,14 @@
       "product_version": "patch: 7.4"
     },
     {
-      "id": "8b120171-8922-31ad-9777-55e15c574975",
+      "id": "911b5afd-035e-306e-b8b9-03af48999f42",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "3a13454fd098ed51e733958488f8ec62859a9ed8"
+      "product_version": "6.6.119 <6.6.167"
     },
     {
       "id": "98d6bcb0-b22f-3785-a619-d82fa2fab698",
@@ -128,6 +141,16 @@
       "product_version": "patch: 6.18.71"
     },
     {
+      "id": "a67164e6-7840-3331-b0ec-3868c6c5ace6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "f6fb2cbc91a81178dea23d463503b4525a76825d <5b083916ce74c0a8e0557b68990cb516e895988d"
+    },
+    {
       "id": "a9715ab8-8dbb-324a-96cd-930ddc7b5ea0",
       "product": {
         "name": "Linux",
@@ -138,16 +161,6 @@
       "product_version": "ae155060247be8dcae3802a95bd1bdf93ab3215d <595c602643cd282baf56f6790947ba7081000b4f"
     },
     {
-      "id": "adef3e69-e11c-39dc-921c-c3faacf1079d",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "9ea05fabce31ff93a0adae8221c58bc6d7b832f3"
-    },
-    {
       "id": "af5366d5-3594-32b3-b5c4-5e3cf9523e24",
       "product": {
         "name": "Linux",
@@ -156,6 +169,16 @@
         }
       },
       "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "b1aae0f2-33b3-371a-af2f-1276f589a9c6",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.1.159 <6.1.197"
     },
     {
       "id": "b420dc61-14d6-309c-bb83-4bbb97574f02",
@@ -176,6 +199,16 @@
         }
       },
       "product_version": "ae155060247be8dcae3802a95bd1bdf93ab3215d <4f31d7d2ad5fef044772cc8c0f45853201c86568"
+    },
+    {
+      "id": "f7000958-5e33-3585-8c15-599bdbfe91a0",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.60 <6.12.124"
     }
   ],
   "enisaIdVendor": [

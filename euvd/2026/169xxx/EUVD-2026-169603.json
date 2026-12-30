@@ -3,9 +3,12 @@
   "enisaUuid": "1195e0c5-d826-3522-8d18-13347c0124aa",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nnet/sched: fix rate estimator use-after-free when clearing NOLOCK\n\nqdisc_create() sets up the TCA_RATE estimator before qdisc_graft() runs.\nWhen a lockless qdisc with per-CPU stats (such as pfifo_fast) is\nattached under a locked classful parent, gen_new_estimator() saves\nsch->cpu_bstats in est->cpu_bstats and arms est->timer, after which\nqdisc_graft() calls qdisc_clear_nolock() and frees sch->cpu_bstats.\n\nCreating the dangling estimator needs CAP_NET_ADMIN in a user/network\nnamespace:\n\n  tc qdisc add dev lo root handle 1: prio\n  tc qdisc add dev lo parent 1:1 estimator 250msec 500msec pfifo_fast\n\nest_timer() then reads the freed per-CPU stats on every tick. Because\nper-CPU memory is not KASAN-instrumented, those reads stay silent until\na freed dynamic per-CPU chunk is reclaimed and unmapped, at which point\nest_timer() faults in softirq context:\n\n  BUG: unable to handle page fault for address: ffffe8ffffa5dbc0\n  Oops: Oops: 0000 [#1] SMP KASAN NOPTI\n  RIP: 0010:gnet_stats_add_basic (net/core/gen_stats.c:139 net/core/gen_stats.c:160)\n  Call Trace:\n   <IRQ>\n   est_fetch_counters (net/core/gen_estimator.c:69)\n   est_timer (net/core/gen_estimator.c:83)\n   call_timer_fn (kernel/time/timer.c:1749)\n   __run_timers (kernel/time/timer.c:1800 kernel/time/timer.c:2375)\n   run_timer_softirq (kernel/time/timer.c:2387)\n   handle_softirqs (kernel/softirq.c:669)\n   __irq_exit_rcu (kernel/softirq.c:786)\n   sysvec_apic_timer_interrupt (arch/x86/kernel/apic/apic.c:1062)\n   </IRQ>\n  Kernel panic - not syncing: Fatal exception in interrupt\n\nPass the parent qdisc to qdisc_create() and clear NOLOCK right after\nqdisc_alloc(), so gen_new_estimator() sees sch->cpu_bstats as NULL and\nfalls back to &sch->bstats. Keep the check in qdisc_graft() for stable\ntrees predating commit bc50835e83f6 (\"net: sched: Disallow replacing of\nchild qdisc from one parent to another\").\n\nFound with an LLM-assisted code review (also reported earlier by Cen\nZhang) and reproduced in QEMU on an unmodified kernel. Tested with the\nreproducer in QEMU; tdc selftests were not run.",
   "datePublished": "Dec 29, 2026, 11:53:17 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:17 AM",
+  "dateUpdated": "Dec 30, 2026, 1:06:29 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/e9d8b76e0ea8971875ced9240b1c572114f390ad",
+    "https://git.kernel.org/stable/c/ffb005801c8a3eb9f3d22900ea8f247fa3d4152f",
+    "https://git.kernel.org/stable/c/1551d168d477e0f36dcd46d0d1cfdd96fdc8179c",
     "https://git.kernel.org/stable/c/5755671e66dee57b23d4e41b1915a4d4486df8ea",
     "https://git.kernel.org/stable/c/aed5859d76c343875e50583c28655c76364e2c02",
     "https://git.kernel.org/stable/c/870e839194aea76533bed416cefc83355aaa0d39"
@@ -17,6 +20,16 @@
   "assigner": "Linux",
   "epss": 0.0,
   "enisaIdProduct": [
+    {
+      "id": "066b6dc0-03e4-3019-a08f-8212022e1c42",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a53e616de294873fec1a75ddb77ecb3d225cee0 <1551d168d477e0f36dcd46d0d1cfdd96fdc8179c"
+    },
     {
       "id": "0730a896-e0cc-3e42-9eec-c2015c070fa7",
       "product": {
@@ -46,6 +59,16 @@
         }
       },
       "product_version": "patch: 7.3.11"
+    },
+    {
+      "id": "3335a4bb-0745-33a6-b1e4-8edde7c35e78",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.197"
     },
     {
       "id": "38d3a596-d48c-3961-bfb5-a3dd7cd5b210",
@@ -86,6 +109,46 @@
         }
       },
       "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "68deb1fc-8a37-3d82-89c7-e68ec371634f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.167"
+    },
+    {
+      "id": "a4cd458d-4aa0-398a-9501-bb66e42c46b8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a53e616de294873fec1a75ddb77ecb3d225cee0 <ffb005801c8a3eb9f3d22900ea8f247fa3d4152f"
+    },
+    {
+      "id": "bfac3dfd-2077-39b8-992f-6cdc6c787b79",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "8a53e616de294873fec1a75ddb77ecb3d225cee0 <e9d8b76e0ea8971875ced9240b1c572114f390ad"
+    },
+    {
+      "id": "e7c7fddb-0d77-3b34-8855-1ae30c83337c",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.124"
     },
     {
       "id": "f41dccc1-550c-3000-a174-56f9c12d0d4e",

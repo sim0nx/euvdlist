@@ -3,9 +3,12 @@
   "enisaUuid": "d1f6d38d-06c9-3209-b9cf-74720995502d",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: arm the rtx timer if a push leaves data behind\n\nIn a memory shortage, send() on an idle MPTCP socket can succeed but\nleave its data unsent, and the connection stays stalled after the\nshortage has ended.\n\nsend() puts its data in the write queue of the MPTCP socket, and the\npush to a subflow leaves the data there if the memory charge to the\nsubflow is refused or no skb can be allocated. A push that leaves data\nin the write queue has to be tried again, on the acknowledgment of data\nin flight or from the handler of the MPTCP retransmission (rtx) timer.\nBut __mptcp_push_pending() and __mptcp_subflow_push_pending() arm that\ntimer only if they have pushed data, so with no data in flight and no\ntimer pending, the data waits for another event, such as the next\nsend().\n\nThe fix used here is to also arm the timer, in both functions, if unsent\ndata is left in the write queue.\n\nThis does not help a socket that has fallen back to TCP, as its rtx\ntimer is disabled since commit e2ab913f68c7 (\"mptcp: do not reschedule\nthe RTX timer for fallback sockets\"). A later fix will avoid a refused\ncharge in this case, but not a failed skb allocation.\n\nThis issue has been found with the help of an LLM, and reproduced in a\nVM, with the reproducer shared with the original version of this patch,\nwith fault injection: one skb allocation made to fail during a send().\nWithout this patch, the data accepted by this send() was only sent with\nthe next one, 60 seconds later here:\n\n  3.007 s: CLIENT send() of 1,000 bytes returned 1000. Allocations that were made to fail in it: 1\n  [...]\n  63.008 s: CLIENT the second send(), of 100 bytes, returned 100\n  63.008 s: SERVER has 1200 bytes\n  RESULT-FAILSLAB [...] the_1000_bytes_at_the_server_at=never [...]\n  [...] arrived_before_the_second_send=no [...]\n\n[ Shorter comment. Commit message: sockets that fell back to TCP are not\n  covered + how the issue was found, and its symptoms. ]",
   "datePublished": "Dec 29, 2026, 11:53:01 AM",
-  "dateUpdated": "Dec 29, 2026, 11:53:01 AM",
+  "dateUpdated": "Dec 30, 2026, 1:06:24 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/ff6b3bb6b0d5c2e1865564bd4993c6b945bdfe70",
+    "https://git.kernel.org/stable/c/451730e498eaa99ba65682a6e56fc31333b83e16",
+    "https://git.kernel.org/stable/c/3c8ee0c7c34636a08c4623ee04dcca1bdbf483c1",
     "https://git.kernel.org/stable/c/04d23ff321e8b91c2993cf74d75eaff1b3027b15",
     "https://git.kernel.org/stable/c/d9bcdf981332404a75bce01dc60c24a6bdd66650",
     "https://git.kernel.org/stable/c/29a4a1f948e9b0e59f450c33523ab34e160b71b4"
@@ -18,16 +21,6 @@
   "epss": 0.0,
   "enisaIdProduct": [
     {
-      "id": "1d77a929-384d-3e74-a330-646b3a0a8c96",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "ba0a6a0ac2a8de351ca6e3bc87c40ee2e26ccf66"
-    },
-    {
       "id": "1f557948-80c6-32b9-8a01-1ba9cecd5c02",
       "product": {
         "name": "Linux",
@@ -36,6 +29,16 @@
         }
       },
       "product_version": "patch: 0"
+    },
+    {
+      "id": "23528441-7a64-3ca0-bc5f-4fbc8c6b0d01",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.12.64 <6.12.124"
     },
     {
       "id": "28aef26a-2efa-3bfb-9627-4f4ea26a1327",
@@ -48,16 +51,6 @@
       "product_version": "patch: 7.3.11"
     },
     {
-      "id": "2ba62180-7494-30ea-b9c8-76b8539dfacb",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "17b470ee53ddc9e636596c1e9c69e1bce7d42793"
-    },
-    {
       "id": "312dc7f6-aa6c-37f2-9e95-136fb5d8e907",
       "product": {
         "name": "Linux",
@@ -66,16 +59,6 @@
         }
       },
       "product_version": "2ea6190f42d0416a4310e60a7fcb0b49fcbbd4fb <29a4a1f948e9b0e59f450c33523ab34e160b71b4"
-    },
-    {
-      "id": "33cf2e78-b28b-3b7a-9380-2096ff9b2a6d",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "6.12.64 <6.13"
     },
     {
       "id": "35ddd3ec-5d88-33d6-9627-f0405888cc91",
@@ -88,14 +71,54 @@
       "product_version": "77ea2657b4704f978d3504883bb57a7ea08ecf47 <04d23ff321e8b91c2993cf74d75eaff1b3027b15"
     },
     {
-      "id": "8a950efa-35c9-3e30-9ba7-67ad323b14e2",
+      "id": "56dd952f-0ca5-3127-8732-38e456dbae7d",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "9cc0ba7934a9a7d4c423ebe64bdd9c8a26721004"
+      "product_version": "6.1.164 <6.1.197"
+    },
+    {
+      "id": "629b9a9d-d41f-3d53-9b0f-642425f0712f",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "17b470ee53ddc9e636596c1e9c69e1bce7d42793 <451730e498eaa99ba65682a6e56fc31333b83e16"
+    },
+    {
+      "id": "67cbc51d-f38a-38e7-91ce-0bff997a4827",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.197"
+    },
+    {
+      "id": "692ad303-1b9e-3f3a-ac65-534bc00bc77a",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "ba0a6a0ac2a8de351ca6e3bc87c40ee2e26ccf66 <ff6b3bb6b0d5c2e1865564bd4993c6b945bdfe70"
+    },
+    {
+      "id": "7f6e8dea-4bec-3507-9547-ad1cc3b91ab8",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "9cc0ba7934a9a7d4c423ebe64bdd9c8a26721004 <3c8ee0c7c34636a08c4623ee04dcca1bdbf483c1"
     },
     {
       "id": "a679dd87-c5ed-3669-af4a-8934189c0b8c",
@@ -108,6 +131,16 @@
       "product_version": "patch: 7.4"
     },
     {
+      "id": "a7770076-bd03-333e-9e71-8e64d135d1b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "6.6.120 <6.6.167"
+    },
+    {
       "id": "b4c4806c-3d7e-3f9d-8893-15fc2d2cc1f8",
       "product": {
         "name": "Linux",
@@ -116,6 +149,16 @@
         }
       },
       "product_version": "2ea6190f42d0416a4310e60a7fcb0b49fcbbd4fb <d9bcdf981332404a75bce01dc60c24a6bdd66650"
+    },
+    {
+      "id": "b6b80dc5-0f2e-370b-84a7-98f91f4cb3b9",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.167"
     },
     {
       "id": "c58af948-2d02-3de0-9cba-fb455c988765",
@@ -128,24 +171,14 @@
       "product_version": "patch: 6.18.71"
     },
     {
-      "id": "ea809eef-b3d5-3360-90e4-17c98cd9e6a3",
+      "id": "f4392771-aa66-334f-80c5-f59d180fffae",
       "product": {
         "name": "Linux",
         "vendor": {
           "name": "Linux"
         }
       },
-      "product_version": "6.1.164 <6.2"
-    },
-    {
-      "id": "ee52096a-6cac-3e80-9a9c-0ca51ef463bd",
-      "product": {
-        "name": "Linux",
-        "vendor": {
-          "name": "Linux"
-        }
-      },
-      "product_version": "6.6.120 <6.7"
+      "product_version": "patch: 6.12.124"
     },
     {
       "id": "f561ae38-f838-31e0-80a8-a50cb64c2218",

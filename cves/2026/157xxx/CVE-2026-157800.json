@@ -3,9 +3,12 @@
   "enisaUuid": "bb93810f-44ee-30bd-8855-24e37c7668f6",
   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nmptcp: close a subflow reset for a bad mapping\n\nAn MPTCP socket can stay in the ESTABLISHED state after MPTCP has reset\nits only subflow because of data with no valid mapping, and recv() and\nsend() then block with no error.\n\nIf data arrives with no valid mapping and a fallback to TCP is not\npossible, subflow_check_data_avail() resets the subflow: it moves the\nTCP socket to TCP_CLOSE with tcp_set_state() and sends a RST. The MPTCP\nworker then has to close the subflow in __mptcp_close_subflow(), and\nclosing the last subflow starts a timer that moves the MPTCP socket to\nTCP_CLOSE. But the worker only calls that function if the bit\nMPTCP_WORK_CLOSE_SUBFLOW is set, and this reset neither sets the bit nor\nschedules the worker.\n\nThe fix used here is to call subflow_sched_work_if_closed() after the\nreset, which sets the bit and schedules the worker. This also covers\nthe reset done after a bad checksum, when MP_FAIL cannot be used.\n\nThis issue has been found with the help of an LLM, and reproduced in a\nVM, with the reproducer shared with the original version of this patch,\nand with a new Packetdrill test: data without DSS while the fallback is\nnot possible, here because of out-of-order data at the MPTCP level.\nWithout this patch, the subflow was reset, but the MPTCP socket stayed\nestablished, with no subflow: read() returned EAGAIN and send() timed\nout, for good:\n\n  dss_drop_ooo_reset_server.pkt:30: runtime error in read call: Expected errno 107 (Transport endpoint is not connected) but got 11 (Resource temporarily unavailable)\n\n[ Add a Fixes tag. Commit message: how the issue was found, and its\n  symptoms. ]",
   "datePublished": "Dec 29, 2026, 11:52:59 AM",
-  "dateUpdated": "Dec 29, 2026, 11:52:59 AM",
+  "dateUpdated": "Dec 30, 2026, 1:06:22 PM",
   "baseScore": 0.0,
   "references": [
+    "https://git.kernel.org/stable/c/6f9ea58caa9fb303b8260e33ff7258b6eae083f7",
+    "https://git.kernel.org/stable/c/e987c70ed948a108c6411b525c33cd5c495563b7",
+    "https://git.kernel.org/stable/c/2a56b80cdb65b852de3d5d458e5a72a2508eb532",
     "https://git.kernel.org/stable/c/0cbe949a80ecbed4f5eba64f53190c8549be3ebd",
     "https://git.kernel.org/stable/c/a4b1f3d9be0ffc3a6daa806195574eeaf2656fa4",
     "https://git.kernel.org/stable/c/41cded202ca5568228236a121af8b3a2e3899565"
@@ -17,6 +20,16 @@
   "assigner": "Linux",
   "epss": 0.0,
   "enisaIdProduct": [
+    {
+      "id": "06f37899-04f2-38c3-a9cb-5a87f2703965",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.12.124"
+    },
     {
       "id": "29083a74-0ff9-3195-abd0-f78eeeb2012d",
       "product": {
@@ -36,6 +49,16 @@
         }
       },
       "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <a4b1f3d9be0ffc3a6daa806195574eeaf2656fa4"
+    },
+    {
+      "id": "72d67a85-75d7-3f03-a90a-cbc00e01c271",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <e987c70ed948a108c6411b525c33cd5c495563b7"
     },
     {
       "id": "76451781-e529-3141-9984-4141f43dc503",
@@ -68,6 +91,16 @@
       "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <41cded202ca5568228236a121af8b3a2e3899565"
     },
     {
+      "id": "85133e50-3ccc-3091-b605-02db7db6a557",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <2a56b80cdb65b852de3d5d458e5a72a2508eb532"
+    },
+    {
       "id": "949a45e7-f4b4-3cc7-bd3c-fdaa8b4269af",
       "product": {
         "name": "Linux",
@@ -76,6 +109,26 @@
         }
       },
       "product_version": "patch: 6.18.71"
+    },
+    {
+      "id": "97aea786-59e7-36f1-8f76-2b75ed72609e",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.6.167"
+    },
+    {
+      "id": "a03f7f6b-1554-3b54-acf3-2b1a26aeef04",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <6f9ea58caa9fb303b8260e33ff7258b6eae083f7"
     },
     {
       "id": "a1034fcd-5297-3883-9b85-e080e1e445e6",
@@ -96,6 +149,16 @@
         }
       },
       "product_version": "40947e13997a1cba4e875893ca6e5d5e61a0689d <0cbe949a80ecbed4f5eba64f53190c8549be3ebd"
+    },
+    {
+      "id": "bfeecbbb-7b36-3bd4-a4c6-61a32d423c25",
+      "product": {
+        "name": "Linux",
+        "vendor": {
+          "name": "Linux"
+        }
+      },
+      "product_version": "patch: 6.1.197"
     }
   ],
   "enisaIdVendor": [
